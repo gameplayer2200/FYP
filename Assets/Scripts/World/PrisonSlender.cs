@@ -1,0 +1,419 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// 瘦长鬼影（Slender Man）——**只看不追**。
+///
+/// <para><b>核心规则（不是追人怪）</b>：</para>
+/// <list type="number">
+/// <item>玩家在视野内看着它 → 它**完全静止**，不会靠近。</item>
+/// <item>玩家移开视线超过 <see cref="unseenBeforeMove"/> 秒 → 它**瞬移**到"比现在更靠近你"的
+///       某个锚点（不会直接传到你脸上），并把那一片的灯逐盏熄灭。</item>
+/// <item>它离开的灯区会复明 —— 所以黑暗是一个"跟着它走的洞"，玩家能从灯灭的方向判断它在哪。</item>
+/// <item>它在你身边 <see cref="dangerRadius"/> 米内、且你**没在看着它** → 触发 <see cref="OnCaught"/>。</item>
+/// </list>
+///
+/// <para><b>为什么不用 NavMeshAgent</b>：用寻路追击就退化成第二个 <c>EnemyGhoul</c>。
+/// Slender 的恐怖来自"你不动它不动、你看它它就不动、你一移开视线它就逼近"，是瞬移而不是走过来的。
+/// 所以它不需要寻路、不需要 NavMesh、不需要动画。</para>
+///
+/// <para><b>用法</b>：挂在一个空物体上（子物体放模型/胶囊占位即可），
+/// 在 <see cref="anchors"/> 里按「远 → 近」摆一圈锚点，在 <see cref="zones"/> 里放好灯区，
+/// 再拖入 player 与 playerCamera。无需任何运行期配置。</para>
+/// </summary>
+public class PrisonSlender : MonoBehaviour
+{
+    [Serializable]
+    public class Anchor
+    {
+        [Tooltip("锚点位置（空物体）")]
+        public Transform point;
+
+        [Tooltip("这个锚点属于 zones 里的第几个灯区（-1 = 不灭灯）")]
+        public int zone = -1;
+    }
+
+    [Header("场地")]
+    [Tooltip("灯区，下标被 Anchor.zone 引用")]
+    [SerializeField] private PrisonLightZone[] zones;
+
+    [Tooltip("它会出现的锚点，建议按「离玩家出生点 远 → 近」排列")]
+    [SerializeField] private Anchor[] anchors;
+
+    [Header("玩家")]
+    [SerializeField] private Transform player;
+    [Tooltip("判定是否在视野内用的相机，留空用 Camera.main")]
+    [SerializeField] private Camera playerCamera;
+
+    [Tooltip("射线要打到它身上的高度（相对本物体）")]
+    [SerializeField] private float chestHeight = 1.5f;
+
+    [Header("视线判定")]
+    [Tooltip("总视角（度）。32~36 比较合适：太宽容易被看见，太窄会导致玩家明明看着它却不算")]
+    [SerializeField] private float observeAngle = 34f;
+
+    [Tooltip("超过这个距离就不算看见")]
+    [SerializeField] private float observeDistance = 45f;
+
+    [Tooltip("遮挡判定用的层")]
+    [SerializeField] private LayerMask blockerMask = ~0;
+
+    [Header("节奏")]
+    [Tooltip("进入游戏后多少秒它才出现")]
+    [SerializeField] private float spawnDelay = 20f;
+
+    [Tooltip("出现后第一次移动的延迟")]
+    [SerializeField] private float firstMoveDelay = 8f;
+
+    [SerializeField] private float moveIntervalMin = 14f;
+    [SerializeField] private float moveIntervalMax = 26f;
+
+    [Tooltip("必须「完全没被看见」这么久，它才允许动。这是整个玩法的核心——盯着它它就永远不动")]
+    [SerializeField] private float unseenBeforeMove = 1f;
+
+    [Header("危险")]
+    [Tooltip("这么近、且没被看着 → 触发")]
+    [SerializeField] private float dangerRadius = 3.2f;
+
+    [Tooltip("被抓后把玩家送到这里（留空则只做灯效与事件，不移动玩家）")]
+    [SerializeField] private Transform respawnPoint;
+
+    [Tooltip("被抓后的冷却（秒），期间它消失")]
+    [SerializeField] private float caughtCooldown = 45f;
+
+    [Header("演出")]
+    [SerializeField] private AudioSource audioSource;
+    [SerializeField] private AudioClip manifestClip;
+    [SerializeField] private AudioClip catchClip;
+
+    private int currentAnchor = -1;
+    private float unseenTimer;
+    private float moveTimer;
+    private float hideTimer;
+    private bool caughtThisRound;
+
+    /// <summary>玩家此刻是否正看着它。</summary>
+    public bool IsObserved { get; private set; }
+
+    /// <summary>它此刻是否在场上。</summary>
+    public bool IsActive { get; private set; }
+
+    /// <summary>被抓时触发。</summary>
+    public event Action OnCaught;
+
+    private void Awake()
+    {
+        if (playerCamera == null) playerCamera = Camera.main;
+        SetVisible(false);
+    }
+
+    private void Start()
+    {
+        moveTimer = spawnDelay;
+    }
+
+    /// <summary>
+    /// 播放器是运行期生成的，编辑器里接不上引用，所以每帧兜底找一次。
+    /// </summary>
+    private void EnsurePlayerRefs()
+    {
+        if (player == null)
+        {
+            GameObject p = GameObject.FindWithTag("Player");
+            if (p != null) player = p.transform;
+        }
+
+        if (player == null)
+        {
+            PlayerMovement pm = FindObjectOfType<PlayerMovement>();
+            if (pm != null) player = pm.transform;
+        }
+
+        if (playerCamera == null) playerCamera = Camera.main;
+    }
+
+    private void Update()
+    {
+        EnsurePlayerRefs();
+        if (player == null) return;
+
+        if (!IsActive)
+        {
+            if (hideTimer > 0f)
+            {
+                hideTimer -= Time.deltaTime;
+                if (hideTimer <= 0f) Activate();
+            }
+            else
+            {
+                moveTimer -= Time.deltaTime;
+                if (moveTimer <= 0f) Activate();
+            }
+            return;
+        }
+
+        IsObserved = ComputeObserved();
+
+        if (IsObserved)
+        {
+            // 被看见 → 完全定住，计数器归零
+            unseenTimer = 0f;
+        }
+        else
+        {
+            unseenTimer += Time.deltaTime;
+        }
+
+        // 瞬移节奏：到点了 + 玩家确实没在看
+        moveTimer -= Time.deltaTime;
+        if (moveTimer <= 0f && unseenTimer >= unseenBeforeMove)
+        {
+            if (!TryMoveCloser()) ResetMoveTimer();
+        }
+
+        // 危险判定
+        if (!IsObserved && !caughtThisRound && IsActive)
+        {
+            float d = Vector3.Distance(Flat(player.position), Flat(transform.position));
+            if (d <= dangerRadius) TriggerCatch();
+        }
+    }
+
+    // ---------------- 核心：往玩家方向逼近一个锚点 ----------------
+
+    private bool TryMoveCloser()
+    {
+        if (anchors == null || anchors.Length == 0) return false;
+
+        Vector3 pPos = player.position;
+        float currentDist = currentAnchor >= 0 && anchors[currentAnchor].point != null
+            ? Vector3.Distance(Flat(pPos), Flat(anchors[currentAnchor].point.position))
+            : float.MaxValue;
+
+        // 候选：比现在更靠近玩家，但别近到直接贴脸
+        List<int> candidates = new List<int>();
+        List<float> dists = new List<float>();
+
+        for (int i = 0; i < anchors.Length; i++)
+        {
+            Transform t = anchors[i].point;
+            if (t == null) continue;
+
+            float d = Vector3.Distance(Flat(pPos), Flat(t.position));
+            if (d >= currentDist - 1f) continue;          // 没更近就不算
+            if (d < dangerRadius * 1.6f) continue;        // 不许直接传到脸上
+
+            candidates.Add(i);
+            dists.Add(d);
+        }
+
+        if (candidates.Count == 0) return false;
+
+        // 先找最近的候选，再在「距离不超过最近者 1.25 倍」的几个里随机 —— 既有压迫感又不可预测
+        float best = float.MaxValue;
+        for (int i = 0; i < dists.Count; i++)
+            if (dists[i] < best) best = dists[i];
+
+        List<int> top = new List<int>();
+        for (int i = 0; i < dists.Count; i++)
+            if (dists[i] <= best * 1.25f) top.Add(candidates[i]);
+
+        int pick = top.Count > 0 ? top[UnityEngine.Random.Range(0, top.Count)] : candidates[0];
+
+        MoveTo(pick);
+        return true;
+    }
+
+    private void MoveTo(int anchorIndex)
+    {
+        int oldZone = currentAnchor >= 0 ? anchors[currentAnchor].zone : -1;
+
+        currentAnchor = anchorIndex;
+        Transform t = anchors[anchorIndex].point;
+        transform.position = t.position;
+        transform.rotation = t.rotation;
+
+        int newZone = anchors[anchorIndex].zone;
+
+        // 离开的灯区复明，新到达的灯区逐盏熄灭 —— 黑暗跟着它走
+        if (oldZone >= 0 && oldZone != newZone) RestoreZone(oldZone);
+        if (newZone >= 0) KillZone(newZone);
+
+        PlayClip(manifestClip);
+        ResetMoveTimer();
+    }
+
+    private void ResetMoveTimer()
+    {
+        moveTimer = UnityEngine.Random.Range(moveIntervalMin, moveIntervalMax);
+    }
+
+    // ---------------- 灯区 ----------------
+
+    private void KillZone(int index)
+    {
+        if (zones == null || index < 0 || index >= zones.Length) return;
+        PrisonLightZone z = zones[index];
+        if (z == null || z.IsDark) return;
+        z.KillProgressive();
+    }
+
+    private void RestoreZone(int index)
+    {
+        if (zones == null || index < 0 || index >= zones.Length) return;
+        PrisonLightZone z = zones[index];
+        if (z != null) z.Restore();
+    }
+
+    private void RestoreAllZones()
+    {
+        if (zones == null) return;
+        for (int i = 0; i < zones.Length; i++)
+            if (zones[i] != null) zones[i].Restore();
+    }
+
+    // ---------------- 触发 ----------------
+
+    private void TriggerCatch()
+    {
+        caughtThisRound = true;
+
+        PlayClip(catchClip);
+        RestoreAllZones();
+
+        // 附带的电力惩罚：找得到就扣
+        BatterySystem battery = FindObjectOfType<BatterySystem>();
+        if (battery != null) battery.TakeHit();
+
+        if (respawnPoint != null) MovePlayerTo(respawnPoint.position);
+
+        if (OnCaught != null) OnCaught();
+
+        Deactivate(caughtCooldown);
+    }
+
+    private void MovePlayerTo(Vector3 pos)
+    {
+        CharacterController cc = player.GetComponent<CharacterController>();
+        bool wasEnabled = cc != null && cc.enabled;
+        if (wasEnabled) cc.enabled = false;
+        player.position = pos;
+        if (wasEnabled) cc.enabled = true;
+
+        Rigidbody rb = player.GetComponent<Rigidbody>();
+        if (rb != null)
+        {
+            rb.velocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+        }
+    }
+
+    // ---------------- 出现 / 消失 ----------------
+
+    private void Activate()
+    {
+        if (anchors == null || anchors.Length == 0) return;
+
+        // 从最远的锚点开始
+        int start = 0;
+        float best = -1f;
+        for (int i = 0; i < anchors.Length; i++)
+        {
+            if (anchors[i].point == null) continue;
+            float d = Vector3.Distance(Flat(player.position), Flat(anchors[i].point.position));
+            if (d > best) { best = d; start = i; }
+        }
+
+        currentAnchor = -1;
+        caughtThisRound = false;
+        IsActive = true;
+        SetVisible(true);
+
+        MoveTo(start);
+        PlayClip(manifestClip);
+
+        if (firstMoveDelay > 0f) moveTimer = firstMoveDelay;
+    }
+
+    private void Deactivate(float hideFor)
+    {
+        IsActive = false;
+        SetVisible(false);
+        hideTimer = Mathf.Max(0.5f, hideFor);
+        moveTimer = 0f;
+    }
+
+    /// <summary>外部强制让它出场（调试用）。</summary>
+    public void ForceActivate()
+    {
+        moveTimer = 0f;
+        hideTimer = 0f;
+        Activate();
+    }
+
+    /// <summary>外部强制让它退场。</summary>
+    public void ForceDeactivate(float seconds)
+    {
+        RestoreAllZones();
+        Deactivate(seconds);
+    }
+
+    // ---------------- 视线 ----------------
+
+    private bool ComputeObserved()
+    {
+        if (playerCamera == null) return false;
+
+        Vector3 eye = playerCamera.transform.position;
+        Vector3 target = transform.position + Vector3.up * chestHeight;
+        Vector3 to = target - eye;
+        float dist = to.magnitude;
+
+        if (dist > observeDistance) return false;
+        if (dist < 0.01f) return true;
+
+        float angle = Vector3.Angle(playerCamera.transform.forward, to);
+        if (angle > observeAngle * 0.5f) return false;
+
+        RaycastHit hit;
+        if (Physics.Linecast(eye, target, out hit, blockerMask, QueryTriggerInteraction.Ignore))
+        {
+            Transform h = hit.transform;
+            if (h != null)
+            {
+                bool self = h == transform || h.IsChildOf(transform);
+                bool selfPlayer = player != null && (h == player || h.IsChildOf(player));
+                if (!self && !selfPlayer) return false;   // 被墙/家具挡住
+            }
+        }
+
+        return true;
+    }
+
+    private void SetVisible(bool v)
+    {
+        Renderer[] rs = GetComponentsInChildren<Renderer>(true);
+        for (int i = 0; i < rs.Length; i++)
+        {
+            if (rs[i] != null) rs[i].enabled = v;
+        }
+
+        Collider[] cs = GetComponentsInChildren<Collider>(true);
+        for (int i = 0; i < cs.Length; i++)
+        {
+            if (cs[i] != null) cs[i].enabled = v;
+        }
+    }
+
+    private void PlayClip(AudioClip clip)
+    {
+        if (audioSource != null && clip != null) audioSource.PlayOneShot(clip);
+    }
+
+    private static Vector3 Flat(Vector3 v)
+    {
+        v.y = 0f;
+        return v;
+    }
+}
