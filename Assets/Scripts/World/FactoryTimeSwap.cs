@@ -116,6 +116,10 @@ public class FactoryTimeSwap : MonoBehaviour
         if (to == null) { ResolveRoots(); to = FactoryShift.Current == FactoryShift.Phase.Night ? dayRoot : nightRoot; }
         if (to == null) return;
         StartCoroutine(WarmLayer(to));
+
+        // 双层同显（ShiftGhostLayer）的副相机 / RT / 材质也在这一刻建好。
+        // 理由同上面那条：把首次开销从换班当帧挪到玩家还在等挂钟响的时候。
+        ShiftGhostLayer.WarmUp();
     }
 
     private System.Collections.IEnumerator WarmLayer(Transform layerRoot)
@@ -221,6 +225,13 @@ public class FactoryTimeSwap : MonoBehaviour
         }
 
         PlayerRef.Teleport(landed, player.rotation);
+
+        // 双层同显：把刚离开的那一层再渲一遍，叠加在当前画面上淡出。
+        // 传 from / landed 是因为 offsetY = from.y - landed.y 恰好就是两层的 Y 间距——
+        // 换班只改 Y、XZ 一个字节都没动，所以这个差值精确，不需要另外配参数。
+        // 纯表现：不读也不改任何判定结果，失败也只是没有叠影，换班照常。
+        ShiftGhostLayer.PlayOn(from, landed);
+
         SwapCount++;
         nextSwapAt = Time.time + cooldown;
 
@@ -230,8 +241,9 @@ public class FactoryTimeSwap : MonoBehaviour
         StartCoroutine(AfterShake(swapShakeDuration));
 
         // 相机遮罩跟着切：只渲染玩家所在那一层，另一层整片剔掉。
-        // 这是防穿帮的关键——两层只差 100 米，主相机 farClip 已经设到 115，
+        // 这是防穿帮的关键——两层只差 100 米，主相机 farClip 是 1000，
         // 不剔层的话站在 Day 抬头能看见 Night 的整片厂房悬在头顶。
+        // （双层同显期间幽灵相机另有 70 米远裁剪，只叠近处轮廓，见 ShiftGhostLayer。）
         ApplyViewMask(pendingTarget);
 
         // 同步世界登记：HUD/播报/撤离钟都靠它判断"玩家在哪个世界"
