@@ -105,6 +105,63 @@
 
 ---
 
+### 2.6 已入库：工厂塌方岩体（2026-11 落盘）
+
+| 项 | 值 |
+|---|---|
+| 素材 | **Rock Face 01** (`rock_face_01`) |
+| 来源 | Poly Haven — https://polyhaven.com/a/rock_face_01 |
+| 许可 | **CC0 1.0 Universal** — https://polyhaven.com/license |
+| 许可原文 | "You can use our assets for any purpose, including commercial work. You do not need to give credit… You can redistribute them" |
+| 尺寸 | 7.1 × 5.6 × 5.0 m（原始毫米值 7108 × 5624 × 4980） |
+| 面数 | 20,174 三角面 |
+| 下载档 | gltf / **2k** 贴图（1k 太糊，4k-8k 对暗场景浪费带宽） |
+| 入库路径 | `Assets/Art/Worlds/Factory/Rockfall/` |
+| 校验 | 5 个文件 MD5 全部与 Poly Haven 官方值一致 |
+| 用途 | 工厂昼世界「吊车区」塌方封路——堵住 Crane01_2 两侧绕行缝 |
+
+**为什么选它**：需求是要「一件巨大的、像塌进厂房里的东西」堵路，而不是小杂物堆砌。
+岩体单件就横跨 5m+，塌落进室内厂房符合「被掩埋」的观感；面数仅 2 万，对内置 RP 友好。
+
+**落地位置**（`Factory.unity`，挂在 `Day/[时空差异]` 下，layer 8 = Day）：
+
+| 实例名 | 世界坐标 (Day) | 缩放 | 实测覆盖 X（SyncTransforms 后） |
+|---|---|---|---|
+| `Rockfall_Blocker` | (-7.60, -12103.00, 43.00) | 1.0 | -10.7 ~ -4.5 |
+| `Rockfall_Blocker_Mid` | (-0.90, -12103.00, 43.00) | 2.30/1.35/1.80 | -6.2 ~ 4.4 |
+| `Rockfall_Blocker_Right` | (5.40, -12103.00, 43.00) | 1.0 | 2.3 ~ 8.5 |
+
+三块互相重叠，合计覆盖 x ∈ [-10.7, 8.5]，**完整封死地板宽度 x ∈ [-9.8, 8.2]**，无缝隙。
+各带 MeshCollider(convex) + BoxCollider 兜底，layer 8（Day），挂在 `Day/[时空差异]` 下。
+
+**设计意图**：白天这里是**死路**——吊车区被塌方岩体完全封死；
+切到夜晚（Day 层被 cullingMask 关掉、Night 层 y≈-12002 与 Day 层 y≈-12102 相差 100m 物理隔离）
+后同一位置畅通，玩家才能通过。
+
+**验证证据**（`Physics.SyncTransforms()` 之后采样，排除 Night 层 9 与 IgnoreRaycast 层 2）：
+
+白天 x∈[-10,9] × z∈[30,58] 逐行：
+```
+z42 ###################.   ← z=42、44 两行整行无通路
+z44 ###################.
+```
+BFS 连通性搜索 z=30 → z=58 结果 **BLOCKED**。
+
+夜晚同区间：
+```
+z42 #.###..........##.#.
+z44 #...#..........#..#.
+```
+中间连续畅通，可正常通过。
+
+> ⚠️ **两个必踩的坑**：
+> 1. **层掩码必须排除第 9 层（Night）**。用 `~0` 会打到地底 y≈-12001 的夜层地板，
+>    整条通道被误判成"全堵"。
+> 2. **`Physics.autoSyncTransforms = False`**（本工程实测值）。改完 transform 后
+>    **碰撞体不会立即更新**，直接读 `Collider.bounds` 或做 `Physics.Overlap`
+>    拿到的是**旧数据**——表现为"改了缩放/位置但 bounds 纹丝不动"。
+>    每次改完几何必须显式调用 `Physics.SyncTransforms()` 再测量。
+
 ## 3. 音效
 
 > **当前状态：`Assets/Audio/Metro/` 只有 2 个程序合成的 wav（`emf_storm` / `arrival_pressure`）。UI、门、脚步、拾取全是静音。**

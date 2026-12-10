@@ -32,6 +32,27 @@ public class InteractionRunner : MonoBehaviour
     [Tooltip("打印每次按键选中的目标，排查交互失灵时开。")]
     [SerializeField] private bool verbose;
 
+    [Header("拾取物瞄准高亮")]
+    [Tooltip("准心瞄准可拾取物时，给它叠一圈暖色微光。与探测器扫描的青色描边区分：这是「这能捡」的常驻提示。")]
+    [SerializeField] private bool aimHighlight = true;
+    [Tooltip("微光颜色：暖琥珀。与探测器扫描的青绿刻意拉开")]
+    [SerializeField] private Color aimHighlightColor = new Color(1f, 0.78f, 0.32f, 1f);
+    [Tooltip("整体亮度。过高会糊成色块，0.85 左右既有存在感又不糊")]
+    [SerializeField] private float aimHighlightAlpha = 0.85f;
+    [Tooltip("内部底色（0~0.5）：0 = 只有边缘微光，越大整个物体越亮")]
+    [SerializeField] private float aimFillAmount = 0.08f;
+    [Tooltip("边缘锐度：越大亮边越贴着轮廓")]
+    [SerializeField] private float aimPower = 3f;
+
+    // 瞄准微光用专用着色器（单 Pass、不外扩）；扫描描边另用一个，二者互不复用材质。
+    private const string AimShaderName = "FYP/AimHighlight";
+    private const string ScanShaderName = "FYP/ScanHighlight";
+
+    private Material aimMat;
+    private readonly List<Renderer> aimRenderers = new List<Renderer>();
+    private readonly List<Material[]> aimOriginals = new List<Material[]>();
+    private IInteractable aimTarget;
+
     private readonly List<IInteractable> nearby = new List<IInteractable>();
     private float nextScan;
     private IInteractable current;
@@ -157,6 +178,114 @@ public class InteractionRunner : MonoBehaviour
                 if (label != null) currentLabel = label.Text;
             }
         }
+
+        UpdateAimHighlight();
+    }
+
+    private void OnDisable() { ClearAimHighlight(); }
+    private void OnDestroy()
+    {
+        ClearAimHighlight();
+        if (aimMat != null) { Destroy(aimMat); aimMat = null; }
+    }
+
+    /// <summary>
+    /// 瞄准高亮：当前目标若是可拾取物，就给它叠一圈暖色微光。
+    /// 只在「目标变化」时增删材质，稳定后每帧零开销。
+    /// 与 ScanHighlighter 共存：若物体已被扫描描边（材质里已含同着色器），则跳过，避免重复追加；
+    /// 还原时也只在自己追加的材质仍位于末位时才回退，绝不误删别人追加的高亮。
+    /// </summary>
+    private void UpdateAimHighlight()
+    {
+        if (!aimHighlight) { ClearAimHighlight(); return; }
+        if (ReferenceEquals(current, aimTarget)) return;   // 目标没变，不重复增删
+
+        ClearAimHighlight();
+        aimTarget = current;
+        if (aimTarget == null) return;
+        if (!IsPickupLike(aimTarget)) { aimTarget = null; return; }
+
+        var comp = aimTarget as Component;
+        if (ReferenceEquals(comp, null)) { aimTarget = null; return; }
+        if (aimMat == null) BuildAimMaterial();
+        if (aimMat == null) { aimTarget = null; return; }
+
+        var rs = comp.GetComponentsInChildren<Renderer>(false);
+        for (int i = 0; i < rs.Length; i++)
+        {
+            var r = rs[i];
+            if (r == null || !r.enabled) continue;
+            if (!(r is MeshRenderer) && !(r is SkinnedMeshRenderer)) continue;
+
+            var cur = r.sharedMaterials;
+            if (ContainsHighlight(cur)) continue;   // 已被扫描描边，让扫描那份负责
+
+            var next = new Material[cur.Length + 1];
+            System.Array.Copy(cur, next, cur.Length);
+            next[cur.Length] = aimMat;
+
+            aimRenderers.Add(r);
+            aimOriginals.Add(cur);
+            r.sharedMaterials = next;
+        }
+    }
+
+    private void ClearAimHighlight()
+    {
+        for (int i = 0; i < aimRenderers.Count; i++)
+        {
+            var r = aimRenderers[i];
+            if (r == null) continue;
+            var mats = r.sharedMaterials;
+            // 只有我们自己追加的那份还在末位时才回退；被扫描追加过就交给扫描还原，别误删
+            if (mats.Length > 0 && ReferenceEquals(mats[mats.Length - 1], aimMat))
+                r.sharedMaterials = aimOriginals[i];
+        }
+        aimRenderers.Clear();
+        aimOriginals.Clear();
+        aimTarget = null;
+    }
+
+    private void BuildAimMaterial()
+    {
+        var shader = Shader.Find(AimShaderName);
+        if (shader == null)
+        {
+            Debug.LogWarning("[InteractionRunner] 找不到着色器 " + AimShaderName + "，瞄准微光不生效");
+            return;
+        }
+        aimMat = new Material(shader);
+        aimMat.name = "AimHighlight";
+        aimMat.hideFlags = HideFlags.DontSave;
+        aimMat.SetColor("_Color", aimHighlightColor);
+        aimMat.SetFloat("_Intensity", aimHighlightAlpha);
+        aimMat.SetFloat("_Power", aimPower);
+        aimMat.SetFloat("_Fill", aimFillAmount);
+        aimMat.renderQueue = 3009;
+    }
+
+    /// <summary>材质数组里是否已有高亮（扫描描边或瞄准微光追加的那份）——避免重复叠加。</summary>
+    private static bool ContainsHighlight(Material[] mats)
+    {
+        for (int i = 0; i < mats.Length; i++)
+        {
+            var m = mats[i];
+            if (m == null || m.shader == null) continue;
+            string n = m.shader.name;
+            if (n == ScanShaderName || n == AimShaderName) return true;
+        }
+        return false;
+    }
+
+    /// <summary>可拾取物：只按类型名判断（不能跨程序集引用 HeldItem/SpecimenPickup 等）。</summary>
+    private static bool IsPickupLike(IInteractable it)
+    {
+        var c = it as Component;
+        if (ReferenceEquals(c, null)) return false;
+        string n = c.GetType().Name;
+        if (n == "HeldItem") return true;
+        if (n == "FloodedKeyItem") return true;
+        return n.Contains("Pickup");
     }
 
     /// <summary>

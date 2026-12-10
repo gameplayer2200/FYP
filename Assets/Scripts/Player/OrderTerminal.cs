@@ -28,7 +28,8 @@ public class OrderTerminal : MonoBehaviour
     /// <summary>开关任务提示板（拾取后生效；测试可直接调用）。</summary>
     public void Toggle()
     {
-        if (!PlayerGear.HasOrderTerminal)
+        // 读「此刻在身上」而不是「拿到过」：丢下提示板后不能还能开机
+        if (!PlayerGear.IsHeld(PlayerGear.ItemKeyOrderTerminal))
         {
             HintToast.Show("没有任务提示板——实验室出发前记得带上");
             return;

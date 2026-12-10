@@ -188,3 +188,11 @@ Docs/gameplay-map/build/
 /production/session-state/
 /reports/
 /test-results/
+
+# ── Unity-MCP 插件的技能包（77 个 SKILL.md）──────────────────────────
+# 这些是 MCP for Unity 插件自带工具文档的副本，插件升级即随之变化；
+# 入库只会带来「插件更新 → 77 个文件变更」的噪音，与 .claude/ 同理处理。
+/.agents/skills/
+# AI 会话临时工作树（create_worktree 产物，曾累积到 3.2 GB）
+/.agents/worktrees/
+/.workbuddy-ai/

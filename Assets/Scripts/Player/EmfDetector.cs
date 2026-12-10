@@ -22,7 +22,7 @@ using UnityEngine.SceneManagement;
 /// （见 PlayerGear.UseKeyOwner——手电筒是默认归属，选中探测器后 F 让位给扫描）。
 /// </summary>
 [DisallowMultipleComponent]
-public class EmfDetector : MonoBehaviour
+public partial class EmfDetector : MonoBehaviour
 {
     [Header("按键")]
     [SerializeField] private KeyCode scanKey = KeyCode.F;
@@ -81,6 +81,9 @@ public class EmfDetector : MonoBehaviour
     private Phase phase = Phase.Idle;
     private float phaseTimer;
     private float activeMaxRadius = 12f;
+
+    /// <summary>最近一次扫描的半径（描边据此只高亮范围内的目标）。</summary>
+    public static float CurrentScanRadius { get; private set; } = 12f;
     private float activeExpand = 0.85f;
     private float activeHold = 0.45f;
     private float activeRetract = 1.2f;
@@ -100,6 +103,7 @@ public class EmfDetector : MonoBehaviour
 
     // 场地数字波（全屏叠加，挂在玩家相机上）
     private ScanWaveOverlay overlay;
+    private ScanHighlighter highlighter;
     private float activeBandScale = 1f;
 
     // ─────────────────────────────────────────────────────────────
@@ -151,6 +155,31 @@ public class EmfDetector : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// 扫描描边（互动点/敌人/物品）挂到相机上。与场地数字波同一位置、同一挂载时机。
+    /// 描边只读全局量、不碰 ScanTarget 那一路，所以缺素材也不影响显形。
+    /// </summary>
+    private void EnsureHighlighter()
+    {
+        if (highlighter != null) return;
+
+        // 挂到主相机。不能只认 PlayerRef.Camera：工厂场景里它可能为 null
+        // （7 个相机全 Untagged，玩家相机也没打 MainCamera 标签），
+        // 只等它会让描边永远挂不上。这里按可靠性依次退让。
+        Camera cam = PlayerRef.Camera;
+        if (cam == null) cam = Camera.main;
+        if (cam == null)
+        {
+            var cs = UnityEngine.Object.FindObjectsOfType<Camera>(true);
+            for (int i = 0; i < cs.Length; i++)
+                if (cs[i] != null && cs[i].isActiveAndEnabled) { cam = cs[i]; break; }
+        }
+        if (cam == null) return;
+
+        highlighter = cam.GetComponent<ScanHighlighter>();
+        if (highlighter == null) highlighter = cam.gameObject.AddComponent<ScanHighlighter>();
+    }
+
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         // 世界是 Additive 加载的：新世界里的 ScanTarget 要当场接管
@@ -167,6 +196,7 @@ public class EmfDetector : MonoBehaviour
         if (overlay != null) overlay.Clear();
         // 本组件不在了，别让全局量继续把东西按在透明状态
         Shader.SetGlobalFloat("_Global_Transition_value", 1f);
+        Shader.SetGlobalFloat("_Global_Highlight_Value", 0f);
     }
 
     private void OnDisable()
@@ -179,6 +209,7 @@ public class EmfDetector : MonoBehaviour
         RestoreTargets();
         if (overlay != null) overlay.Clear();
         Shader.SetGlobalFloat("_Global_Transition_value", 1f);
+        Shader.SetGlobalFloat("_Global_Highlight_Value", 0f);
     }
 
     // ─────────────────────────────────────────────────────────────
@@ -194,6 +225,7 @@ public class EmfDetector : MonoBehaviour
             FeedNoise();
         }
         EnsureOverlay();   // 玩家可能在探测器之后才加载（Additive 世界），相机就绪后再挂
+        EnsureHighlighter();
         ApplyGlobals();
     }
 
@@ -254,7 +286,8 @@ public class EmfDetector : MonoBehaviour
         if (phase != Phase.Idle) return;
         if (scanMaterial == null) return;
 
-        if (!PlayerGear.HasEmfDetector)
+        // 读「此刻在身上」而不是「拿到过」：丢下探测器后不能还能扫描
+        if (!PlayerGear.IsHeld(PlayerGear.ItemKeyEmfDetector))
         {
             HintToast.Show("没有探测器——实验室出发前记得带上");
             return;
@@ -269,6 +302,7 @@ public class EmfDetector : MonoBehaviour
 
         deepScan = deep;
         activeMaxRadius = deep ? longRadius : shortRadius;
+        CurrentScanRadius = activeMaxRadius;   // 描边只认这次扫描的实际半径
         activeExpand = deep ? longExpand : shortExpand;
         activeHold = deep ? longHold : shortHold;
         activeRetract = deep ? longRetract : shortRetract;
@@ -333,177 +367,12 @@ public class EmfDetector : MonoBehaviour
 
         Shader.SetGlobalFloat("_Global_Transition_value", fraction);
         Shader.SetGlobalVector("_Global_Effect_center", ResolveOrigin());
+        // 描边专用：收回阶段结束后必须是 0，否则高亮会一直挂着。
+        // 不能用 _Global_Transition_value 代替——那个量在 OnDisable/OnDestroy
+        // 被有意压成 1（防止显形物永久隐形），描边读它会一直亮。
+        Shader.SetGlobalFloat("_Global_Highlight_Value", phase == Phase.Idle ? 0f : fraction);
         Shader.SetGlobalTexture("global_font_texture", fontTexture);
         Shader.SetGlobalTexture("global_white_noise", whiteNoise);
         Shader.SetGlobalInt("global_colored", colored ? 1 : 0);
-    }
-
-    // ─────────────────────────────────────────────────────────────
-    // 目标接管
-    // ─────────────────────────────────────────────────────────────
-
-    private bool ResolveAssets()
-    {
-        if (string.IsNullOrEmpty(shaderName)) shaderName = "FYP/ScanMatrix";
-        scanShader = Shader.Find(shaderName);
-        if (scanShader == null)
-        {
-            Debug.LogWarning("[EmfDetector] 找不到着色器 " + shaderName + "，扫描不生效", this);
-            return false;
-        }
-        if (whiteNoiseGenerator == null) whiteNoiseGenerator = Resources.Load<ComputeShader>("Scan/GenerateWhiteNoise");
-        if (fontTexture == null) fontTexture = Resources.Load<Texture>("Scan/fonts_textures");
-        if (whiteNoiseGenerator == null || fontTexture == null)
-        {
-            Debug.LogWarning("[EmfDetector] 缺少 Resources/Scan 下的 GenerateWhiteNoise / fonts_textures，扫描不生效", this);
-            return false;
-        }
-        return true;
-    }
-
-    private void BuildWhiteNoise()
-    {
-        whiteNoise = new RenderTexture(NoiseSize, NoiseSize, 0);
-        whiteNoise.name = "EmfScanNoise";
-        whiteNoise.enableRandomWrite = true;
-        whiteNoise.useMipMap = false;
-        whiteNoise.filterMode = FilterMode.Point;
-        whiteNoise.wrapMode = TextureWrapMode.Repeat;
-        whiteNoise.Create();
-    }
-
-    private void BuildMaterial()
-    {
-        scanMaterial = new Material(scanShader);
-        scanMaterial.name = "EmfScan (Runtime)";
-        scanMaterial.hideFlags = HideFlags.DontSave;
-        scanMaterial.SetFloat("_Scan_Radius_Scale", shortRadius);
-        scanMaterial.SetFloat("_Scan_Softness", edgeSoftness);
-        scanMaterial.SetFloat("_Scan_Intensity", intensity);
-    }
-
-    private static bool IsDrawable(Renderer r)
-    {
-        return r is MeshRenderer || r is SkinnedMeshRenderer;
-    }
-
-    private static bool BelongsToPlayer(Renderer r)
-    {
-        var root = PlayerRef.Root;
-        return root != null && r.transform.IsChildOf(root);
-    }
-
-    /// <summary>
-    /// 门的一部分。门洞内板挂的是实时投影屏（Custom/PortalPanelProj，
-    /// mainTexture 是对面世界的 RenderTexture），换成扫描材质会让传送门取景失效；
-    /// 而且门本身是要走过去的关键物，被扫描材质吞掉就看不见了。
-    /// 所以门整体排除在接管范围之外。
-    ///
-    /// 这里按类型名向上找 PortalWindow 而不是直接写 PortalWindow：
-    /// 本组件在 FYP.Player，PortalWindow 在 FYP.World，而依赖方向是 World → Player
-    /// （ADR-0004 单向依赖）。为了不反向引用，只能用名字判断。
-    /// </summary>
-    private static bool IsDoorPart(Renderer r)
-    {
-        var t = r.transform;
-        while (t != null)
-        {
-            var comps = t.GetComponents<Component>();
-            for (int i = 0; i < comps.Length; i++)
-            {
-                if (comps[i] != null && comps[i].GetType().Name == "PortalWindow") return true;
-            }
-            t = t.parent;
-        }
-        return false;
-    }
-
-    /// <summary>把当前已加载世界里所有 ScanTarget（以及可选的 targetRoot）接管成显隐材质。</summary>
-    private void CollectTargets()
-    {
-        RestoreTargets();
-
-        var seen = new HashSet<Renderer>();
-
-        var marked = UnityEngine.Object.FindObjectsOfType<ScanTarget>(true);
-        for (int i = 0; i < marked.Length; i++)
-        {
-            var r = marked[i].GetComponentsInChildren<Renderer>(true);
-            for (int j = 0; j < r.Length; j++) seen.Add(r[j]);
-        }
-
-        if (targetRoot != null)
-        {
-            var r = targetRoot.GetComponentsInChildren<Renderer>(true);
-            for (int j = 0; j < r.Length; j++) seen.Add(r[j]);
-        }
-
-        foreach (var r in seen)
-        {
-            if (r == null || !IsDrawable(r) || BelongsToPlayer(r) || IsDoorPart(r)) continue;
-            var originals = r.sharedMaterials;
-            var swap = new Material[originals.Length];
-            for (int k = 0; k < swap.Length; k++) swap[k] = scanMaterial;
-            targetSwapped.Add(r);
-            targetOriginals.Add(originals);
-            r.sharedMaterials = swap;
-        }
-    }
-
-    private void RestoreTargets()
-    {
-        for (int i = 0; i < targetSwapped.Count; i++)
-        {
-            var r = targetSwapped[i];
-            if (r != null) r.sharedMaterials = targetOriginals[i];
-        }
-        targetSwapped.Clear();
-        targetOriginals.Clear();
-    }
-
-    private void BeginEnvSwap()
-    {
-        EndEnvSwap();
-        if (envRoot == null) return;
-
-        var all = envRoot.GetComponentsInChildren<Renderer>(true);
-        for (int i = 0; i < all.Length && envSwapped.Count < envMaxRenderers; i++)
-        {
-            var r = all[i];
-            if (r == null || !IsDrawable(r) || BelongsToPlayer(r) || IsDoorPart(r)) continue;
-            var originals = r.sharedMaterials;
-            var swap = new Material[originals.Length];
-            for (int k = 0; k < swap.Length; k++) swap[k] = scanMaterial;
-            envSwapped.Add(r);
-            envOriginals.Add(originals);
-            r.sharedMaterials = swap;
-        }
-    }
-
-    private void EndEnvSwap()
-    {
-        for (int i = 0; i < envSwapped.Count; i++)
-        {
-            var r = envSwapped[i];
-            if (r != null) r.sharedMaterials = envOriginals[i];
-        }
-        envSwapped.Clear();
-        envOriginals.Clear();
-    }
-
-    private void OnGUI()
-    {
-        if (!showDebugOsd) return;
-        string state;
-        switch (phase)
-        {
-            case Phase.Expand: state = "扩散"; break;
-            case Phase.Hold: state = "停留"; break;
-            case Phase.Retract: state = "收回"; break;
-            default: state = "待机"; break;
-        }
-        GUI.Label(new Rect(12f, 12f, 720f, 22f),
-            "[探测器] 按 F 短按=近距脉冲  长按" + holdThreshold.ToString("0.0") + "s=深度扫描   状态=" + state
-            + "   目标=" + targetSwapped.Count + "   环境=" + envSwapped.Count);
     }
 }

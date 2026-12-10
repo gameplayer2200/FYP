@@ -25,7 +25,8 @@ public class PowerWire : MonoBehaviour
     public void TestAndSelect()
     {
         if (cabinet == null) return;
-        if (!PlayerGear.HasMultimeter)
+        // 读「此刻在身上」而不是「拿到过」：丢下万用表后不能还能测线
+        if (!PlayerGear.IsHeld(PlayerGear.ItemKeyMultimeter))
         {
             HintToast.Show("这根线看不出有没有电——需要万用表");
             return;

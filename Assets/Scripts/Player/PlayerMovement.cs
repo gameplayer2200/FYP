@@ -103,20 +103,24 @@ public partial class PlayerMovement : MonoBehaviour
 
     private void Update()
     {
-        // Esc 释放鼠标后，点左键重新锁定
-        if (Cursor.lockState != CursorLockMode.Locked && Input.GetMouseButtonDown(0))
+        // 模态 UI（回收商店）打开时鼠标归界面：不能旋转视角，也不能"点左键就重锁"
+        if (!UiCursorGate.Active)
         {
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
-        }
+            // Esc 释放鼠标后，点左键重新锁定
+            if (Cursor.lockState != CursorLockMode.Locked && Input.GetMouseButtonDown(0))
+            {
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
+            }
 
-        // 鼠标视角：水平转整个身体（相机是子物体跟着转），垂直只俯仰相机
-        float mouseX = Input.GetAxis("Mouse X") * mouseSensitivity;
-        float mouseY = Input.GetAxis("Mouse Y") * mouseSensitivity;
-        transform.Rotate(0f, mouseX, 0f); // Unity 中 yaw 增大 = 向右转
-        camPitch = Mathf.Clamp(camPitch - mouseY, pitchMin, pitchMax);
-        if (camTransform != null)
-            camTransform.localRotation = Quaternion.Euler(camPitch, 0f, 0f);
+            // 鼠标视角：水平转整个身体（相机是子物体跟着转），垂直只俯仰相机
+            float mouseX = Input.GetAxis("Mouse X") * mouseSensitivity;
+            float mouseY = Input.GetAxis("Mouse Y") * mouseSensitivity;
+            transform.Rotate(0f, mouseX, 0f); // Unity 中 yaw 增大 = 向右转
+            camPitch = Mathf.Clamp(camPitch - mouseY, pitchMin, pitchMax);
+            if (camTransform != null)
+                camTransform.localRotation = Quaternion.Euler(camPitch, 0f, 0f);
+        }
 
         // 开局部署期间（PlayerInputGate.Locked）：允许转视角，但冻结一切"会发生的事"。
         // 早退而不是禁用组件——禁用会打断 Awake/OnEnable 建立的缓存，放开时容易漏项。

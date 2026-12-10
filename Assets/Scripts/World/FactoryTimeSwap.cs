@@ -237,33 +237,9 @@ public class FactoryTimeSwap : MonoBehaviour
         // 同步世界登记：HUD/播报/撤离钟都靠它判断"玩家在哪个世界"
         WorldStreamer.NotifyCrossed(gameObject.scene.name);
 
-        GrantShiftWatchAfterFirstForcedSwap();
-    }
-
-    /// <summary>
-    /// 第一次「被强制」换班之后把怀表塞给玩家。
-    ///
-    /// 节奏设计：开局玩家没有表，只能干等排班钟到点把他硬推过去——这个被动体验
-    /// 是必须有的（不亲身被推一次，不会明白两层在同一个身体上叠加）。推完算教学通关，
-    /// 奖励就是控制权本身：从此滚轮切到怀表格按 F 可以自己拨，不再受排班钟摆布。
-    ///
-    /// 手动换班（怀表/值班钟自己拨的）不触发发放——那是玩家已经有表之后的事；
-    /// 已解谜锁定后也不发，那条线由排班表接管。
-    /// </summary>
-    private void GrantShiftWatchAfterFirstForcedSwap()
-    {
-        if (FactoryShift.LastFlipWasManual) return; // 自己拨的不算"被强制"
-        if (PlayerGear.HasShiftWatch) return;       // 已经拿到了
-
-        PlayerGear.AcquireShiftWatch();
-
-        var player = PlayerRef.Root;
-        if (player != null && player.GetComponentInChildren<ShiftWatch>(true) == null)
-        {
-            player.gameObject.AddComponent<ShiftWatch>();
-        }
-
-        HintToast.Show("口袋里多了块怀表——滚轮切到它，按 F 自己拨班");
+        // 怀表的唯一来源是「值班室落地钟」（ShiftWatchPickup）：换班只搬人，不发文具。
+        // 早先这里会在首次强制换班后自动塞表，玩家没碰过钟就拿到了控制权，
+        // 与「先被动体验一次换班、再自己去钟上取表」的节奏冲突（2026-12 用户定）。
     }
 
     /// <summary>

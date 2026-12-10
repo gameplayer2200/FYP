@@ -20,6 +20,8 @@
 | 场景（Build Settings 顺序） | `Assets/Scenes/SpecimenLab.unity`（起始/实验室）→ 第三方样例 `country house` → `Assets/Scenes/Metro.unity` → `Assets/Scenes/FactoryDay.unity` → `Assets/Scenes/FactoryNight.unity` → `Assets/Scenes/Flooded_Grounds.unity`（后四者 = 异世界） |
 | 编辑器自动化 | 已装 **MCP for Unity**（包内 `package.json` = v10.3.1-beta.11，本地包 `Packages/com.coplaydev.unity-mcp`，经 `file:` 引用——**勿改回 git URL**，UPM 在本机解析 git 包会报 `not in a git directory`；MCP server 侧 PyPI 包 `mcpforunityserver` = 10.3.0）。**通道是 stdio**（Unity 注册表 `MCPForUnity.UseHttpTransport` 写 0，插件不回连 8080，桥监听 `127.0.0.1:6400`），DSH 侧直接跑常驻 uv tool `C:\Users\14763\.local\bin\mcp-for-unity.exe --transport stdio`、工具名 `mcp__unity__*`（**48 个**）；`manage_editor` 的合法 action 只有 telemetry_status/telemetry_ping/play/pause/stop/set_active_tool/add_tag/remove_tag/add_layer/remove_layer/deploy_package/restore_package/undo/redo（**没有 get_state**）。日志 `Library/MCPForUnity/Logs/`；安装与排障见 §6 |
 
+- **AI 上下文策略**：会话上下文窗口已调到 **1M tokens**；用量达到 **42%** 即触发自动压缩（早期消息摘要化）。压缩前把关键约束与未完成事项落到持久文件（本文件 / `HANDOVER*.md`），避免细节丢失。
+
 关键提交（新→旧）：`104f838` 第六轮（sci-fi-train 素材入库 + 收容台 casedeco 根因修复）→ `0c909e0` 新增 HANDOVER.md → `e4e2d03` 第五轮结算反馈层（电费账单/收容图鉴/值班播报）+ 文档补账 → `0f3d68a` 第三/四轮（撤离窗口+手电筒+粉笔箭头+HUD 按世界切换）→ 队友六连（`85a91fb` CRT UI+CC0 素材库 / `345e4ec` 背包交互+收容台两段式 / `e725eae` 图标+验证截图 / `e13c571` autoPair+玩家 prefab 化 / `b3248f1` 起身动画+门配对工具 / `bbd4050` 链式布局落盘）→ `5cf464f` 接单板+电磁风暴/幽灵进站 → `22226b6` Metro 渐熄闭环 → `bca6118` Metro 抬高 +93.9 → `31185c2` 门收尾（判定提前/门同步/出向修正/SelfTest）。
 
 
@@ -106,6 +108,8 @@ Assets/Material/     FYP 自制材质
   - **现状豁免**：Metro↔实验室 81m（垂直分层设计）、Flooded↔Metro 1986m（垂直隔离，差 14m 达标线）、FactoryDay 未对槽（x=−4324 历史位置，净距充足不动）；
   - 新世界入链流程：导入场景 → 菜单 `FYP/世界槽位/审计 + 未入槽世界自动归槽` → 复跑审计全 ✅ → 再接门。
   - ⚠️ 实测坑：整世界平移后**子渲染器的 `Renderer.bounds` 在编辑器进程内保留旧缓存**（跨工具调用仍在），世界坐标审计一律用「网格本地包围盒 × localToWorldMatrix 现算」——工具已内置此法，别再手写 bounds 扫描。
+- **物品栏显示规则（2026-12-09 全局约束，2026-12-10 修订）**：物品栏**永远只有五格**，不额外生成格子。探索道具占固定格位；空着的格子按顺序显示随身物料（废料 / 灭火器 / 异常物，同类合并 ×N），物料多于空位时最后一格显示“+N”。没拾取时五格全空，拾取后才有图标，丢下后图标消失。新增拾取物三步缺一不可：① 在库存/拾取组件里记录图标键；② 图标放进 `Assets/Resources/UI/Icons/`（用菜单 `FYP/UI/烘焙道具图标` 或 `ItemIconBaker` 渲染）；③ 由 `InventoryUI` 按图标键加载显示。**拾取后看不到 = 缺陷，额外加格 = 缺陷**。
+- 回收商店（`Assets/Scripts/World/SalvageShop.cs`）：手电筒 / 扫描器 / 任务面板**只从商店购买**，点数来自废料 → 收容台回收（`SalvageLedger`）；实验室内挂 `InteractionLabel` 的 `shop` 物件是唯一入口。
 
 ## 5. 验收与自检（动传送相关必做）
 
@@ -159,6 +163,10 @@ return ok + " :: " + (string)args[0];
 11. **新建 .cs 后 refresh 必须 `scope:"all"`**：用 `scope:"scripts"` 时 Unity 不会导入新文件，引用处报 `CS0103: The name 'X' does not exist in the current context`（改已有脚本才用 scripts）。
 12. **MCP 实例名会瞬时抖动**：偶发报 `Unity instance 'FYP@<hash>' not found. Available instances: ['Lesson06_Assets@...']`，重试即恢复；`refresh_unity` 每次都会先回一次 `Connection closed before reading expected bytes` 然后 `Refresh recovered after Unity disconnect/retry`，属常态。
 13. **误删预制件 → 场景只剩空壳**：删掉 `anywhere-door-Metro Variant.prefab` 后，Metro 场景的门变成 "Missing Prefab" 空壳（kids=1、无 `Cube.001/Plane`）并刷控制台报错；`git checkout` 恢复预制件 + `AssetDatabase.Refresh` 后场景内自动复原（只要场景文件没在缺失期间被保存过）。教训：门实例引用的预制件别直接删，先改场景再删。
+14. **MonoBehaviour 的可变静态字段 = 全员共写，不是私有变量**：场景里同类组件常有多个实例（道具 6 个、门 8 扇）。任何实例每帧无条件写静态字段，都会覆盖别人的写入。
+    实例：`Crosshair.holdRatio` 是 Core 里的静态桥，`HeldItem.Update()` 里未携带的分支调 `ClearHoldCharge()`——6 个道具里 5 个没拿在手上的每帧都把持有者刚写的蓄力进度清成 -1，表现为「道具能丢、但蓄力白圈永远不出现」。
+    **规则**：① 跨层 UI 状态的写入者必须唯一（只在持有者分支写）；② 确实需要多方写时带 owner 归属校验；③ 新增 `private static` 可变字段前先问「这个类在场景里有几个实例」。
+    复核工具：菜单 `FYP/静态状态审计`（`Assets/Editor/StaticStateAudit.cs`）列出所有「MonoBehaviour + 可变静态字段」的类。
 
 
 ## 8. 当前状态

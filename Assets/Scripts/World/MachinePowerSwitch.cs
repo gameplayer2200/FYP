@@ -54,6 +54,13 @@ public class MachinePowerSwitch : MonoBehaviour, IInteractable
             HintToast.Show("推不上去——" + SideName + "还没开始，机器沉睡着");
             return;
         }
+        // 跨班继电器：每台机器要"另一班先送电"才推得动（ShiftRelay 按 machineId 对接）
+        if (ShiftRelay.HasRelay(machineId) && !ShiftRelay.IsPowered(machineId))
+        {
+            string other = controller.World == FactoryShift.Phase.Day ? "夜班" : "白班";
+            HintToast.Show(displayName + " 没电——先去" + other + "合上它的继电器", 3f);
+            return;
+        }
         if (FactoryShift.TryStart(machineId))
         {
             Started = true;

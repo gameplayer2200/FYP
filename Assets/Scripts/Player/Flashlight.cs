@@ -72,7 +72,8 @@ public class Flashlight : MonoBehaviour
     /// <summary>开关手电筒（拾取后生效；测试可直接调用）。</summary>
     public void Toggle()
     {
-        if (!PlayerGear.HasFlashlight)
+        // 读「此刻在身上」而不是「拿到过」：丢下手电筒后不能还能按 F 开灯
+        if (!PlayerGear.IsHeld(PlayerGear.ItemKeyFlashlight))
         {
             HintToast.Show("没有手电筒——实验室出发前记得带上");
             return;

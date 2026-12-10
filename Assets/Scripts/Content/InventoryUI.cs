@@ -1,22 +1,21 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// 道具栏（屏幕底部中央）：五格，只放可用的探索道具。
-///   0 手电筒——拾取后亮起；开灯时暖色高亮 + 呼吸描边。
-///   1 万用表——拾取后亮起（配电箱测线用）。
-///   2 探测器——拾取后亮起（把异常扫显形）。
-///   3 任务提示板——拾取后亮起；开机时暖色高亮（右上角订单 HUD 随之显示）。
-///   4 换班怀表——首次强制换班后到手（或在值班室取表）；按 F 强制昼夜互换。
+/// 物品栏（屏幕底部中央）：**永远五格**。道具按固定格位显示（0 手电筒 / 1 万用表 /
+/// 2 探测器 / 3 任务提示板 / 4 换班怀表）；空着的格子按顺序显示随身物料
+/// （废料、灭火器、异常物，同类合并 ×N）——**不额外生成格子**（2026-12-10 用户要求）。
+/// 没拾取东西时五格全空；拾取后对应格才有图标；丢下道具后图标立刻消失。
+/// 物料多于空位时，最后一格显示“+N”提示还有多少类没显示。
 /// 鼠标滚轮 = 切换选中格（五格循环），选中格亮选中环 + 弹跳反馈。
 /// F = 只用选中格那一件（见 PlayerGear.UseKeyOwner），一次按键只触发一件道具。
-/// 随身异常物不再占格位，数量显示在右上角订单板（整备视图"携带 N" / 层域视图进度行）。
 ///
 /// 运行时自建：优先复用场景里的 InventoryCanvas（清掉旧 Slots），没有就自建——不依赖场景接线。
 /// 图标：Assets/Resources/UI/Icons/（ItemIconBaker 烘焙；缺图时静默降级只显框）。
 /// 状态来源：PlayerGear（Core）+ Inventory（本程序集），逐帧轮询差分刷新（对域重载最稳）。
 /// </summary>
-public class InventoryUI : MonoBehaviour
+public partial class InventoryUI : MonoBehaviour
 {
     // 尺寸（画布单位；整体大小调这里——1280×720 参考分辨率）
     private const float SlotSize = 68f;
@@ -36,11 +35,18 @@ public class InventoryUI : MonoBehaviour
         public Image focus;     // 选中环（最底层）
         public Image frame;
         public Image icon;
+        public Text count;      // 物料同类数量（道具格不显示）
         public GameObject keycap; // F 键帽（只亮在选中且有货的那一格上）
         public float pop;       // 弹跳动画剩余进度（1→0）
     }
 
     private ItemSlot[] slots;
+
+    // 随身物料（废料/异常物）：**只占用五格里空着的格子**，不额外生成格子。
+    // 缓存按图标合并后的种类与数量，签名不变时不重建列表。
+    private readonly List<string> matIcons = new List<string>();
+    private readonly List<int> matCounts = new List<int>();
+    private int matSig = int.MinValue;
 
     private bool built;
     private Sprite spPanel, spSlotIdle, spSlotActive, spSlotWarm, spKeycap, spFocus, spScan;
@@ -81,8 +87,9 @@ public class InventoryUI : MonoBehaviour
             if (canvasScaler != null) canvasScaler.scaleFactor = CrtTheme.Scale;
         }
 
-        // 鼠标滚轮：切换选中格（快速栏循环；上滚=上一个，下滚=下一个）
-        float scroll = Input.mouseScrollDelta.y;
+        // 鼠标滚轮：切换选中格（快速栏循环；上滚=上一个，下滚=下一个）。
+        // 滚轮被世界交互（转阀门）占用时不切格。
+        float scroll = UiCursorGate.ScrollCaptured ? 0f : Input.mouseScrollDelta.y;
         if (Mathf.Abs(scroll) > 0.01f) PlayerGear.CycleSelection(scroll > 0f ? -1 : 1);
 
         int selectedIndex = PlayerGear.SelectedIndex;
@@ -120,17 +127,28 @@ public class InventoryUI : MonoBehaviour
         return src;
     }
 
-    /// <summary>该格对应的道具是否已持有。</summary>
+    /// <summary>
+    /// 该格此刻是否拿着道具（图标亮 = 现在在身上，不是「曾经拿到过」）。
+    ///
+    /// 语义变更（2026-11）：早先读 PlayerGear.Has*（永久能力位），于是长按右键把道具
+    /// 丢到地上后图标依然亮着——玩家看到的是「明明丢了怎么还在」。
+    /// 改成读 IsHeld：丢下即灭、捡回即亮，和手上的东西保持一致。
+    ///
+    /// PlayerGear.Has* 仍然保留原语义，订单板装备清单和 FactoryTimeSwap 都还要用它
+    /// （「怀表已经拿到了」不能因为丢下就回滚）。两者并存，别合并。
+    /// </summary>
     private static bool HasItem(int index)
     {
         switch (index)
         {
-            case 0: return PlayerGear.HasFlashlight;
-            case 1: return PlayerGear.HasMultimeter;
-            case 2: return PlayerGear.HasEmfDetector;
-            case PlayerGear.OrderTerminalSlot: return PlayerGear.HasOrderTerminal;
+            case 0: return PlayerGear.IsHeld(PlayerGear.ItemKeyFlashlight);
+            case 1: return PlayerGear.IsHeld(PlayerGear.ItemKeyMultimeter);
+            case 2: return PlayerGear.IsHeld(PlayerGear.ItemKeyEmfDetector);
+            case PlayerGear.OrderTerminalSlot: return PlayerGear.IsHeld(PlayerGear.ItemKeyOrderTerminal);
             // 换班怀表（2026-11 接通）：这一格以前是恒 false 的备用空位，
             // 于是怀表拿了也永远不显示——图标管线本身是好的，卡在持有判定上。
+            // 怀表走独立的 ShiftWatchPickup（不是 HeldItem），没有「拿在手上」概念，
+            // 语义仍是「拿到过」，故保持读 Has*。
             case PlayerGear.ShiftWatchSlot: return PlayerGear.HasShiftWatch;
             default: return false;
         }
@@ -151,16 +169,34 @@ public class InventoryUI : MonoBehaviour
 
     private void RefreshAppearance()
     {
+        RefreshMaterialGroups();
+
         int selected = PlayerGear.SelectedIndex;
         int owner = PlayerGear.UseKeyOwner;
+        int mat = 0;               // 已经填进空格的物料种类
+        int lastMatSlot = -1;
 
         for (int i = 0; i < SlotCount; i++)
         {
             var s = slots[i];
             if (s == null) continue;
 
-            bool has = HasItem(DisplayIndex(i));
-            bool warm = IsWarm(i);
+            int real = DisplayIndex(i);
+            bool hasGear = HasItem(real);
+            bool warm = hasGear && IsWarm(i);
+            bool filled = hasGear;
+            Sprite icon = hasGear ? slotIcons[real] : null;
+            int count = 0;
+
+            // 道具格优先；空着的格子按顺序显示随身物料（废料/异常物），不另开格子
+            if (!hasGear && mat < matIcons.Count)
+            {
+                icon = InventoryArt.LoadIcon(matIcons[mat]);
+                count = matCounts[mat];
+                mat++;
+                filled = true;
+                lastMatSlot = i;
+            }
 
             SetFocus(s, selected == i);
 
@@ -169,9 +205,9 @@ public class InventoryUI : MonoBehaviour
                 // 三态：空=暗、持有未用=绿框、使用中=暖色实底 + 呼吸。
                 // "使用中"必须一眼看出来——玩家按了 F 之后要能确认道具真的在工作，
                 // 否则会反复按 F（开了又关）以为没生效。
-                s.frame.sprite = !has ? spSlotIdle : (warm ? spSlotWarm : spSlotActive);
+                s.frame.sprite = !filled ? spSlotIdle : (warm ? spSlotWarm : spSlotActive);
                 var c = Color.white;
-                if (has && warm)
+                if (warm)
                 {
                     // 开机中：呼吸描边（手电筒与提示板共用同一套"正在耗电"的视觉语言）
                     float breathe = 0.82f + 0.18f * (0.5f + 0.5f * Mathf.Sin(Time.time * 3.4f));
@@ -179,11 +215,74 @@ public class InventoryUI : MonoBehaviour
                 }
                 s.frame.color = c;
             }
-            int real = DisplayIndex(i);
-            SetIcon(s, has ? slotIcons[real] : null, warm ? InventoryArt.IconWarm : Color.white);
+
+            SetIcon(s, icon, warm ? InventoryArt.IconWarm : Color.white);
+            SetCount(s, count);
 
             // F 键帽跟着选中格走：只有"按 F 真的有反应"的那一格才亮键帽
-            SetKeycap(s, has && owner == real);
+            SetKeycap(s, hasGear && owner == real);
+        }
+
+        // 物料种类比空位多：最后一格显示剩余种类数，保证信息不丢
+        if (lastMatSlot >= 0 && mat < matIcons.Count && slots[lastMatSlot] != null)
+        {
+            var label = slots[lastMatSlot].count;
+            if (label != null)
+            {
+                label.text = "+" + (matIcons.Count - mat);
+                label.enabled = true;
+            }
+        }
+    }
+
+    /// <summary>把随身物料按图标合并成「种类 + 数量」列表；签名不变时不重建。</summary>
+    private void RefreshMaterialGroups()
+    {
+        var inv = Inventory.Instance;
+        int sig = 17;
+        if (inv != null)
+        {
+            if (inv.SpecimenCount > 0) sig = sig * 31 + 7;
+            var scraps = inv.Scraps;
+            for (int i = 0; i < scraps.Count; i++)
+            {
+                string icon = scraps[i].icon;
+                sig = sig * 31 + (string.IsNullOrEmpty(icon) ? 0 : icon.GetHashCode());
+            }
+        }
+        if (sig == matSig) return;
+
+        matSig = sig;
+        matIcons.Clear();
+        matCounts.Clear();
+        if (inv == null) return;
+
+        if (inv.SpecimenCount > 0)
+        {
+            matIcons.Add("floppy");
+            matCounts.Add(inv.SpecimenCount);
+        }
+        var scrap = inv.Scraps;
+        for (int i = 0; i < scrap.Count; i++)
+        {
+            string icon = string.IsNullOrEmpty(scrap[i].icon) ? "scrap" : scrap[i].icon;
+            int at = matIcons.IndexOf(icon);
+            if (at >= 0) matCounts[at] = matCounts[at] + 1;
+            else { matIcons.Add(icon); matCounts.Add(1); }
+        }
+    }
+
+    private static void SetCount(ItemSlot s, int count)
+    {
+        if (s.count == null) return;
+        if (count > 1)
+        {
+            s.count.text = "×" + count;
+            s.count.enabled = true;
+        }
+        else if (s.count.enabled)
+        {
+            s.count.enabled = false;
         }
     }
 
@@ -224,169 +323,4 @@ public class InventoryUI : MonoBehaviour
         float k = 1f + 0.20f * Mathf.Sin(t * Mathf.PI) * (1f - t * 0.55f);
         s.root.localScale = new Vector3(k, k, 1f);
     }
-
-    // ─────────────────────────────────────────────────────────────
-    // 构建（运行时自建 UI）
-    // ─────────────────────────────────────────────────────────────
-
-    private void Build()
-    {
-        var canvasGO = GameObject.Find("InventoryCanvas");
-        if (canvasGO != null && canvasGO.GetComponent<Canvas>() != null)
-        {
-            canvas = canvasGO.GetComponent<Canvas>();
-        }
-        else
-        {
-            canvasGO = new GameObject("InventoryCanvas");
-            canvas = canvasGO.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 5;
-            canvasGO.AddComponent<CanvasScaler>();   // 参数统一在下面归一化
-            canvasGO.AddComponent<GraphicRaycaster>();
-        }
-
-        // 幂等：清掉旧结构与旧版 Slots（连线在场景里的老槽位）
-        var oldBar = canvas.transform.Find("ItemBar");
-        if (oldBar != null) Destroy(oldBar.gameObject);
-        var oldSlots = canvas.transform.Find("Slots");
-        if (oldSlots != null) Destroy(oldSlots.gameObject);
-
-        // 统一画布缩放策略：与 IMGUI 侧共用 CrtTheme.Scale（720p 基准整数倍）。
-        // 用 ConstantPixelSize 而不是 ScaleWithScreenSize——缩放比直接等于屏幕倍率，
-        // 字形按设备像素渲染后整体放大，1080p/4K 下不会出现半像素发虚（"分辨率低"的根因）。
-        canvasScaler = canvas.GetComponent<CanvasScaler>();
-        if (canvasScaler == null) canvasScaler = canvas.gameObject.AddComponent<CanvasScaler>();
-        canvasScaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
-        canvasScaler.scaleFactor = CrtTheme.Scale;
-        canvasScaler.referencePixelsPerUnit = 100f;
-        scaledForHeight = Screen.height;
-
-        // 程序化 Sprite（直角九宫格 —— 终端不用圆角；无美术资产依赖）
-        spPanel = InventoryArt.Sharp(InventoryArt.PanelFill, InventoryArt.PanelLine);
-        spSlotIdle = InventoryArt.Sharp(InventoryArt.SlotFill, InventoryArt.SlotLine);
-        spSlotActive = InventoryArt.Sharp(InventoryArt.SlotActiveFill, InventoryArt.SlotActiveLine);
-        spSlotWarm = InventoryArt.Sharp(InventoryArt.SlotWarmFill, InventoryArt.SlotWarmLine);
-        spFocus = InventoryArt.Sharp(InventoryArt.FocusFill, InventoryArt.FocusLine);
-        spKeycap = InventoryArt.Sharp(new Color(0.03f, 0.07f, 0.05f, 0.95f), new Color(0.47f, 1f, 0.76f, 0.35f));
-        spScan = InventoryArt.ScanStrip();
-        // 图标按格位索引排：0 手电筒 / 1 万用表 / 2 探测器 / 3 任务提示板 / 4 换班怀表
-        slotIcons = new Sprite[SlotCount];
-        slotIcons[0] = InventoryArt.LoadIcon("flashlight");
-        slotIcons[1] = InventoryArt.LoadIcon("multimeter");
-        slotIcons[2] = InventoryArt.LoadIcon("emf");
-        slotIcons[PlayerGear.OrderTerminalSlot] = InventoryArt.LoadIcon("orderterminal");
-        slotIcons[PlayerGear.ShiftWatchSlot] = InventoryArt.LoadIcon("shiftwatch");
-        font = InventoryArt.GetFont();
-
-        // 条体（屏幕正下方居中：不挡视线，也不与左上角电量/右上角终端抢位置）
-        var barGO = new GameObject("ItemBar", typeof(RectTransform));
-        barGO.transform.SetParent(canvas.transform, false);
-        var barRT = (RectTransform)barGO.transform;
-        barRT.anchorMin = new Vector2(0.5f, 0f);
-        barRT.anchorMax = new Vector2(0.5f, 0f);
-        barRT.pivot = new Vector2(0.5f, 0f);
-        barRT.anchoredPosition = new Vector2(0f, BarMargin);
-        float width = PadX * 2f + SlotSize * SlotCount + SlotGap * (SlotCount - 1);
-        float height = PadY * 2f + SlotSize;
-        barRT.sizeDelta = new Vector2(width, height);
-
-        var panel = InventoryArt.MakeImage(barGO.transform, "Panel", spPanel);
-        InventoryArt.Stretch(panel.rectTransform);
-
-        // 扫描线层（终端质感）：1×3 条纹平铺，压在面板之上、槽位之下
-        var scan = InventoryArt.MakeImage(barGO.transform, "ScanLines", spScan);
-        scan.rectTransform.SetSiblingIndex(1);
-        var srt = scan.rectTransform;
-        srt.anchorMin = Vector2.zero;
-        srt.anchorMax = Vector2.one;
-        srt.pivot = new Vector2(0.5f, 0.5f);
-        srt.offsetMin = new Vector2(2f, 2f);
-        srt.offsetMax = new Vector2(-2f, -2f);
-        scan.type = Image.Type.Tiled;
-        scan.pixelsPerUnitMultiplier = 100f;
-        scan.color = new Color(0f, 0f, 0f, 0.30f);
-
-        slots = new ItemSlot[SlotCount];
-        for (int i = 0; i < SlotCount; i++)
-        {
-            slots[i] = MakeSlot(barRT, i);
-            // F 键帽：全项目只有 F 一个"使用道具"键，哪一格当前归它用就亮在哪一格
-            // （见 PlayerGear.UseKeyOwner：选中哪件就归哪件）
-            slots[i].keycap = MakeKeycap(slots[i].root, "F");
-            slots[i].keycap.SetActive(false);
-        }
-
-        built = true;
-        RefreshAppearance();
-    }
-
-    private ItemSlot MakeSlot(RectTransform parent, int index)
-    {
-        var slot = new ItemSlot();
-        var go = new GameObject("Slot" + (index + 1), typeof(RectTransform));
-        go.transform.SetParent(parent, false);
-        var rt = (RectTransform)go.transform;
-        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-        rt.pivot = new Vector2(0.5f, 0.5f);
-        rt.sizeDelta = new Vector2(SlotSize, SlotSize);
-        // 居中排布：索引 0..N-1 → 偏移 -(N-1)/2 .. +(N-1)/2 格
-        rt.anchoredPosition = new Vector2((index - (SlotCount - 1) * 0.5f) * (SlotSize + SlotGap), 0f);
-        slot.root = rt;
-
-        // 选中环（比槽位大一圈，垫在底层）
-        slot.focus = InventoryArt.MakeImage(go.transform, "Focus", spFocus);
-        var frt = slot.focus.rectTransform;
-        frt.anchorMin = Vector2.zero;
-        frt.anchorMax = Vector2.one;
-        frt.pivot = new Vector2(0.5f, 0.5f);
-        frt.offsetMin = new Vector2(-5f, -5f);
-        frt.offsetMax = new Vector2(5f, 5f);
-        slot.focus.enabled = false;
-
-        slot.frame = InventoryArt.MakeImage(go.transform, "Frame", spSlotIdle);
-        InventoryArt.Stretch(slot.frame.rectTransform);
-
-        slot.icon = InventoryArt.MakeImage(go.transform, "Icon", null);
-        var iconRT = slot.icon.rectTransform;
-        iconRT.anchorMin = iconRT.anchorMax = new Vector2(0.5f, 0.5f);
-        iconRT.pivot = new Vector2(0.5f, 0.5f);
-        iconRT.sizeDelta = new Vector2(IconInner, IconInner);
-        iconRT.anchoredPosition = Vector2.zero;
-        slot.icon.preserveAspect = true;
-
-        return slot;
-    }
-
-    private GameObject MakeKeycap(RectTransform slot, string label)
-    {
-        var go = new GameObject("Keycap", typeof(RectTransform));
-        go.transform.SetParent(slot, false);
-        var rt = (RectTransform)go.transform;
-        rt.anchorMin = rt.anchorMax = new Vector2(1f, 0f);
-        rt.pivot = new Vector2(1f, 0f);
-        rt.sizeDelta = new Vector2(20f, 18f);
-        rt.anchoredPosition = new Vector2(-3f, 3f);
-
-        var img = InventoryArt.MakeImage(go.transform, "Bg", spKeycap);
-        InventoryArt.Stretch(img.rectTransform);
-
-        if (font != null)
-        {
-            var textGO = new GameObject("Label", typeof(RectTransform));
-            textGO.transform.SetParent(go.transform, false);
-            var text = textGO.AddComponent<Text>();
-            text.font = font;
-            text.text = label;
-            text.fontSize = 12;
-            text.fontStyle = FontStyle.Bold;
-            text.alignment = TextAnchor.MiddleCenter;
-            text.color = new Color(0.55f, 1f, 0.80f, 0.95f);
-            text.raycastTarget = false;
-            InventoryArt.Stretch((RectTransform)textGO.transform);
-        }
-        return go;
-    }
-
-    // 绘制工具与配色已拆到 InventoryArt（单文件上限 20 KB，见 .git/hooks/pre-commit）。
 }

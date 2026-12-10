@@ -113,8 +113,14 @@ public static class PlayerGear
         if (OnShiftWatchAcquired != null) OnShiftWatchAcquired();
     }
 
-    /// <summary>是否解锁了超级跳（蓄力跳）。中后期能力：通关 Metro（复明）且解谜工厂后才授予。</summary>
-    public static bool HasSuperJump { get; private set; }
+    /// <summary>
+    /// 是否解锁了超级跳（蓄力跳）。
+    ///
+    /// 【当前验证期：默认解锁】解锁条件（Metro 复明 + 工厂解谜）的规划推后，
+    /// 先让蓄力跳随时可用。要恢复门禁：把下面的 = true 删掉即可，
+    /// AbilityUnlockGate 仍在工厂场景里收事件，一行都不用改。
+    /// </summary>
+    public static bool HasSuperJump { get; private set; } = true;
 
     /// <summary>解锁超级跳时触发一次（HUD 图标点亮等）。</summary>
     public static event Action OnSuperJumpAcquired;
@@ -125,6 +131,59 @@ public static class PlayerGear
         HasSuperJump = true;
         if (OnSuperJumpAcquired != null) OnSuperJumpAcquired();
     }
+
+    // ─────────────────────────────────────────────────────────────
+    // 「此刻拿在手上」的持有登记（道具栏图标 + 玩法守卫的唯一真值）
+    //
+    // 与 Has* 的区别（两者必须并存，不要合并）：
+    //   Has*    = 拿到过（永久，关掉游戏重开也不回滚）。订单板装备清单、
+    //             FactoryTimeSwap 的「怀表已经拿到了」都读它，回滚会破坏玩法。
+    //   IsHeld  = 此刻是否在身上。丢下即 false，图标随之熄灭、对应能力随之失效。
+    //
+    // 为什么按类型计数而不是单一 bool：场景里存在重复同类道具（实测工厂
+    // 2 手电筒 / 2 探测器 / 2 提示板）。用 bool 会出现「捡 A、捡 B、丢 A →
+    // 图标灭了但 B 还在手上」。计数法让丢其中一件不影响另一件。
+    // ─────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// 道具类型键。数值与 <c>HeldItem.ItemEffect</c> 枚举一致，也与 4 个 prefab
+    /// 的序列化 effect 值一致（手电筒=1 探测器=2 提示板=3 万用表=4）。
+    /// 这里重复定义常量而不是引用枚举，是因为 FYP.Content（道具栏 UI）
+    /// 不引用 FYP.Player，只能依赖 Core（ADR-0004 分层）。
+    /// </summary>
+    public const int ItemKeyFlashlight = 1;
+    public const int ItemKeyEmfDetector = 2;
+    public const int ItemKeyOrderTerminal = 3;
+    public const int ItemKeyMultimeter = 4;
+
+    private static readonly System.Collections.Generic.Dictionary<int, int> heldCount
+        = new System.Collections.Generic.Dictionary<int, int>();
+
+    /// <summary>登记一件道具被拿起（同类计数 +1）。由 HeldItem.PickUp 调用。</summary>
+    public static void AddHeld(int itemKey)
+    {
+        heldCount[itemKey] = GetHeldCount(itemKey) + 1;
+    }
+
+    /// <summary>登记一件道具被丢下（同类计数 -1，下限 0）。由 HeldItem.Drop / OnDisable 调用。</summary>
+    public static void RemoveHeld(int itemKey)
+    {
+        int n = GetHeldCount(itemKey) - 1;
+        heldCount[itemKey] = n > 0 ? n : 0;
+    }
+
+    /// <summary>此刻是否拿在手上（该类道具计数 &gt; 0）。道具栏图标与玩法守卫都读它。</summary>
+    public static bool IsHeld(int itemKey) { return GetHeldCount(itemKey) > 0; }
+
+    private static int GetHeldCount(int itemKey)
+    {
+        int n;
+        return heldCount.TryGetValue(itemKey, out n) ? n : 0;
+    }
+
+    // 域重载 / 重新进 Play 前清空：静态字典不会自动重置，否则计数会跨局累积。
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetHeldStatic() { heldCount.Clear(); }
 
     /// <summary>换班怀表所在的格位（原本是空位）。</summary>
     public const int ShiftWatchSlot = 4;

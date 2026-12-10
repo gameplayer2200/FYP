@@ -1,13 +1,11 @@
 using UnityEngine;
 
 /// <summary>
-/// 工厂排班中枢（每场景一份：昼/夜）：盒形判定玩家是否身处本世界（MetroBlackout 同构），
-/// 玩家在厂内时驱动 Core 的 FactoryShift 排班钟并同步班时长——玩家离开工厂轮换暂停，
-/// 回来接着这班走（世界状态不因玩家缺席推进）。歇班世界的死寂表现由各组件
-/// 自听 FactoryShift 状态实现，本组件只管 zone、驱动与氛围底噪。
+/// 工厂排班中枢（每场景一份：昼/夜）：盒形判定玩家是否身处本世界（MetroBlackout 同构）。
 ///
-/// 注意：工厂永不调用 SetAmbientDrain——「夜班不掉电」是与 Metro 的刻意差异化
-/// （压迫来自轮换混乱与异常显形，不靠耗电；实验室恒 0 也是同样的"没人调用"语义）。
+/// 2026-12-10 起排班钟不再自动换班（泰坦陨落式主动切换），Tick 仍调用但为空实现；
+/// 本组件现在主要负责：判定玩家是否在厂、驱动氛围底噪、给撤离/异常提供 PlayerInZone。
+/// 玩家离开工厂时世界状态不推进（保留原语义）。
 /// </summary>
 public class FactoryShiftController : MonoBehaviour
 {

@@ -43,8 +43,15 @@ public class FactoryLighting : MonoBehaviour
     [SerializeField] private float nightSunIntensity = 0.0f;
     [SerializeField] private Color nightSunColor = new Color(0.42f, 0.50f, 0.68f, 1f);
 
+    [Header("夜晚光照数据")]
+    [Tooltip("夜里关闭场景烘焙的光照探针。工厂的探针是按白天烘的：夜班几何没有光照贴图，" +
+             "却会被这些探针整片照亮，导致不开手电也看得一清二楚。关掉后夜色才真正压下来。")]
+    [SerializeField] private bool disableProbesAtNight = true;
+
     private Color daySunColor = Color.white;
     private bool captured;
+    private LightProbes dayProbes;
+    private bool probesCaptured;
 
     private void Awake()
     {
@@ -63,6 +70,8 @@ public class FactoryLighting : MonoBehaviour
     {
         FactoryShift.OnPhaseFlipped -= HandleFlip;
         FactoryShift.OnLockChanged -= HandleLock;
+        // 离开工厂（场景卸载/组件关闭）时把探针还回去，别的世界还要用
+        if (probesCaptured && dayProbes != null) LightmapSettings.lightProbes = dayProbes;
     }
 
     private void HandleFlip() { Apply(FactoryShift.Current); }
@@ -113,6 +122,19 @@ public class FactoryLighting : MonoBehaviour
             CaptureDaySun();
             sun.intensity = night ? nightSunIntensity : daySunIntensity;
             sun.color = night ? nightSunColor : daySunColor;
+        }
+
+        // 关键：夜班几何走实时光照、没有光照贴图，却仍在吃白天烘焙的探针 SH，
+        // 于是环境光再黑也被探针照得通亮（实测：全关灯 + 环境光归零仍清晰可见，
+        // 仅把探针置空才真正变黑）。这里只在夜里摘掉探针，白天原样还回。
+        if (disableProbesAtNight)
+        {
+            if (!probesCaptured)
+            {
+                probesCaptured = true;
+                dayProbes = LightmapSettings.lightProbes;
+            }
+            LightmapSettings.lightProbes = night ? null : dayProbes;
         }
     }
 }
