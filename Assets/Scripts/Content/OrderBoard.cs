@@ -67,6 +67,7 @@ public class OrderBoard : MonoBehaviour
             detail = false;
             return;
         }
+        if (GamePause.Paused) return;   // 暂停时 Tab 不展开详情
         if (Input.GetKeyDown(detailKey))
         {
             detail = !detail;

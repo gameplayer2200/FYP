@@ -40,8 +40,9 @@ public class ChargeStation : MonoBehaviour, IInteractable
         float sqrDist = (playerPos - transform.position).sqrMagnitude;
 
         // 充电中按 E 全局兜底取消（不依赖 InteractionRunner 选中本桩——充电时玩家不动，最近的交互物可能是门）
+        // 暂停时这次按键归暂停菜单
         float cancelRange = useRange + 1f;
-        if (Input.GetKeyDown(KeyCode.E) && sqrDist <= cancelRange * cancelRange)
+        if (!GamePause.Paused && Input.GetKeyDown(KeyCode.E) && sqrDist <= cancelRange * cancelRange)
         {
             battery.SetCharging(false);
             cancelLockUntil = Time.time + 0.25f; // 锁一小段，吃掉同一次按键的 Interact 分发

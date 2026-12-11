@@ -164,6 +164,7 @@ public class ShiftRelay : MonoBehaviour, IInteractable
     private void Update()
     {
         if (Powered) return;
+        if (GamePause.Paused) return;   // 暂停时 E / 滚轮 / Esc 都归暂停菜单
 
         if (mode == Mode.Hold && holding)
         {

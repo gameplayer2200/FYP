@@ -1,6 +1,6 @@
 # 《门阈行动》交接文档
 
-> 最后更新：2026-10-22 · 对应提交 `104f838` + 第六轮（工厂昼夜玩法闭环 / 收容台根因修复 / 素材入库）
+> 最后更新：2026-12-12 · 存档 / 读档 + 主菜单 + 暂停与设置（未提交）· 电费账单移除；上一版对应提交 `104f838` + 第六轮（工厂昼夜玩法闭环 / 收容台根因修复 / 素材入库）
 > 配套阅读：**AGENTS.md**（对接手册，操作细节最全）→ **GLOSSARY.md**（术语强制）→ **Docs/adr/0001~0005**（设计决策）→ `FYP_Game_Proposal.md`（内容提案）→ `Docs/ASSET-SOURCING.md`（素材许可）
 
 ---
@@ -9,7 +9,7 @@
 
 **《门阈行动 (Operation: Threshold)》**——第一人称心理恐怖游戏（Unity 2022.3.62f3c1，Built-in 管线，旧版 Input）。
 
-核心循环：**实验室接单 → 推门进入层域（异世界）→ 在规则压迫下回收异常物 → 归途门锁死前撤回 → 收容入账 + 电费结算 → 休整再出发**。
+核心循环：**实验室接单 → 推门进入层域（异世界）→ 在规则压迫下回收异常物 → 归途门锁死前撤回 → 收容入账 → 休整再出发**。
 
 - 电量 = 生命值（无血条）；黑暗/技能/受创都在耗电，瘫倒会散失携带异常物的一半。
 - 每个层域一条独特规则构成压迫、一个场景谜题作为解法、通关后规则反转为增益。
@@ -21,29 +21,33 @@
 |---|---|---|
 | 门/传送门（实时取景+穿行+同步） | ✅ 完整 | 8 扇门 4 对，链式拓扑，autoPair 自动配对 |
 | 世界装卸 WorldStreamer | ✅ 完整 | 三规则 + 永不卸载护栏，上限 5 世界（ADR-0005） |
-| 电量系统（双通道耗电/降级链/瘫倒起身） | ✅ 完整 | 含分类记账（照明/环境/机动/受创） |
+| 电量系统（双通道耗电/降级链/瘫倒起身） | ✅ 完整 | 分类记账已随电费账单一并移除（2026-12-12） |
 | 交互与背包 | ✅ 完整 | 唯一 E 键中枢；底部道具栏 + 图标；两段式收容台（认领部件已改精确取名，见 §8.9） |
 | **Metro 渐熄闭环** | ✅ 完整 | 渐熄/黑暗加倍/配电室谜题/复明级联/车厢奖励 |
 | Metro 异常 ×4 | ✅ 完整 | 电磁风暴 / 幽灵进站 / 对面的灯 / 粉笔箭头 |
 | 撤离窗口 + 瘫倒惩罚 | ✅ 完整 | 倒计时→锁门；瘫倒散失一半携带（Metro/工厂通用钟） |
 | 探索道具 | ✅ 部分 | 手电筒、万用表已做；照相机/EMF 未做 |
-| 结算反馈层 | ✅ 完整 | 电费账单 / 收容图鉴 / 值班播报（CRT 终端风） |
+| 结算反馈层 | ✅ 完整 | 收容图鉴 / 值班播报（CRT 终端风）；电费账单已移除（2026-12-12，纯演出、无玩法依赖） |
+| **存档 / 读档** | ✅ 完整（2026-12-12，待玩家实测） | 只存已落袋进度（点数 / 装备 / 图鉴）；回实验室与退出时自动存；读档 = 整场景重装实验室（规则见 AGENTS §4「存档规则」） |
+| **主菜单 / 暂停 / 设置** | ✅ 完整（2026-12-12，待玩家实测） | `MainMenu` 场景（Build Settings 第 0 项）；Esc 或失焦暂停；灵敏度 / 主音量 / 视野 / 全屏即改即存 |
 | **工厂昼夜玩法** | ✅ 完整（2026-10-22，待玩家实测） | 值班/沉睡轮换 + 排班表谜题 + 锁定奖励 + 深区泵房 + 异常 ×2 + 撤离窗口 |
 | **水淹区玩法** | ❌ 纯美术壳（已清理 Demo 残留） | 设计在提案与 AGENTS 待办 |
 | 怪物 / 配额递进 / 商店 / 笔记叙事 | ❌ 未做 | 提案有完整设计 |
 
 **第六轮（工厂昼夜，2026-10-22，提交 `786b773`）已完成明细**：值班/沉睡轮换（排班钟 240s/班，歇班世界死寂）· 排班表谜题（昼 2 风机 + 夜 1 送料机按序启动，错序复位）· 锁定与 60s 改锁奖励 · 深区泵房（工业门 + 程序化围护，昼/夜镜像）· 夜班异常 ×2（自开的生产线 / 巡检灯束，锁夜平息）· 撤离窗口（600s，锁实验室归途门）· 异常物 ×2（考勤卡/交接本）与订单目标 5 · HUD 排班行与工厂播报文案 · `FactorySceneDev` 全套工具与 PT 自动化验收（全过，0 报错）。机制细节与数值见 AGENTS.md §8 第六轮条目。
 
-**明确未做（接手从这里挑）**：① 玩家实测工厂闭环（体感/惊吓度/引导是否够）；② 水淹区玩法（下一大项，提案已定方向）；③ 探索道具照相机/EMF；④ 水淹区异常物 ×2 与图鉴扩展；⑤ 怪物/经济/笔记叙事（更远）；⑥ 仓库卫生（node_modules/截图策略）。另：工厂音效全部为程序合成占位，配了 fal key 后可换正式素材。
+**明确未做（接手从这里挑）**：① 玩家实测工厂闭环（体感/惊吓度/引导是否够）；①′ 玩家实测主菜单 / 暂停 / 存读档（编辑器里按 Esc 的手感、失焦自动暂停是否合意）；② 水淹区玩法（下一大项，提案已定方向）；③ 探索道具照相机/EMF；④ 水淹区异常物 ×2 与图鉴扩展；⑤ 怪物/经济/笔记叙事（更远）；⑥ 仓库卫生（node_modules/截图策略）；⑥′ 工厂时空切换关卡（设计稿待出）。另：工厂音效全部为程序合成占位，配了 fal key 后可换正式素材。
 
 ## 3. 十分钟跑通
 
 1. Unity Hub 打开仓库根目录（Unity **2022.3.62f3c1**）。
-2. 起始场景 `Assets/Scenes/SpecimenLab.unity`（Build Settings 第 0 项），直接 Play。
-3. 主要键位：**WASD** 移动 / **Shift** 冲刺（双击翻滚）/ **Ctrl** 蹲 / **Space** 跳（含蓄力超级跳）/ 鼠标视角 / **E** 交互（唯一交互键）/ **F** 手电筒 / **Tab** 订单板详情 / **G** 调试受创（上线前移除）/ Esc 释放鼠标。
-4. 推荐验证动线：实验室拿门边手电筒 → Tab 看订单板（整备形态）→ 穿粉色任意门进 Metro（左上值班播报、右上订单+撤离倒计时）→ 90 秒一段熄灯体验压迫 → 死端配电室测线合闸复明 → 车厢拿第二块软盘 → 站厅捡"复读磁带" → 回收容台两段式入账 → 看电费账单 → Tab 看收容图鉴。
+2. 打开 `Assets/Scenes/MainMenu.unity`（主菜单，Build Settings 第 0 项）再 Play = 完整流程；直接打开 `SpecimenLab.unity` Play = 跳过主菜单从实验室开局（日常调试用这条）。
+3. 主要键位：**WASD** 移动 / **Shift** 冲刺（双击翻滚）/ **Ctrl** 蹲 / **Space** 跳（含蓄力超级跳）/ 鼠标视角 / **E** 交互（唯一交互键）/ **F** 手电筒 / **Tab** 订单板详情 / **G** 调试受创（上线前移除）/ **Esc** 暂停（继续 / 保存进度 / 读取存档 / 设置 / 返回主菜单）。
+4. 推荐验证动线：实验室拿门边手电筒 → Tab 看订单板（整备形态）→ 穿粉色任意门进 Metro（左上值班播报、右上订单+撤离倒计时）→ 90 秒一段熄灯体验压迫 → 死端配电室测线合闸复明 → 车厢拿第二块软盘 → 站厅捡"复读磁带" → 回收容台两段式入账 → Tab 看收容图鉴。
 5. 工厂动线（2026-10-22 新）：实验室另一扇门进工厂·昼（值班播报+订单板排班行）→ 北墙读排班表 → 主厅按序启动 2 台风机（歇班会被拒）→ annex 尽头穿门进工厂·夜（深区门开、异常显形、不掉电）→ 深区泵房启动送料机 → 回排班表锁定昼夜（60s 可改锁）→ 拾考勤卡/交接本回收容入账。
-6. 开发捷径：**Metro 场景内常驻 `Player(Metro开发)`**、**FactoryDay 内常驻 `Player(工厂开发)`**，直接从对应场景 Play 也能玩（双玩家守卫保证只有一个活；⚠️ 从异世界直接 Play 时 WorldPresence.Home 未初始化属测试伪象，验证真实动线请从 SpecimenLab 起）。
+6. 开发捷径：**Metro 场景内常驻 `Player(Metro开发)`**、**FactoryDay 内常驻 `Player(工厂开发)`**，直接从对应场景 Play 也能玩（双玩家守卫保证只有一个活；⚠️ 从异世界直接 Play 时 WorldPresence.Home 未初始化属测试伪象，验证真实动线请从 SpecimenLab 起）。从异世界直接 Play 的会话**不会自动写正式存档**（只有从实验室起局的会话才自动存）。
+7. 存档与菜单动线（2026-12-12 新，验收用）：打开 `MainMenu.unity` → Play → 「新游戏」（首次无存档直接开局；有存档会先确认）→ 等加载屏（开局部署）→ 按 Esc → 暂停菜单 → 「设置」拖滑条（灵敏度 / 主音量 / 视野）→ 「返回」→ 「继续」→ 回到游戏且鼠标重新锁住 → Esc → 「保存进度」→ 底部出现「已保存 · 时间」→ 「返回主菜单」→ 确认 → 主菜单「继续」右侧显示存档时间 → 「继续」→ 回到实验室、点数与装备与保存时一致 → Esc → 「读取存档」→ 确认 → 回到实验室。删档：删 `%USERPROFILE%\AppData\LocalLow\DefaultCompany\1234\save.json`。
+   - 编辑器注意：指针锁着时按 Esc 是编辑器自己拦截的（它解锁指针），暂停菜单靠「指针锁被拿走」识别，所以第一次按 Esc 会弹出暂停而不是别的；切到别的窗口再切回来也会自动暂停，点「继续」即可。
 
 ## 4. 世界与门拓扑（链式）
 
@@ -63,7 +67,7 @@ SpecimenLab(实验室) ↔ FactoryDay(工厂·昼) ↔ FactoryNight(工厂·夜)
 | 门/传送门 | World/AnywhereDoor · PortalWindow · WorldLink | 取景+穿行+开关同步；`SelfTest` 数值自检（AGENTS §5.1）；门关=不可穿 |
 | 世界装卸 | World/WorldStreamer · WorldLightIsolation | 装卸唯一裁决者；永不卸：实验室/当前世界/门开着的世界 |
 | 世界快照 | Core/WorldPresence | Home/Current/InHome——HUD 按世界切换形态的数据源 |
-| 电量 | Player/BatterySystem | 环境通道 + 手电通道叠加；≤50 锁冲刺 ≤25 锁跳；0=瘫倒→起身→实验室重启；Core/BillingLedger 分类记账 |
+| 电量 | Player/BatterySystem | 环境通道 + 手电通道叠加；≤50 锁冲刺 ≤25 锁跳；0=瘫倒→起身→实验室重启 |
 | 交互 | Interaction/* | 交互物实现 IInteractable 自注册；InteractionLabel 自定义 [E] 文案；HintToast 全玩法反馈出口 |
 | 背包/异常物 | Content/Inventory · SpecimenPickup · SpecimenDeposit | 拾取带档案（name/flavor）→ 随身 → 两段式收容入账 → 图鉴；瘫倒散失一半（含档案） |
 | Metro 渐熄 | World/MetroBlackout · LightGroup · PowerCabinet 等 | 5 灯组每 90s 熄一组；黑暗区段 ×1.5（手电照明时免）；谜题=万用表测线合闸；复明广播 OnPowerRestored 级联（车厢/充电桩/车厢灯） |
@@ -71,8 +75,13 @@ SpecimenLab(实验室) ↔ FactoryDay(工厂·昼) ↔ FactoryNight(工厂·夜)
 | 撤离窗口 | Core/ExtractionClock · World/ExtractionTimer | 进站武装 600s；归零关门锁 E；回实验室复位解锁 |
 | Metro 异常 | World/EmfStormAnomaly · GhostArrivalEvent · UnreachableLightAnomaly · ChalkTrail | 风暴=灯乱闪+HUD 乱码（Core/EmfStorm.Scramble）；幽灵进站=有征兆无列车；对面的灯=近灭远亮；粉笔箭头=顺行指路/逆行惊吓 |
 | 探索道具 | Player/Flashlight · World/FlashlightPickup · MultimeterPickup | F 开关；开灯 +0.5 电/s 但免黑暗加倍；灯锥 ForcePixel（灯多场景必须） |
-| HUD | Core/CrtTheme · CrtOverlay；Content/OrderBoard · BillPanel · DutyBriefing | CRT 磷光绿终端风；订单板双形态（整备/订单）+收容档案区；账单在入账时弹；播报进层域触发 |
+| HUD | Core/CrtTheme · CrtOverlay；Content/OrderBoard · DutyBriefing | CRT 磷光绿终端风；订单板双形态（整备/订单）+收容档案区；播报进层域触发 |
 | 玩家 | Prefab/player.prefab · PlayerMovement | 双玩家守卫（Awake 先到先得）；起身动画；蓄力跳 |
+| 存档 | Core/SaveSystem · CoreSaveSections；Content/Inventory.Save · InventorySaveSections；Player/GearComponents | 分节登记；只存已落袋进度；读档后补挂道具组件 |
+| 游戏流程 | World/GameFlow · World/WorldStreamer.Session | 主菜单 ⇄ 实验室的整场景切换；切换前先把装卸器的在途操作排空；回实验室 / 退出自动存档 |
+| 暂停 | Core/GamePause · World/PauseMenu | 时间归零 + 静音 + 各输入点早退；Esc / 指针锁丢失 / 失焦触发 |
+| 设置 | Core/GameSettings · World/MenuUi | `settings.json`；灵敏度乘进视角、音量走 `AudioListener.volume`、视野写玩家相机 |
+| 主菜单 | Assets/Scenes/MainMenu.unity · World/MainMenu | 新游戏 / 继续 / 设置 / 退出；Build Settings 第 0 项 |
 
 ## 6. 代码分层（ADR-0004，单向依赖）
 
@@ -85,7 +94,7 @@ FYP.Player   FYP.Interaction   FYP.Content（→Core+Interaction）
 FYP.Editor → 全部
 ```
 
-- 跨层通信走 **Core 静态桥**（PlayerGear / WorldPresence / ExtractionClock / EmfStorm / BillingLedger / CollapsePenalty）。
+- 跨层通信走 **Core 静态桥**（PlayerGear / WorldPresence / ExtractionClock / EmfStorm / SalvageLedger / CollapsePenalty / GamePause / GameSettings / SaveSystem）。
 - 新脚本放对目录；搬迁用 `AssetDatabase.MoveAsset` 保 GUID。
 - UI 一律 `CrtTheme`（等宽字/磷光绿/打字机），别自造风格。
 
@@ -120,10 +129,14 @@ FYP.Editor → 全部
 17. **收容台认领部件别用 `GetComponentsInChildren` 的遍历顺序**：装饰件 `casedeco_low` 可能排在盖子 `caseup_low` 之前，旧判据 `name.StartsWith("caseup")` 会认领到装饰件 → 盖子看着不动、玩家以为「按 E 没反应」。现改为 `transform.Find("caseup_low")` 精确取 + 兜底排除含 `deco` 的名字，`Awake` 先把缓存置 null 防旧域残留。同类「按名字认领子物体」的逻辑都该用 `Find` 而不是遍历。
 18. **素材合规**：✅ 2026-10-23 已处置——`sci-fi-train/`（Sketchfab Free Standard 禁止裸文件再分发）与 `MatrixVFX-master/` 的 non-commercial 网格全部移出 `Assets/`（备份在仓库外 `..\FYP-asset-backup\`），本工程只保留 MatrixVFX 的 **MIT** 屏幕空间特效（现 `Assets/Art/VFX/MatrixScan/`）。新增素材前先查 `Docs/ASSET-SOURCING.md`。
 19. **美术素材已统一到 `Assets/Art/`**（2026-10-23，移动走 `AssetDatabase.MoveAsset`，GUID 不变）：`Worlds/`（世界包，原 `Material_Scence/`）、`Props/`（道具，原 `items/`）、`Characters/`、`Animations/UAL/`、`VFX/MatrixScan/`。**保持第三方包内部结构原样、不要按文件拆散**；`Assets/Resources/` 内部路径被 `Resources.Load`（字体 / UI 图标 / `Scan/`）字符串依赖，**一律不要动**。新素材规范、体积与引用台账见 `Docs/ART-ASSETS.md`。
+20. **编辑器里按 Esc 读不到键**（2026-12-12）：指针锁着时 Esc 被编辑器拦截去解锁指针，暂停菜单改靠「指针锁丢失 / 窗口失焦」识别；代价是切走再切回会自动暂停。用 MCP 自动化 Play 前先确认 `GamePause.Paused == false`（详见 AGENTS §7 第 15 条）。
+21. **整场景切换前必须排空装卸器**（2026-12-12）：预载到 0.9 停着的世界会挡住后面所有场景激活。读档 / 返回主菜单一律走 `GameFlow`，别手写 `SceneManager.LoadScene`（详见 AGENTS §3 末条、§7 第 16 / 20 条）。
+22. **新增输入点要认暂停**：开头加 `if (GamePause.Paused) return;`——只把时间归零挡不住按键（详见 AGENTS §4「暂停」）。
 
 ## 9. 待办路线图（按优先级）
 
-1. **玩家实测** Metro + 工厂昼夜闭环 + 三世界动线 + 结算反馈层观感。
+1. **玩家实测** 主菜单 / 暂停 / 设置 / 存读档（2026-12-12 新）+ Metro + 工厂昼夜闭环 + 三世界动线 + 结算反馈层观感。
+1′. **工厂时空切换关卡**（用户 2026-12-12 提出）：设计稿已出——`production/levels/factory-time-shift/design-manual-shift.md`（现状诊断 + 节拍表 + 三步因果链 + 实施清单），待评审拍板后搭建。
 2. **水淹区玩法闭环**（下一个大项）：积水短路易（耗电 ×2 + 抖屏）、扳手关 3 个排水阀、水位下降露下层区 + 防水涂层；场景自带水/雾/混响/8 个环境音效。
 3. 图鉴扩展：Metro 3 + 工厂 2 已就位，水淹区再配 2 件 + 差异化档案（素材建议见 ASSET-SOURCING 的「背影 CRT」「多一人的合影」等）。
 4. 更远：探索道具补全（照相机/EMF）、配额递进/结算升级、笔记叙事、提案其余异常池。

@@ -102,6 +102,9 @@ public class Crosshair : MonoBehaviour
 
     private void OnGUI()
     {
+        if (GamePause.Paused) return;   // 暂停时鼠标是自由指针，准心收起
+        if (!PlayerRef.IsReady) return;  // 没有玩家（主菜单场景）就没有可瞄的东西
+
         // 探测器在手 + 选中探测器格（2）= 准备扫描
         // 蓄力圈先画：它不受 alwaysOn 约束（准心可能被关掉，但蓄力反馈必须给）。
         if (holdRatio >= 0f) DrawHoldRing(Screen.width * 0.5f, Screen.height * 0.5f, holdRatio);

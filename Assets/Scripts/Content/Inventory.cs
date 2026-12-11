@@ -5,7 +5,7 @@ using UnityEngine;
 /// 全局道具栏：管理门把手与异常物的持有数量。挂在常驻场景对象上。
 /// 异物档案：拾取物自带档案（名/行为记录），随身携带→收容入账后进入收容数据库（图鉴）。
 /// </summary>
-public class Inventory : MonoBehaviour
+public partial class Inventory : MonoBehaviour
 {
     /// <summary>一件异常物的收容档案（图鉴条目）。</summary>
     public struct SpecimenArch
@@ -29,7 +29,7 @@ public class Inventory : MonoBehaviour
     public static event System.Action<int> OnKnobChanged;
     /// <summary>(携带数, 已收容数)。异常物只有送进实验室收容台才从携带转已收容。</summary>
     public static event System.Action<int, int> OnSpecimenChanged;
-    /// <summary>收容台入账时广播（本次入账件数）——电费账单等结算演出订阅。</summary>
+    /// <summary>收容台入账时广播（本次入账件数）——结算演出等的订阅入口（当前无订阅方）。</summary>
     public static event System.Action<int> OnDeposit;
 
     [SerializeField] private int knobCapacity = 3;
@@ -176,7 +176,7 @@ public class Inventory : MonoBehaviour
     // ── 收容台两段式暂存（放入箱内 → 结算入账）──────────────────────────
     // 玩家把随身异常物「放进箱子」时，它们既不算随身、也不算已收容——挂在箱内等结算。
     // 这样瘫倒散失碰不到已放进箱子的货（箱子在实验室里，安全），
-    // 而图鉴与电费账单要等第二次按 E 演完开合动画才更新。
+    // 而图鉴要等第二次按 E 演完开合动画才更新。
     private readonly List<SpecimenArch> staged = new List<SpecimenArch>();
     // 箱内暂存的废料：第一段放进箱子、第二段结算成点数
     private readonly List<ScrapEntry> stagedScrap = new List<ScrapEntry>();

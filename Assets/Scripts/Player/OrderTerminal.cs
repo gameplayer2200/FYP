@@ -20,6 +20,7 @@ public class OrderTerminal : MonoBehaviour
 
     private void Update()
     {
+        if (GamePause.Paused) return;   // 暂停时 F 归暂停菜单
         if (!Input.GetKeyDown(useKey)) return;
         if (PlayerGear.UseKeyOwner != PlayerGear.OrderTerminalSlot) return;
         Toggle();

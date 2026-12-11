@@ -231,6 +231,9 @@ public partial class EmfDetector : MonoBehaviour
 
     private void HandleInput()
     {
+        // 暂停：连同按住状态一起清掉，免得继续游戏的那一帧把没按完的扫描补发出去
+        if (GamePause.Paused) { pressing = false; longFired = false; return; }
+
         // F 是共用键：只有当前选中格是探测器时才归它用，
         // 否则按下 F 是手电筒的事，这里必须完全不响应（连状态一起清掉）。
         if (PlayerGear.UseKeyOwner != 2)

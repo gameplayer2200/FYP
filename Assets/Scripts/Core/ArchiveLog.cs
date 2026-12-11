@@ -7,7 +7,7 @@ using UnityEngine;
 /// 【为什么放在 Core 而不是 Content】
 /// 笔记的**读取权**属于世界（层域里的笔记物体要知道自己有没有被读过），
 /// 而**展示权**属于 Content（阅读窗、图鉴）。两边都依赖 Core，放这里不会成环。
-/// 与 PlayerGear / BillingLedger / RealityAnchor 同一处理。
+/// 与 PlayerGear / SalvageLedger / RealityAnchor 同一处理。
 ///
 /// 【内容组织】
 /// 一篇残档 = 标题 + 若干段正文。正文用字符串数组而不是富文本，

@@ -103,6 +103,9 @@ public partial class PlayerMovement : MonoBehaviour
 
     private void Update()
     {
+        // 暂停：连视角和"点左键重锁"一起停——鼠标此刻归暂停菜单
+        if (GamePause.Paused) return;
+
         // 模态 UI（回收商店）打开时鼠标归界面：不能旋转视角，也不能"点左键就重锁"
         if (!UiCursorGate.Active)
         {
@@ -114,8 +117,9 @@ public partial class PlayerMovement : MonoBehaviour
             }
 
             // 鼠标视角：水平转整个身体（相机是子物体跟着转），垂直只俯仰相机
-            float mouseX = Input.GetAxis("Mouse X") * mouseSensitivity;
-            float mouseY = Input.GetAxis("Mouse Y") * mouseSensitivity;
+            // 灵敏度 = 预制件里的基础手感 × 设置里的倍率（GameSettings）
+            float mouseX = Input.GetAxis("Mouse X") * mouseSensitivity * GameSettings.Sensitivity;
+            float mouseY = Input.GetAxis("Mouse Y") * mouseSensitivity * GameSettings.Sensitivity;
             transform.Rotate(0f, mouseX, 0f); // Unity 中 yaw 增大 = 向右转
             camPitch = Mathf.Clamp(camPitch - mouseY, pitchMin, pitchMax);
             if (camTransform != null)

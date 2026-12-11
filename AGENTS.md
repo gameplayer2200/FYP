@@ -8,7 +8,7 @@
 ## 0. 项目速览
 
 - **《门阈行动 (Operation: Threshold)》**：第一人称心理恐怖游戏。玩家从实验室接单出发，推开一扇门进入异世界（层域），回收异常物，在归途门锁死前撤回实验室。
-- 当前仓库 = MVP 纵向切片 + Metro / 工厂昼夜双世界玩法闭环：**链式六世界**（实验室 ↔ Metro；实验室 ↔ 工厂昼 ↔ 工厂夜 ↔ 水淹区）、完整门系统（实时取景 + 穿行传送 + 开关同步 + `autoPair` 自动配对）、WorldStreamer 世界装卸裁决、玩家基础（电量 / 降级 / 瘫倒 / 起身）、交互与背包、CRT 终端风 HUD、接单任务板 / 电费账单 / 收容图鉴 / 值班播报。
+- 当前仓库 = MVP 纵向切片 + Metro / 工厂昼夜双世界玩法闭环：**链式六世界**（实验室 ↔ Metro；实验室 ↔ 工厂昼 ↔ 工厂夜 ↔ 水淹区）、完整门系统（实时取景 + 穿行传送 + 开关同步 + `autoPair` 自动配对）、WorldStreamer 世界装卸裁决、玩家基础（电量 / 降级 / 瘫倒 / 起身）、交互与背包、CRT 终端风 HUD、接单任务板 / 收容图鉴 / 值班播报（电费账单已于 2026-12-12 移除）、**存档 / 读档 + 主菜单 + 暂停与设置**（2026-12-12，规则见 §4「存档规则」，切换流程见 §3 末条）。
 - 内容方向与扩展规划见 `FYP_Game_Proposal.md`（四支柱：主世界 + 三大世界 + 探索道具 + 异常体道具；单次流程 30~45 分钟）；素材许可规范见 `Docs/ASSET-SOURCING.md`，美术素材盘点（体积 / 引用 / 可回收）见 `Docs/ART-ASSETS.md`。
 
 ## 1. 环境与工具链
@@ -17,7 +17,7 @@
 |---|---|
 | Unity | **2022.3.62f3c1**（Windows；用 Unity Hub 打开仓库根目录） |
 | 分支 | `main` |
-| 场景（Build Settings 顺序） | `Assets/Scenes/SpecimenLab.unity`（起始/实验室）→ 第三方样例 `country house` → `Assets/Scenes/Metro.unity` → `Assets/Scenes/FactoryDay.unity` → `Assets/Scenes/FactoryNight.unity` → `Assets/Scenes/Flooded_Grounds.unity`（后四者 = 异世界） |
+| 场景（Build Settings 顺序） | `Assets/Scenes/MainMenu.unity`（主菜单，**第 0 项** = 打包后的启动场景）→ `Assets/Scenes/SpecimenLab.unity`（实验室 = 起始世界）→ `Assets/Scenes/Metro.unity` → `Assets/Scenes/Factory.unity`（昼夜在同一场景的两个图层位）→ `Assets/Scenes/Flooded_Grounds.unity`（以上三个 = 异世界）→ `OfficePack.unity` → `Laboratory.unity`。编辑器里从任意场景直接 Play **不经过主菜单**（等于从该场景开局，见 §4「存档规则」）；要看主菜单就打开 `MainMenu.unity` 再 Play |
 | 编辑器自动化 | 已装 **MCP for Unity**（包内 `package.json` = v10.3.1-beta.11，本地包 `Packages/com.coplaydev.unity-mcp`，经 `file:` 引用——**勿改回 git URL**，UPM 在本机解析 git 包会报 `not in a git directory`；MCP server 侧 PyPI 包 `mcpforunityserver` = 10.3.0）。**通道是 stdio**（Unity 注册表 `MCPForUnity.UseHttpTransport` 写 0，插件不回连 8080，桥监听 `127.0.0.1:6400`），DSH 侧直接跑常驻 uv tool `C:\Users\14763\.local\bin\mcp-for-unity.exe --transport stdio`、工具名 `mcp__unity__*`（**48 个**）；`manage_editor` 的合法 action 只有 telemetry_status/telemetry_ping/play/pause/stop/set_active_tool/add_tag/remove_tag/add_layer/remove_layer/deploy_package/restore_package/undo/redo（**没有 get_state**）。日志 `Library/MCPForUnity/Logs/`；安装与排障见 §6 |
 
 - **AI 上下文策略**：会话上下文窗口已调到 **1M tokens**；用量达到 **42%** 即触发自动压缩（早期消息摘要化）。压缩前把关键约束与未完成事项落到持久文件（本文件 / `HANDOVER*.md`），避免细节丢失。
@@ -32,16 +32,21 @@
 ```
 Assets/Scripts/     按程序集分层
   Core/         PlayerRef PlayerGear WorldPresence ExtractionClock EmfStorm
-                BillingLedger CollapsePenalty CrtTheme CrtOverlay FactoryShift NoiseBus
+                SalvageLedger CollapsePenalty CrtTheme CrtOverlay FactoryShift NoiseBus
+                GamePause（暂停闸门）GameSettings（设置落盘）SaveSystem（存档分节登记 + CoreSaveSections）
   Player/       PlayerMovement BatterySystem Flashlight PlayerAnimatorProxy EmfDetector
+                GearComponents（读档后按持有状态补挂道具组件）
   Interaction/  IInteractable InteractionRegistry InteractionRunner（唯一 E 键）
                 InteractionLabel HintToast
-  World/        AnywhereDoor PortalWindow WorldLink WorldStreamer WorldLightIsolation LoadDiag
+  World/        AnywhereDoor PortalWindow WorldLink WorldStreamer(+ .Session 整局切换) WorldLightIsolation LoadDiag
+                GameFlow（主菜单 ⇄ 实验室的整场景切换 + 自动存档）
+                PauseMenu（Esc / 失焦暂停，自动常驻）MainMenu（挂在主菜单场景）MenuUi（菜单小件 + 设置页）
                 Metro 玩法（MetroBlackout/LightGroup/ExtractionTimer/Power*/Breaker*）
                 工厂玩法（FactoryShiftController/ShiftScheduleBoard/MachinePowerSwitch/ShiftGate/*）
                 异常（EmfStorm/GhostArrival/UnreachableLight/ChalkTrail/GhostProduction/PatrolBeam）
                 EnemyGhoul（敌人 AI，详见 Docs/ENEMY-AI.md）
-  Content/      Inventory InventoryUI OrderBoard Specimen* BillPanel DutyBriefing
+  Content/      Inventory(+ .Save 收容图鉴存档) InventorySaveSections InventoryUI OrderBoard Specimen* Archive* ScrapPickup DutyBriefing
+Assets/Scenes/        MainMenu.unity（只有一台相机 + 一个 MainMenu 组件）
 Assets/Editor/       MetroSceneDev FactorySceneDev DoorLinkAutoRepair DoorPairFixer
                      ItemIconBaker PortalDiagnostics SceneOptimizer WorldSlotAudit ...
 Assets/Prefab/       player.prefab door/ Tables/ ChargeStation/ Enemy/ Build/
@@ -75,6 +80,7 @@ Assets/Material/     FYP 自制材质
   - 传送后两侧 `ResetCrossBaseline()`（prevDot=0 哨兵），否则对面窗会把玩家立刻弹回来。
 - **开关同步 `SyncPairedDoor`**：只在本门状态**变化**时向对门下发 `SetOpen(_, false)`；自动关计时只由被交互门排（防级联）。
 - **世界装卸 = `WorldStreamer`（ADR-0005，2026-10-18 落地）**：场景装卸的唯一裁决者，三规则——①玩家进门 `preloadRadius` 装载；②所有关联门远离 2×preloadRadius+2m 卸载；③同时存活上限 `MaxLoadedWorlds=5`（封顶淘汰"需求最弱"）。永不卸载：实验室（homeWorld）、玩家当前世界（穿门登记）、门开着的世界。`WorldLightIsolation` 随装载做各世界光照隔离（世界灯只照本世界图层）。
+- **整场景切换 = `GameFlow` + `WorldStreamer.Session`（2026-12-12）**：读档 / 新游戏 / 返回主菜单都要把所有世界一次换掉，装卸器的逐帧裁决管不了。流程：`GameFlow.StartNewGame / LoadSavedGame / GoToMenu` 排队 → `WorldStreamer.BeginSceneSwitch()`（装卸器不再发起新装载）→ 每帧 `DrainForSceneSwitch()` 直到没有在途操作 → `SceneManager.LoadScene(target, Single)` → `OnSceneLoaded`：`WorldStreamer.ResetSession()` 清账、复位异世界静态状态、回实验室时还原存档 / 清回开局并补跑 `StartupDeployment.Run()`。**为什么必须先排空**：装卸器把邻居世界预载到 0.9 停着（`allowSceneActivation = false`），而 Unity 的场景激活按 op 创建顺序串行放行——有一个停着，后面的整场景替换就永远激活不了。排空调用走装卸器自己的激活路径（把待激活世界记成 `forced`）；6 秒超时则强制放行并告警。实测：世界激活中 / 预载半途两种压力情形下请求切换，0.24 s / 0.35 s 完成；人在异世界里返回主菜单同样即时完成；均无超时。
 
 ## 4. 关键数值与不变量（改前必读）
 
@@ -110,6 +116,13 @@ Assets/Material/     FYP 自制材质
   - ⚠️ 实测坑：整世界平移后**子渲染器的 `Renderer.bounds` 在编辑器进程内保留旧缓存**（跨工具调用仍在），世界坐标审计一律用「网格本地包围盒 × localToWorldMatrix 现算」——工具已内置此法，别再手写 bounds 扫描。
 - **物品栏显示规则（2026-12-09 全局约束，2026-12-10 修订）**：物品栏**永远只有五格**，不额外生成格子。探索道具占固定格位；空着的格子按顺序显示随身物料（废料 / 灭火器 / 异常物，同类合并 ×N），物料多于空位时最后一格显示“+N”。没拾取时五格全空，拾取后才有图标，丢下后图标消失。新增拾取物三步缺一不可：① 在库存/拾取组件里记录图标键；② 图标放进 `Assets/Resources/UI/Icons/`（用菜单 `FYP/UI/烘焙道具图标` 或 `ItemIconBaker` 渲染）；③ 由 `InventoryUI` 按图标键加载显示。**拾取后看不到 = 缺陷，额外加格 = 缺陷**。
 - 回收商店（`Assets/Scripts/World/SalvageShop.cs`）：手电筒 / 扫描器 / 任务面板**只从商店购买**，点数来自废料 → 收容台回收（`SalvageLedger`）；实验室内挂 `InteractionLabel` 的 `shop` 物件是唯一入口。
+- **存档规则（2026-12-12 定式）**：
+  - 文件：`persistentDataPath/save.json`（本机 = `%USERPROFILE%\AppData\LocalLow\DefaultCompany\1234\`）。分节登记：`SaveSystem.Register(ISaveSection)`，现有两节——`"core"`（装备持有 `PlayerGear` + 回收点数 `SalvageLedger`）、`"inventory"`（收容图鉴）。要存新状态 = 在**它所属的程序集**里写一个分节并在 `SubsystemRegistration` 登记；Core 不反向引用上层状态。设置另存 `settings.json`，与存档互不影响。
+  - **只存已落袋的进度**：回收点数、装备持有、收容图鉴。**不存**：异世界状态（谜题 / 门 / 拾取物 / 张力 / 撤离窗口 / 换班钟）、电量（读档回满）、随身未收容的东西（按规则本来就不保留）。读档 = 回到实验室，绝不读回异世界内部。
+  - 自动存档两处：回到实验室的上升沿、退出游戏时；「返回主菜单」离开前自动存一次；暂停菜单「保存进度」是手动档。**只有本局起始世界 = SpecimenLab 的会话才自动存**（`GameFlow.CanAutoSave`）——从异世界直接 Play 做测试不会碰正式存档，手动「保存进度」仍会写。
+  - 读档 / 新游戏都是**整场景重装实验室**，落点 = 场景里的玩家出生点；读档后 `GearComponents.Sync()` 按持有状态补挂道具组件。已知且有意保留：异世界里的免费测试拾取物会随世界重载重新出现。
+  - 删档 = 删 `save.json`（主菜单「继续」变灰）。
+- **暂停**：`GamePause`（Core 静态闸门）冻结 `Time.timeScale`、`AudioListener.pause`；**凡是直接读 `Input` 的脚本都要在开头 `if (GamePause.Paused) return;`**（只把时间归零挡不住按键）。新增输入点时照抄。指针的放出 / 锁回只由暂停菜单和回收商店管。
 
 ## 5. 验收与自检（动传送相关必做）
 
@@ -167,16 +180,24 @@ return ok + " :: " + (string)args[0];
     实例：`Crosshair.holdRatio` 是 Core 里的静态桥，`HeldItem.Update()` 里未携带的分支调 `ClearHoldCharge()`——6 个道具里 5 个没拿在手上的每帧都把持有者刚写的蓄力进度清成 -1，表现为「道具能丢、但蓄力白圈永远不出现」。
     **规则**：① 跨层 UI 状态的写入者必须唯一（只在持有者分支写）；② 确实需要多方写时带 owner 归属校验；③ 新增 `private static` 可变字段前先问「这个类在场景里有几个实例」。
     复核工具：菜单 `FYP/静态状态审计`（`Assets/Editor/StaticStateAudit.cs`）列出所有「MonoBehaviour + 可变静态字段」的类。
+15. **编辑器里按 Esc 读不到**：指针锁着时按 Esc 是**编辑器自己拦截**的（它解锁指针、甚至让 Game 视图失焦），`Input.GetKeyDown(Escape)` 不一定送得到脚本。暂停菜单因此同时监听「指针锁被拿走」和 `OnApplicationFocus(false)`（`PauseMenu.Update`，带 0.6 s 恢复宽限 + 0.3 s 开启宽限防抖）。打包后的程序里 Esc 正常进脚本。**副作用：窗口失焦也会自动暂停**——用 MCP 自动化 Play 时，驱动任何按 `deltaTime` 走的逻辑之前先确认 `GamePause.Paused == false`。
+16. **停在 0.9 的预载 op 会挡住后面所有场景激活**（见 §3 末条）：任何 `LoadScene(..., Single)` 之前必须先 `DrainForSceneSwitch()`；排空只能走 `forced` + 装卸器自己的 `Activate`，**别在外头直接改 `allowSceneActivation`**——那条 op 记录会在 `preloadedOps` 里留到永远，装卸器之后的放行判断都会被它带偏。
+17. **用 MCP 测菜单点击**：向 Game 视图发合成鼠标事件可行——`Resources.FindObjectsOfTypeAll<EditorWindow>()` 里取类型名 `UnityEditor.GameView` 的窗口；游戏像素 → 窗口坐标 = 私有属性 `targetInParent`（反射读）的 `position + (x, y)`；`gv.SendEvent(new Event { type = MouseDown, button = 0, mousePosition = … })`。⚠️ **相邻事件要隔开约 20 个编辑器帧**（`EditorApplication.update` 里计数），同一帧或逐帧连发会被编辑器丢弃；`MouseDrag` 同理可发。**键盘事件送不进 `Input`**（Esc 之类只能反射调方法，或由人实测）。日志里"发完立刻读状态"读到的是**上一个事件**的结果。
+18. **Unity 在后台时锁指针报 `Failed to confine the cursor - ClipCursor failed: 拒绝访问。`**：引擎自己打的 error，只在编辑器不在前台时出现（MCP 自动化 Play 的常态），前台手动 Play 不会；与脚本无关，`Cursor.lockState` 照样报 Locked。
+19. **Console 开了 Collapse**：内容相同的日志被合并成一条——世界第二次预载时 `[WorldStreamer] 开始预载世界 …` 不再显示。别据此断定"没执行"，要看带时间 / 帧号的日志或直接读状态。
+20. **场景切换类操作别用 `GameFlow` 之外的写法**：直接 `SceneManager.LoadScene` 会留下上一局的装卸记账、`WorldPresence`、张力 / 撤离窗口等静态状态（主菜单里张力导演会继续跑）。一律走 `GameFlow.StartNewGame / LoadSavedGame / GoToMenu`。
 
 
 ## 8. 当前状态
 
 **待办（按优先级）**
 
-1. 玩家实测 Metro + 工厂昼夜闭环 + 三世界门动线
-2. 水淹区玩法闭环（下一个大项）
-3. 收容图鉴扩展：水淹区配 2 件 + 差异化档案
-4. 仓库卫生：`Docs/tools/node_modules`（418 文件已入库）、截图目录跟踪策略
+1. 玩家实测主菜单 / 暂停 / 设置 / 存读档（2026-12-12 新，步骤见 HANDOVER §3 第 7 条；重点是编辑器里按 Esc 的手感与失焦自动暂停是否合意）
+2. 玩家实测 Metro + 工厂昼夜闭环 + 三世界门动线
+3. 工厂时空切换关卡（用户 2026-12-12 提出设计）：设计稿在 `production/levels/factory-time-shift/design-manual-shift.md`（主动换班版；同目录 `layout.md` 是强制换班时代的旧稿）——待评审 §13 的六个拍板项，之后按 §11 三步搭建
+4. 水淹区玩法闭环（下一个大项）
+5. 收容图鉴扩展：水淹区配 2 件 + 差异化档案
+6. 仓库卫生：`Docs/tools/node_modules`（418 文件已入库）、截图目录跟踪策略
 
 **相关文档**
 
@@ -187,8 +208,10 @@ return ok + " :: " + (string)args[0];
 | 大文件清单与拆分建议 | `Docs/FILE-SIZE-AUDIT.md` |
 | MCP for Unity 从零接入步骤 | `Docs/MCP-UNITY-SETUP.md` |
 
-**提交约束**：`.git/hooks/pre-commit` 会拦截超过 20 KB 的 `.cs`（只查自己写的代码，
-忽略第三方包与二进制资产）。被拦下就按职责拆文件，别绕过。
+**提交约束**：`.git/hooks/pre-commit` 的「`.cs` 超 20 KB 拦截」已按用户要求停用（2026-12-13）。
+钩子原文保留在 `.git/hooks/pre-commit.disabled`，需要恢复就把文件名改回 `pre-commit`。
+原来的意图仍然算**建议**而非硬性限制：单个 `.cs` 别长期长到几十 KB，按职责拆开更好读。
+注意 `.git/hooks/` 不纳入版本控制——队友和 CI 本来就没有这条约束。
 
 写新函数、新规则前，先搜项目里有没有现成的。
 

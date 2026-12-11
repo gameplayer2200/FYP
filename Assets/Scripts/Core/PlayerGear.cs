@@ -223,4 +223,78 @@ public static class PlayerGear
     /// 手里没有那一件时不做回落——由各自组件给提示（"没有手电筒……"）。
     /// </summary>
     public static int UseKeyOwner { get { return SelectedIndex; } }
+
+    // ─────────────────────────────────────────────────────────────
+    // 存档接口（SaveSystem 的 Core 分节调用）
+    //
+    // Has* 是私有 setter、heldCount 是私有字典，分节代码拿不到，所以由本类自己打包 / 还原。
+    // 超级跳不进存档：验证期默认解锁（见 HasSuperJump），存不存都一样。
+    // ─────────────────────────────────────────────────────────────
+
+    [Serializable]
+    public class Snapshot
+    {
+        public bool multimeter, flashlight, emfDetector, orderTerminal, shiftWatch;
+        public int selected;
+        public int[] heldKeys;      // 与 heldCounts 一一对应
+        public int[] heldCounts;
+    }
+
+    /// <summary>取出当前装备状态（供存档）。</summary>
+    public static Snapshot Capture()
+    {
+        var s = new Snapshot
+        {
+            multimeter = HasMultimeter,
+            flashlight = HasFlashlight,
+            emfDetector = HasEmfDetector,
+            orderTerminal = HasOrderTerminal,
+            shiftWatch = HasShiftWatch,
+            selected = SelectedIndex,
+            heldKeys = new int[heldCount.Count],
+            heldCounts = new int[heldCount.Count]
+        };
+        int i = 0;
+        foreach (var kv in heldCount)
+        {
+            s.heldKeys[i] = kv.Key;
+            s.heldCounts[i] = kv.Value;
+            i++;
+        }
+        return s;
+    }
+
+    /// <summary>
+    /// 还原装备状态（读档）。开关式道具一律还原为关：读档回到实验室，灯和终端从关开始——
+    /// 组件要靠 GearComponents.Sync 补挂，这里只管数据。
+    /// </summary>
+    public static void Restore(Snapshot s)
+    {
+        ResetAll();
+        if (s == null) return;
+
+        HasMultimeter = s.multimeter;
+        HasFlashlight = s.flashlight;
+        HasEmfDetector = s.emfDetector;
+        HasOrderTerminal = s.orderTerminal;
+        HasShiftWatch = s.shiftWatch;
+        SelectedIndex = Mathf.Clamp(s.selected, 0, SlotCount - 1);
+        if (s.heldKeys == null || s.heldCounts == null) return;
+        for (int i = 0; i < s.heldKeys.Length && i < s.heldCounts.Length; i++)
+            heldCount[s.heldKeys[i]] = Mathf.Max(0, s.heldCounts[i]);
+    }
+
+    /// <summary>清回开局状态（新游戏）。不动事件订阅——界面在场景装载后已经订阅好了。</summary>
+    public static void ResetAll()
+    {
+        HasMultimeter = false;
+        HasFlashlight = false;
+        HasEmfDetector = false;
+        HasOrderTerminal = false;
+        HasShiftWatch = false;
+        FlashlightOn = false;
+        OrderTerminalOn = false;
+        SelectedIndex = 0;
+        heldCount.Clear();
+    }
 }

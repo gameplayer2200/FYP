@@ -1720,7 +1720,7 @@ public static class MetroSceneDev
 
     // ================= 阶段 6：结算反馈层 + 档案 + 清理（2026-10-20 第五轮） =================
 
-    /// <summary>阶段6a：账单/播报挂载（Lab WorldManager + Metro MetroGameplay 双挂，先到先得渲染）。</summary>
+    /// <summary>阶段6a：播报挂载（Lab WorldManager + Metro MetroGameplay 双挂，先到先得渲染）。</summary>
     public static string Stage6_Hud()
     {
         var sb = new StringBuilder();
@@ -1728,7 +1728,6 @@ public static class MetroSceneDev
         var wm = GameObject.Find("WorldManager");
         if (wm != null)
         {
-            if (wm.GetComponent<BillPanel>() == null) { wm.AddComponent<BillPanel>(); sb.AppendLine("BillPanel@Lab"); }
             if (wm.GetComponent<DutyBriefing>() == null) { wm.AddComponent<DutyBriefing>(); sb.AppendLine("Briefing@Lab"); }
             EditorSceneManager.SaveScene(lab);
         }
@@ -1737,9 +1736,8 @@ public static class MetroSceneDev
         var mg = GameObject.Find("MetroGameplay");
         if (mg != null)
         {
-            if (mg.GetComponent<BillPanel>() == null) mg.AddComponent<BillPanel>();
             if (mg.GetComponent<DutyBriefing>() == null) mg.AddComponent<DutyBriefing>();
-            sb.AppendLine("BillPanel/Briefing@Metro");
+            sb.AppendLine("Briefing@Metro");
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
         }
         return sb.ToString();

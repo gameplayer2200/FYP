@@ -32,6 +32,19 @@ public class StartupDeployment : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Bootstrap()
     {
+        // 主菜单场景里没有玩家也没有门：这时不部署（否则装卸器会把菜单场景记成起始世界），
+        // 等菜单把实验室装载出来之后，再由 GameFlow 调 Run() 补上这一次。
+        if (GameFlow.InMenu) return;
+        Run();
+    }
+
+    /// <summary>
+    /// 开始一次开局部署。进 Play 时自调；从主菜单进入实验室时由 GameFlow 调（那时 RuntimeInitializeOnLoadMethod 不会再触发）。
+    /// 已经有一个在跑就不重复起。
+    /// </summary>
+    public static void Run()
+    {
+        if (FindObjectsOfType<StartupDeployment>().Length > 0) return;
         var go = new GameObject("StartupDeployment");
         DontDestroyOnLoad(go);
         go.AddComponent<StartupDeployment>();

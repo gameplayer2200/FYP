@@ -88,8 +88,8 @@ public class InteractionRunner : MonoBehaviour
         if (Input.GetKeyDown(interactKey))
         {
             // 开局部署期间不许交互：否则玩家能在"加载中"按 E 触发开门，
-            // 跟装载器抢世界激活，正是我们要从开局里排除掉的那类尖峰。
-            if (!PlayerInputGate.CanAct) return;
+            // 跟装载器抢世界激活，正是我们要从开局里排除掉的那类尖峰。暂停期间同理。
+            if (!PlayerInputGate.CanAct || GamePause.Paused) return;
             if (verbose)
                 Debug.Log("[Interact] 选中=" + (current != null ? ((Component)current).gameObject.name : "无目标")
                           + " 范围内=" + nearby.Count);

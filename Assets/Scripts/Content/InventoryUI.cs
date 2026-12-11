@@ -88,8 +88,8 @@ public partial class InventoryUI : MonoBehaviour
         }
 
         // 鼠标滚轮：切换选中格（快速栏循环；上滚=上一个，下滚=下一个）。
-        // 滚轮被世界交互（转阀门）占用时不切格。
-        float scroll = UiCursorGate.ScrollCaptured ? 0f : Input.mouseScrollDelta.y;
+        // 滚轮被世界交互（转阀门）占用、或游戏暂停时，不切格。
+        float scroll = (UiCursorGate.ScrollCaptured || GamePause.Paused) ? 0f : Input.mouseScrollDelta.y;
         if (Mathf.Abs(scroll) > 0.01f) PlayerGear.CycleSelection(scroll > 0f ? -1 : 1);
 
         int selectedIndex = PlayerGear.SelectedIndex;

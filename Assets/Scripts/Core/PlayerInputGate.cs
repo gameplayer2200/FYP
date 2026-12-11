@@ -3,7 +3,7 @@
 ///
 /// 为什么放在 Core 而不是 World：Player 程序集不能反向引用 World（ADR-0004 单向依赖），
 /// 而开局装载器在 World 层——两边只能靠一个中立的静态开关通信，与
-/// WorldPresence / EmfStorm / BillingLedger 同一个模式。
+/// WorldPresence / EmfStorm / SalvageLedger 同一个模式。
 ///
 /// 为什么不是"禁用组件"：Play 里开关组件会打断 Awake/OnEnable 建立的缓存
 /// （相机引用、重力累积、Animator 参数），恢复时容易漏一两项。这里只做"每帧早退"，

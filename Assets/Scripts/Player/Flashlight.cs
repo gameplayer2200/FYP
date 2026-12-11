@@ -27,6 +27,7 @@ public class Flashlight : MonoBehaviour
 
     private void Update()
     {
+        if (GamePause.Paused) return;   // 暂停时 F 归暂停菜单，不开关灯
         if (spot == null) TryCreateSpot();
         if (Input.GetKeyDown(toggleKey) && PlayerGear.UseKeyOwner == 0) Toggle();
     }

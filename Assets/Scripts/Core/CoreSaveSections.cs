@@ -1,0 +1,58 @@
+using System;
+using UnityEngine;
+
+/// <summary>
+/// Core 自己的存档分节：装备状态（PlayerGear）+ 回收点数（SalvageLedger）。
+/// Content / World 的分节由它们各自的程序集登记，这里只管 Core 内部的这两份状态。
+/// 进 Play 时登记一次；SaveSystem 的登记表不依赖各程序集的初始化先后。
+/// </summary>
+public static class CoreSaveSections
+{
+    [Serializable]
+    private class CoreProgress
+    {
+        public PlayerGear.Snapshot gear;
+        public int points;
+        public int recycled;
+    }
+
+    private class Section : SaveSystem.ISaveSection
+    {
+        public string Key { get { return "core"; } }
+
+        public string Capture()
+        {
+            return JsonUtility.ToJson(new CoreProgress
+            {
+                gear = PlayerGear.Capture(),
+                points = SalvageLedger.Points,
+                recycled = SalvageLedger.Recycled
+            });
+        }
+
+        public void Restore(string json)
+        {
+            var p = new CoreProgress();
+            if (string.IsNullOrEmpty(json))
+            {
+                Reset();
+                return;
+            }
+            JsonUtility.FromJsonOverwrite(json, p);
+            PlayerGear.Restore(p.gear);
+            SalvageLedger.Restore(p.points, p.recycled);
+        }
+
+        public void Reset()
+        {
+            PlayerGear.ResetAll();
+            SalvageLedger.Restore(0, 0);
+        }
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void Boot()
+    {
+        SaveSystem.Register(new Section());
+    }
+}

@@ -1,11 +1,11 @@
 using UnityEngine;
 
 /// <summary>
-/// 回收点数账本（Core：Content 的回收台写、World 的回收商店读——分层合法，同 BillingLedger 模式）。
+/// 回收点数账本（Core：Content 的回收台写、World 的回收商店读——分层合法，同 ExtractionClock 模式）。
 ///
 /// 「只能拿去回收」的杂物（ScrapPickup）拾取后随身携带，带到收容台兑换成点数；
 /// 点数不是电量、不是货币实体，只是整局的回收收益累计，实验室的回收商店直接消费它。
-/// 瘫倒不清零：回收收益已经记在账上（与电费账单同理，属于整局累计）。
+/// 瘫倒不清零：回收收益已经记在账上（属于整局累计）。
 /// </summary>
 public static class SalvageLedger
 {
@@ -35,6 +35,17 @@ public static class SalvageLedger
         Points -= points;
         if (OnChanged != null) OnChanged(Points);
         return true;
+    }
+
+    /// <summary>
+    /// 直接写入账面（读档 / 新游戏用）。不动事件订阅——<see cref="Reset"/> 会把订阅方一并清掉，
+    /// 只能进 Play 时调；读档发生在场景装载之后，那时界面已经订阅好了。
+    /// </summary>
+    public static void Restore(int points, int recycled)
+    {
+        Points = Mathf.Max(0, points);
+        Recycled = Mathf.Max(0, recycled);
+        if (OnChanged != null) OnChanged(Points);
     }
 
     /// <summary>整局复位（进入 Play / 新一班）。</summary>

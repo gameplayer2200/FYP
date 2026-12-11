@@ -157,7 +157,7 @@ public static class RealityAnchor
         SetValue(Value - amount, true);
 
         // Core 只广播，不直接弹提示：HintToast 在 FYP.Interaction，
-        // 反向引用会破坏 ADR-0004 的单向依赖（与 BillingLedger / EmfStorm 同一处理）。
+        // 反向引用会破坏 ADR-0004 的单向依赖（与 SalvageLedger / EmfStorm 同一处理）。
         if (OnPenalty != null) OnPenalty(amount, reason);
 
         CheckCollapse();

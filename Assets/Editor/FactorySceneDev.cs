@@ -410,8 +410,7 @@ public static class FactorySceneDev
         // 9) HUD（先到先得渲染；从工厂直接 Play 的开发流也能看到）
         var hud = root.GetComponent<OrderBoard>() == null ? root.gameObject.AddComponent<OrderBoard>() : null;
         if (root.GetComponent<DutyBriefing>() == null) root.gameObject.AddComponent<DutyBriefing>();
-        if (root.GetComponent<BillPanel>() == null) root.gameObject.AddComponent<BillPanel>();
-        sb.AppendLine(hud != null ? "hud ok（OrderBoard/Briefing/Bill）" : "hud exists");
+        sb.AppendLine(hud != null ? "hud ok（OrderBoard/Briefing）" : "hud exists");
 
         // 10) 撤离计时器（只挂昼场景；夜侧 zone 跨场景运行时查找）
         if (!night && root.Find("撤离计时器") == null)

@@ -34,7 +34,7 @@ using UnityEngine.SceneManagement;
 /// 激活串行：同一时刻只放行一个世界的激活（上一个就绪后才放行下一个），免得成本叠帧。
 /// 演出/延迟卸载的调用方（PortalWindow）不感知这些策略。
 /// </summary>
-public static class WorldStreamer
+public static partial class WorldStreamer
 {
     /// <summary>同时存活的世界上限，含实验室（5 = 实验室 + 最多 4 个异世界）。</summary>
     public static int MaxLoadedWorlds = 5;
@@ -467,6 +467,8 @@ public static class WorldStreamer
         bool startedThisTick = false;
         foreach (string name in LoadOrder())
         {
+            // 整场景切换排空期间不再发起新的装载，只等在途的落地（见 WorldStreamer.Session）
+            if (SceneSwitchPending) break;
             // 注意必须排除 preloaded：预载完成的场景 isLoaded 仍为 false，
             // 漏了这条会在下一帧再次 BeginLoad，把同一世界装载两遍。
             if (IsLoadedNow(name) || pending.Contains(name) || preloaded.Contains(name)

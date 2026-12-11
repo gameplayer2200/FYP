@@ -418,6 +418,7 @@ public static class DoorLinkAutoRepair
     private static List<string> CollectScenePaths()
     {
         var result = new List<string>();
+        // 主菜单不是世界：没有门、不参与配对，也不该白占一个 World_ 图层（两处收集都跳过它）
         // 已登记但**没勾选**的场景要记下来：它们是"用户明确不参与游戏的世界"，
         // 下面扫目录补新世界时必须跳过，否则工具会把 Shrine 这类临时下线的
         // 大世界重新当成"候选世界"报进配对报告，甚至重新勾回 Build Settings。
@@ -425,6 +426,7 @@ public static class DoorLinkAutoRepair
         foreach (var s in EditorBuildSettings.scenes)
         {
             if (string.IsNullOrEmpty(s.path)) continue;
+            if (IsMenuScene(s.path)) continue;
             if (!s.enabled) { disabled.Add(s.path); continue; }
             if (!File.Exists(s.path)) continue;
             if (!result.Contains(s.path)) result.Add(s.path);
@@ -434,11 +436,17 @@ public static class DoorLinkAutoRepair
             foreach (var p in Directory.GetFiles(GameSceneDir, "*.unity", SearchOption.AllDirectories))
             {
                 string norm = p.Replace('\\', '/');
+                if (IsMenuScene(norm)) continue;
                 if (disabled.Contains(norm)) continue;   // 用户主动下线的世界，不参与配对
                 if (!result.Contains(norm)) result.Add(norm);
             }
         }
         return result;
+    }
+
+    private static bool IsMenuScene(string path)
+    {
+        return string.Equals(Path.GetFileNameWithoutExtension(path), GameFlow.MenuSceneName, StringComparison.Ordinal);
     }
 
     private static bool InBuildSettings(string path)
