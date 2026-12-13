@@ -22,17 +22,42 @@ public class EmfStormAnomaly : MonoBehaviour
     private float nextIn;
     private bool storming;
 
+    private void OnDisable()
+    {
+        // 场景卸载 / 组件禁用兜底清理：绝不把乱码和灯组覆写留在脏状态
+        StopAllCoroutines();
+        var ctrl = blackout != null ? blackout.LightController : null;
+        if (ctrl != null)
+        {
+            ctrl.ClearOverrides(this);
+            ctrl.SetEmfStorm(this, false);
+            ctrl.ReleaseEventLock(this);
+        }
+        else if (storming)
+        {
+            EmfStorm.Set(false);
+        }
+        if (sfx != null) sfx.Stop();
+        storming = false;
+    }
+
     private void Update()
     {
         if (storming) return;
         if (blackout == null || !blackout.PlayerInZone) return;
-        if (blackout.KilledGroups <= 0) return; // 只在停电开始后出现
+        if (blackout.IsRestored || blackout.KilledGroups <= 0) return; // 只在停电进行中出现
 
         if (nextIn <= 0f) nextIn = firstDelay + Random.Range(0f, 60f); // 首次排程
         nextIn -= Time.deltaTime;
         if (nextIn <= 0f)
         {
             nextIn = Random.Range(minInterval, maxInterval);
+            var ctrl = blackout.LightController;
+            if (ctrl != null && !ctrl.TryAcquireEventLock(this))
+            {
+                nextIn = 18f; // 另一场大异常正在跑，延后重试
+                return;
+            }
             StartCoroutine(StormRoutine());
         }
     }
@@ -40,26 +65,43 @@ public class EmfStormAnomaly : MonoBehaviour
     private IEnumerator StormRoutine()
     {
         storming = true;
-        bool[] wasOn = new bool[groups != null ? groups.Length : 0];
-        for (int i = 0; i < wasOn.Length; i++) wasOn[i] = groups[i].IsOn;
+        var ctrl = blackout != null ? blackout.LightController : null;
+        int count = ctrl != null ? ctrl.GroupCount : (groups != null ? groups.Length : 0);
 
-        EmfStorm.Set(true);
+        if (ctrl != null) ctrl.SetEmfStorm(this, true);
+        else EmfStorm.Set(true);
+        TensionMeter.Add(0.08f);
         HintToast.Show(stormHint);
         if (sfx != null) sfx.Play();
 
         float t = 0f;
         while (t < duration)
         {
-            for (int i = 0; i < wasOn.Length; i++)
-                if (Random.value < 0.35f) groups[i].SetOn(Random.value < 0.5f, false);
+            // 全站复明瞬间立刻终止风暴，不与复明打架
+            if (blackout != null && blackout.IsRestored) break;
+            for (int i = 0; i < count; i++)
+            {
+                if (Random.value >= 0.35f) continue;
+                bool lit = Random.value < 0.5f;
+                if (ctrl != null) ctrl.SetOverride(this, MetroLightController.PriorityAnomaly, i, lit);
+                else if (groups != null && groups[i] != null) groups[i].SetOn(lit, false);
+            }
             yield return new WaitForSeconds(0.12f);
             t += 0.12f;
         }
 
-        for (int i = 0; i < wasOn.Length; i++) groups[i].SetOn(wasOn[i], false);
+        if (ctrl != null)
+        {
+            ctrl.ClearOverrides(this);
+            ctrl.SetEmfStorm(this, false);
+            ctrl.ReleaseEventLock(this);
+        }
+        else
+        {
+            EmfStorm.Set(false);
+        }
         if (sfx != null) sfx.Stop();
-        EmfStorm.Set(false);
-        HintToast.Show(calmHint);
+        if (blackout == null || !blackout.IsRestored) HintToast.Show(calmHint);
         storming = false;
     }
 }

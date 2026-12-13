@@ -22,6 +22,13 @@ public class ChalkTrail : MonoBehaviour
     private Texture2D arrowTex;
     private bool scared;
 
+    private void OnDisable()
+    {
+        StopAllCoroutines();
+        var ctrl = blackout != null ? blackout.LightController : null;
+        if (ctrl != null) ctrl.ClearOverrides(this);
+    }
+
     private void Start()
     {
         // 幂等：编辑器失焦等场景下 Start 可能被外部重驱，已有箭头就不重复生成
@@ -61,19 +68,34 @@ public class ChalkTrail : MonoBehaviour
     private IEnumerator ScareRoutine()
     {
         HintToast.Show(scareHint, 3.5f);
-        bool[] wasOn = new bool[groups != null ? groups.Length : 0];
-        for (int i = 0; i < wasOn.Length; i++) wasOn[i] = groups[i].IsOn;
+        TensionMeter.Add(0.12f);
+        CameraShake.Impulse(0.055f, 0.45f, 22f);
+        var ctrl = blackout != null ? blackout.LightController : null;
+
         // 两下骤闪，然后全灭片刻，再复原
         for (int round = 0; round < 2; round++)
         {
-            for (int i = 0; i < wasOn.Length; i++) groups[i].SetOn(false, false);
+            SetScareLit(ctrl, false);
             yield return new WaitForSeconds(0.12f);
-            for (int i = 0; i < wasOn.Length; i++) groups[i].SetOn(true, false);
+            SetScareLit(ctrl, true);
             yield return new WaitForSeconds(0.18f);
         }
-        for (int i = 0; i < wasOn.Length; i++) groups[i].SetOn(false, false);
+        SetScareLit(ctrl, false);
         yield return new WaitForSeconds(1.6f);
-        for (int i = 0; i < wasOn.Length; i++) groups[i].SetOn(wasOn[i], false);
+        if (ctrl != null) ctrl.ClearOverrides(this);
+    }
+
+    private void SetScareLit(MetroLightController ctrl, bool lit)
+    {
+        if (ctrl != null)
+        {
+            ctrl.SetAllOverride(this, MetroLightController.PriorityHighScare, lit);
+        }
+        else if (groups != null)
+        {
+            for (int i = 0; i < groups.Length; i++)
+                if (groups[i] != null) groups[i].SetOn(lit, false);
+        }
     }
 
     /// <summary>程序画一个粉笔箭头贴图（白灰抖动线条）。尖画在贴图底部：Quad 以 (90,0,0)

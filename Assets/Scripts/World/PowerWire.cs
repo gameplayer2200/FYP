@@ -14,9 +14,13 @@ public class PowerWire : MonoBehaviour
     [SerializeField] private int wireIndex;
     [SerializeField] private string displayName = "红线";
     [SerializeField] private float interactionRange = 2.5f;
+    [Tooltip("可选接线端子指示灯：测出带电亮绿、无电亮暗黄")]
+    [SerializeField] private Renderer statusLed;
 
+    private static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
     /// <summary>同一帧里只让一根线处理 F（否则范围内的每根线都会各弹一条提示）。</summary>
     private static int lastUseFrame = -1;
+    private MaterialPropertyBlock ledBlock;
 
     /// <summary>这根线的名字（"红线" 等）。配电箱的回执文案要用，所以是公开只读属性。</summary>
     public string DisplayName { get { return displayName; } }
@@ -25,6 +29,11 @@ public class PowerWire : MonoBehaviour
     public void TestAndSelect()
     {
         if (cabinet == null) return;
+        if (!cabinet.HasUpstreamPower)
+        {
+            HintToast.Show("线路没有输入电流——先去上层大厅合上副闸", 3.5f);
+            return;
+        }
         // 读「此刻在身上」而不是「拿到过」：丢下万用表后不能还能测线
         if (!PlayerGear.IsHeld(PlayerGear.ItemKeyMultimeter))
         {
@@ -32,7 +41,17 @@ public class PowerWire : MonoBehaviour
             return;
         }
         bool live = cabinet.IsLive(wireIndex);
+        SetLed(live ? new Color(0.18f, 1.4f, 0.55f) : new Color(0.75f, 0.35f, 0.08f));
         HintToast.Show(displayName + "：" + (live ? "带电！" : "没有电") + "（" + cabinet.Select(wireIndex) + "）");
+    }
+
+    private void SetLed(Color emission)
+    {
+        if (statusLed == null) return;
+        ledBlock = ledBlock ?? new MaterialPropertyBlock();
+        statusLed.GetPropertyBlock(ledBlock);
+        ledBlock.SetColor(EmissionColor, emission);
+        statusLed.SetPropertyBlock(ledBlock);
     }
 
     private void Update()
