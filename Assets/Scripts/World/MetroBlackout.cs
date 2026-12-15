@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Metro「渐渐熄灭」规则中枢：玩家在 Metro 期间，灯组按顺序每 segmentInterval 秒熄一组；
@@ -21,8 +22,18 @@ public class MetroBlackout : MonoBehaviour
     /// <summary>已熄灭的灯组数（>0 = 停电进行中）。</summary>
     public int KilledGroups { get { return killedCount; } }
 
+    /// <summary>是否已全站复明。</summary>
+    public bool IsRestored { get { return restored; } }
+
+    /// <summary>灯组只读访问（供仲裁中枢与新异常使用）。</summary>
+    public LightGroup[] Groups { get { return groups; } }
+
+    /// <summary>同物体的灯光仲裁中枢（运行时自动获取或补挂）。</summary>
+    public MetroLightController LightController { get { return lightController; } }
+
     [Header("灯组（按熄灭顺序排列）")]
     [SerializeField] private LightGroup[] groups;
+    [SerializeField] private MetroLightController lightController;
 
     [Header("世界范围（判定玩家是否身处 Metro，盒形）")]
     [SerializeField] private Vector3 zoneCenter = new Vector3(-34f, 11f, 120f);
@@ -41,6 +52,41 @@ public class MetroBlackout : MonoBehaviour
     private int killedCount;
     private float timer;
     private bool restored;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+        OnPowerRestored = null;
+        PowerRestored = false;
+    }
+
+    private void Awake()
+    {
+        EnsureLightController();
+    }
+
+    private void OnEnable()
+    {
+        EnsureLightController();
+        SceneManager.sceneLoaded += HandleSingleSceneLoaded;
+    }
+
+    private void OnDisable()
+    {
+        SceneManager.sceneLoaded -= HandleSingleSceneLoaded;
+    }
+
+    private void HandleSingleSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (mode == LoadSceneMode.Single) ResetStaticState();
+    }
+
+    private void EnsureLightController()
+    {
+        if (lightController == null) lightController = GetComponent<MetroLightController>();
+        if (lightController == null) lightController = gameObject.AddComponent<MetroLightController>();
+        if (groups != null && groups.Length > 0) lightController.BindGroups(groups);
+    }
 
     private void OnDestroy()
     {
@@ -73,8 +119,11 @@ public class MetroBlackout : MonoBehaviour
         if (timer >= segmentInterval && killedCount < groups.Length)
         {
             timer = 0f;
-            if (groups[killedCount] != null) groups[killedCount].SetOn(false);
+            EnsureLightController();
+            if (lightController != null) lightController.SetBaseState(killedCount, false, true);
+            else if (groups[killedCount] != null) groups[killedCount].SetOn(false);
             killedCount++;
+            TensionMeter.Add(0.06f);
         }
 
         if (killedCount > 0)
@@ -98,15 +147,17 @@ public class MetroBlackout : MonoBehaviour
     private bool IsPlayerInDarkSegment(Transform player)
     {
         if (player == null || groups == null || groups.Length == 0) return false;
-        LightGroup nearest = null;
+        int nearestIdx = -1;
         float best = float.MaxValue;
         for (int i = 0; i < groups.Length; i++)
         {
             if (groups[i] == null) continue;
             float d = Vector3.Distance(player.position, groups[i].transform.position);
-            if (d < best) { best = d; nearest = groups[i]; }
+            if (d < best) { best = d; nearestIdx = i; }
         }
-        return nearest != null && best <= segmentRadius && !nearest.IsOn;
+        if (nearestIdx < 0 || best > segmentRadius) return false;
+        // 读逻辑供电状态而不是瞬态闪烁：电磁风暴闪烁瞬间不会错误改变黑暗耗电判定
+        return lightController != null ? !lightController.GetBaseLit(nearestIdx) : !groups[nearestIdx].IsOn;
     }
 
     private void SetDrain(float rate)
@@ -121,7 +172,12 @@ public class MetroBlackout : MonoBehaviour
         restored = true;
         timer = 0f;
         killedCount = 0;
-        if (groups != null)
+        EnsureLightController();
+        if (lightController != null)
+        {
+            lightController.RestoreAllBase();
+        }
+        else if (groups != null)
         {
             for (int i = 0; i < groups.Length; i++)
                 if (groups[i] != null) groups[i].SetOn(true, false);

@@ -16,8 +16,14 @@ public class ExtractionTimer : MonoBehaviour
 
     private bool locked;
 
+    private void Awake()
+    {
+        ResolveExitDoor();
+    }
+
     private void OnEnable()
     {
+        ResolveExitDoor();
         ExtractionClock.OnLocked += HandleLocked;
     }
 
@@ -26,8 +32,46 @@ public class ExtractionTimer : MonoBehaviour
         ExtractionClock.OnLocked -= HandleLocked;
     }
 
+    /// <summary>
+    /// 门对象重命名（如 anywhere-door-Metro → anywhere-door-Metro-A）可能导致旧序列化引用断开；
+    /// 运行时在本场景内自动按传送门查找归途门，防止撤离窗口静默失效。
+    /// </summary>
+    private void ResolveExitDoor()
+    {
+        if (exitDoor != null) return;
+        var myScene = gameObject.scene;
+        AnywhereDoor fallback = null;
+        foreach (var door in FindObjectsOfType<AnywhereDoor>(true))
+        {
+            if (door.gameObject.scene != myScene) continue;
+            var pw = door.GetComponentInParent<PortalWindow>();
+            if (pw != null && pw.name.IndexOf("Metro", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                exitDoor = door;
+                return;
+            }
+            if (fallback == null) fallback = door;
+        }
+        if (fallback != null) exitDoor = fallback;
+    }
+
+    /// <summary>压缩撤离剩余窗口（末班车过载冲刺等事件调用，只缩不延，不动 Core 脚本）。</summary>
+    public void CompressWindow(float maxRemainingSeconds)
+    {
+        if (blackout == null || !blackout.PlayerInZone) return;
+        float target = Mathf.Max(5f, maxRemainingSeconds);
+        if (!ExtractionClock.Armed)
+        {
+            ExtractionClock.Arm(target);
+            return;
+        }
+        if (ExtractionClock.Remaining > target)
+            ExtractionClock.Tick(ExtractionClock.Remaining - target);
+    }
+
     private void Update()
     {
+        if (exitDoor == null) ResolveExitDoor();
         if (blackout == null || exitDoor == null) return;
         if (blackout.PlayerInZone)
         {

@@ -29,16 +29,35 @@ public class GhostArrivalEvent : MonoBehaviour
     private float nextIn;
     private bool running;
 
+    private void OnDisable()
+    {
+        StopAllCoroutines();
+        var ctrl = blackout != null ? blackout.LightController : null;
+        if (ctrl != null)
+        {
+            ctrl.ClearOverrides(this);
+            ctrl.ReleaseEventLock(this);
+        }
+        if (roar != null) roar.Stop();
+        running = false;
+    }
+
     private void Update()
     {
         if (running) return;
-        if (blackout == null || !blackout.PlayerInZone) return;
+        if (blackout == null || !blackout.PlayerInZone || blackout.IsRestored) return;
 
         if (nextIn <= 0f) nextIn = firstDelay + Random.Range(0f, 90f);
         nextIn -= Time.deltaTime;
         if (nextIn <= 0f)
         {
             nextIn = Random.Range(minInterval, maxInterval);
+            var ctrl = blackout.LightController;
+            if (ctrl != null && !ctrl.TryAcquireEventLock(this))
+            {
+                nextIn = 22f;
+                return;
+            }
             StartCoroutine(ArrivalRoutine());
         }
     }
@@ -46,8 +65,8 @@ public class GhostArrivalEvent : MonoBehaviour
     private IEnumerator ArrivalRoutine()
     {
         running = true;
-        bool[] wasOn = new bool[groups != null ? groups.Length : 0];
-        for (int i = 0; i < wasOn.Length; i++) wasOn[i] = groups[i].IsOn;
+        var ctrl = blackout != null ? blackout.LightController : null;
+        int count = ctrl != null ? ctrl.GroupCount : (groups != null ? groups.Length : 0);
 
         HintToast.Show(arrivalHint);
         if (roar != null)
@@ -60,10 +79,16 @@ public class GhostArrivalEvent : MonoBehaviour
         float t = 0f;
         while (t < rampTime)
         {
+            if (blackout != null && blackout.IsRestored) break;
             float k = t / rampTime;
             if (roar != null) roar.volume = Mathf.Lerp(0f, roarPeakVolume, k);
-            for (int i = 0; i < wasOn.Length; i++)
-                groups[i].SetOn(Random.value < 0.2f + 0.45f * k, false);
+            if (k > 0.55f) CameraShake.Impulse(0.015f * k, 0.28f, 14f);
+            for (int i = 0; i < count; i++)
+            {
+                bool lit = Random.value < 0.2f + 0.45f * k;
+                if (ctrl != null) ctrl.SetOverride(this, MetroLightController.PriorityAnomaly, i, lit);
+                else if (groups != null && groups[i] != null) groups[i].SetOn(lit, false);
+            }
             yield return new WaitForSeconds(0.25f);
             t += 0.25f;
         }
@@ -72,20 +97,35 @@ public class GhostArrivalEvent : MonoBehaviour
         t = 0f;
         while (t < holdTime)
         {
-            for (int i = 0; i < wasOn.Length; i++)
-                groups[i].SetOn(Random.value < 0.65f, false);
+            if (blackout != null && blackout.IsRestored) break;
+            CameraShake.Impulse(0.028f, 0.14f, 20f);
+            for (int i = 0; i < count; i++)
+            {
+                bool lit = Random.value < 0.65f;
+                if (ctrl != null) ctrl.SetOverride(this, MetroLightController.PriorityAnomaly, i, lit);
+                else if (groups != null && groups[i] != null) groups[i].SetOn(lit, false);
+            }
             yield return new WaitForSeconds(0.08f);
             t += 0.08f;
         }
 
         // 阶段三：骤停——声音瞬间消失，灯全灭，死寂
         if (roar != null) roar.Stop();
-        for (int i = 0; i < wasOn.Length; i++) groups[i].SetOn(false, false);
-        yield return new WaitForSeconds(silenceTime);
+        if (blackout == null || !blackout.IsRestored)
+        {
+            TensionMeter.Add(0.10f);
+            if (ctrl != null) ctrl.SetAllOverride(this, MetroLightController.PriorityAnomaly, false);
+            else if (groups != null) for (int i = 0; i < groups.Length; i++) if (groups[i] != null) groups[i].SetOn(false, false);
+            yield return new WaitForSeconds(silenceTime);
+        }
 
-        // 恢复进站前的灯态
-        for (int i = 0; i < wasOn.Length; i++) groups[i].SetOn(wasOn[i], false);
-        HintToast.Show(endHint);
+        // 清除临时覆写，无条件对齐到 MetroBlackout 当前真实供电状态
+        if (ctrl != null)
+        {
+            ctrl.ClearOverrides(this);
+            ctrl.ReleaseEventLock(this);
+        }
+        if (blackout == null || !blackout.IsRestored) HintToast.Show(endHint);
         running = false;
     }
 }
