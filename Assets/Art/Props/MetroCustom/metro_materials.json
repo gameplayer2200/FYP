@@ -1,0 +1,645 @@
+[
+ {
+  "name": "MC_AdA",
+  "color": "FFFFFF",
+  "metallic": 0.0,
+  "roughness": 0.7,
+  "emit": "tex",
+  "strength": 0.5,
+  "atlas": "PixelArt---EA01-Metro_Diff_clean",
+  "tile": [
+   1576,
+   22,
+   304,
+   158
+  ],
+  "mode": "face"
+ },
+ {
+  "name": "MC_AdB",
+  "color": "FFFFFF",
+  "metallic": 0.0,
+  "roughness": 0.7,
+  "emit": "tex",
+  "strength": 0.5,
+  "atlas": "PixelArt---EA01-Metro_Diff_clean",
+  "tile": [
+   1576,
+   462,
+   304,
+   158
+  ],
+  "mode": "face"
+ },
+ {
+  "name": "MC_AdT",
+  "color": "FFFFFF",
+  "metallic": 0.0,
+  "roughness": 0.7,
+  "emit": "tex",
+  "strength": 0.5,
+  "atlas": "PixelArt---EA01-Metro_Diff_clean",
+  "tile": [
+   1576,
+   240,
+   304,
+   165
+  ],
+  "mode": "face"
+ },
+ {
+  "name": "MC_BodyPanel",
+  "color": "FFFFFF",
+  "metallic": 0.0,
+  "roughness": 0.7,
+  "emit": null,
+  "strength": 0.0,
+  "atlas": "PixelArt---EA01-Metro_Diff_clean",
+  "tile": [
+   106,
+   1560,
+   106,
+   228
+  ],
+  "mode": "planar"
+ },
+ {
+  "name": "MC_BodyPanelB",
+  "color": "FFFFFF",
+  "metallic": 0.0,
+  "roughness": 0.7,
+  "emit": null,
+  "strength": 0.0,
+  "atlas": "PixelArt---EA01-Metro_Diff_clean",
+  "tile": [
+   212,
+   1560,
+   113,
+   320
+  ],
+  "mode": "planar"
+ },
+ {
+  "name": "MC_Brass",
+  "color": "A8894F",
+  "metallic": 0.85,
+  "roughness": 0.4,
+  "emit": null,
+  "strength": 0.0,
+  "atlas": null,
+  "tile": null,
+  "mode": "flat"
+ },
+ {
+  "name": "MC_BrickFace",
+  "color": "FFFFFF",
+  "metallic": 0.0,
+  "roughness": 0.7,
+  "emit": null,
+  "strength": 0.0,
+  "atlas": "PixelArt---EA01-Metro_Diff_clean",
+  "tile": [
+   1072,
+   1864,
+   512,
+   160
+  ],
+  "mode": "planar"
+ },
+ {
+  "name": "MC_Bulb",
+  "color": "EFFFFA",
+  "metallic": 0.0,
+  "roughness": 0.4,
+  "emit": "#CFFFEF",
+  "strength": 1.0,
+  "atlas": null,
+  "tile": null,
+  "mode": "flat"
+ },
+ {
+  "name": "MC_Cable",
+  "color": "B3261E",
+  "metallic": 0.05,
+  "roughness": 0.6,
+  "emit": null,
+  "strength": 0.0,
+  "atlas": null,
+  "tile": null,
+  "mode": "flat"
+ },
+ {
+  "name": "MC_Ceramic",
+  "color": "D8D2C4",
+  "metallic": 0.0,
+  "roughness": 0.4,
+  "emit": null,
+  "strength": 0.0,
+  "atlas": null,
+  "tile": null,
+  "mode": "flat"
+ },
+ {
+  "name": "MC_Copper",
+  "color": "B87333",
+  "metallic": 0.9,
+  "roughness": 0.35,
+  "emit": null,
+  "strength": 0.0,
+  "atlas": null,
+  "tile": null,
+  "mode": "flat"
+ },
+ {
+  "name": "MC_Crate",
+  "color": "FFFFFF",
+  "metallic": 0.0,
+  "roughness": 0.7,
+  "emit": null,
+  "strength": 0.0,
+  "atlas": "PixelArt---EA01-Metro_Diff_clean",
+  "tile": [
+   1286,
+   1459,
+   103,
+   100
+  ],
+  "mode": "face"
+ },
+ {
+  "name": "MC_CrateB",
+  "color": "FFFFFF",
+  "metallic": 0.0,
+  "roughness": 0.7,
+  "emit": null,
+  "strength": 0.0,
+  "atlas": "PixelArt---EA01-Metro_Diff_clean",
+  "tile": [
+   1074,
+   1746,
+   115,
+   108
+  ],
+  "mode": "face"
+ },
+ {
+  "name": "MC_Cream",
+  "color": "D9CFB4",
+  "metallic": 0.0,
+  "roughness": 0.7,
+  "emit": null,
+  "strength": 0.0,
+  "atlas": null,
+  "tile": null,
+  "mode": "flat"
+ },
+ {
+  "name": "MC_CyanFace",
+  "color": "FFFFFF",
+  "metallic": 0.0,
+  "roughness": 0.7,
+  "emit": "tex",
+  "strength": 0.8,
+  "atlas": "PixelArt---EA01-Metro_Diff_clean",
+  "tile": [
+   608,
+   28,
+   92,
+   112
+  ],
+  "mode": "face"
+ },
+ {
+  "name": "MC_DarkPanel",
+  "color": "FFFFFF",
+  "metallic": 0.0,
+  "roughness": 0.7,
+  "emit": null,
+  "strength": 0.0,
+  "atlas": "PixelArt---EA01-Metro_Diff_clean",
+  "tile": [
+   218,
+   1202,
+   120,
+   72
+  ],
+  "mode": "planar"
+ },
+ {
+  "name": "MC_DoorFace",
+  "color": "8A9099",
+  "metallic": 0.0,
+  "roughness": 0.7,
+  "emit": null,
+  "strength": 0.0,
+  "atlas": "PixelArt---EA01-Metro_Diff_clean",
+  "tile": [
+   1270,
+   866,
+   160,
+   240
+  ],
+  "mode": "face"
+ },
+ {
+  "name": "MC_ExitG",
+  "color": "FFFFFF",
+  "metallic": 0.0,
+  "roughness": 0.7,
+  "emit": "tex",
+  "strength": 0.9,
+  "atlas": "PixelArt---EA01-Metro_Diff_clean",
+  "tile": [
+   1430,
+   368,
+   120,
+   62
+  ],
+  "mode": "face"
+ },
+ {
+  "name": "MC_ExitR",
+  "color": "FFFFFF",
+  "metallic": 0.0,
+  "roughness": 0.7,
+  "emit": "tex",
+  "strength": 0.9,
+  "atlas": "PixelArt---EA01-Metro_Diff_clean",
+  "tile": [
+   1692,
+   1926,
+   194,
+   90
+  ],
+  "mode": "face"
+ },
+ {
+  "name": "MC_Floor",
+  "color": "FFFFFF",
+  "metallic": 0.0,
+  "roughness": 0.7,
+  "emit": null,
+  "strength": 0.0,
+  "atlas": "PixelArt---EA01-Metro_Diff_clean",
+  "tile": [
+   72,
+   744,
+   240,
+   184
+  ],
+  "mode": "planar"
+ },
+ {
+  "name": "MC_FloppyBody",
+  "color": "1B2438",
+  "metallic": 0.1,
+  "roughness": 0.6,
+  "emit": "#0C2A3A",
+  "strength": 0.9,
+  "atlas": null,
+  "tile": null,
+  "mode": "flat"
+ },
+ {
+  "name": "MC_FloppyGlow",
+  "color": "39F2C8",
+  "metallic": 0.0,
+  "roughness": 0.4,
+  "emit": "#39F2C8",
+  "strength": 1.0,
+  "atlas": null,
+  "tile": null,
+  "mode": "flat"
+ },
+ {
+  "name": "MC_Glass",
+  "color": "070A10",
+  "metallic": 0.4,
+  "roughness": 0.1,
+  "emit": null,
+  "strength": 0.0,
+  "atlas": null,
+  "tile": null,
+  "mode": "flat"
+ },
+ {
+  "name": "MC_Hazard",
+  "color": "FFFFFF",
+  "metallic": 0.0,
+  "roughness": 0.7,
+  "emit": null,
+  "strength": 0.0,
+  "atlas": "PixelArt---EA01-Metro_Diff_clean",
+  "tile": [
+   1646,
+   1469,
+   50,
+   345
+  ],
+  "mode": "planar"
+ },
+ {
+  "name": "MC_Knob",
+  "color": "B3261E",
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "emit": null,
+  "strength": 0.0,
+  "atlas": null,
+  "tile": null,
+  "mode": "flat"
+ },
+ {
+  "name": "MC_LampAmber",
+  "color": "FFB347",
+  "metallic": 0.0,
+  "roughness": 0.4,
+  "emit": "#FFB347",
+  "strength": 1.0,
+  "atlas": null,
+  "tile": null,
+  "mode": "flat"
+ },
+ {
+  "name": "MC_LampCyan",
+  "color": "9FF3FF",
+  "metallic": 0.0,
+  "roughness": 0.4,
+  "emit": "#9FF3FF",
+  "strength": 1.0,
+  "atlas": null,
+  "tile": null,
+  "mode": "flat"
+ },
+ {
+  "name": "MC_LampRed",
+  "color": "FF2D1E",
+  "metallic": 0.0,
+  "roughness": 0.4,
+  "emit": "#FF2D1E",
+  "strength": 1.0,
+  "atlas": null,
+  "tile": null,
+  "mode": "flat"
+ },
+ {
+  "name": "MC_LampWarm",
+  "color": "FFF0C2",
+  "metallic": 0.0,
+  "roughness": 0.4,
+  "emit": "#FFE2A8",
+  "strength": 1.0,
+  "atlas": null,
+  "tile": null,
+  "mode": "flat"
+ },
+ {
+  "name": "MC_Logo",
+  "color": "FFFFFF",
+  "metallic": 0.0,
+  "roughness": 0.7,
+  "emit": "tex",
+  "strength": 0.6,
+  "atlas": "PixelArt---EA01-Metro_Diff_clean",
+  "tile": [
+   1442,
+   864,
+   147,
+   180
+  ],
+  "mode": "face"
+ },
+ {
+  "name": "MC_Oicon",
+  "color": "FFFFFF",
+  "metallic": 0.0,
+  "roughness": 0.7,
+  "emit": "tex",
+  "strength": 0.4,
+  "atlas": "PixelArt---EA01-Metro_Diff_clean",
+  "tile": [
+   704,
+   672,
+   84,
+   88
+  ],
+  "mode": "face"
+ },
+ {
+  "name": "MC_Orange",
+  "color": "E5891F",
+  "metallic": 0.0,
+  "roughness": 0.65,
+  "emit": null,
+  "strength": 0.0,
+  "atlas": null,
+  "tile": null,
+  "mode": "flat"
+ },
+ {
+  "name": "MC_Roof",
+  "color": "FFFFFF",
+  "metallic": 0.0,
+  "roughness": 0.7,
+  "emit": null,
+  "strength": 0.0,
+  "atlas": "PixelArt---EA01-Metro_Diff_clean",
+  "tile": [
+   72,
+   744,
+   240,
+   184
+  ],
+  "mode": "planar"
+ },
+ {
+  "name": "MC_Rubber",
+  "color": "0E0F11",
+  "metallic": 0.0,
+  "roughness": 0.8,
+  "emit": null,
+  "strength": 0.0,
+  "atlas": null,
+  "tile": null,
+  "mode": "flat"
+ },
+ {
+  "name": "MC_Rust",
+  "color": "6B3A22",
+  "metallic": 0.1,
+  "roughness": 0.92,
+  "emit": null,
+  "strength": 0.0,
+  "atlas": null,
+  "tile": null,
+  "mode": "flat"
+ },
+ {
+  "name": "MC_Screen",
+  "color": "39F2C8",
+  "metallic": 0.0,
+  "roughness": 0.35,
+  "emit": "#39F2C8",
+  "strength": 1.0,
+  "atlas": null,
+  "tile": null,
+  "mode": "flat"
+ },
+ {
+  "name": "MC_Seat",
+  "color": "6E2438",
+  "metallic": 0.0,
+  "roughness": 0.8,
+  "emit": null,
+  "strength": 0.0,
+  "atlas": null,
+  "tile": null,
+  "mode": "flat"
+ },
+ {
+  "name": "MC_Shadow",
+  "color": "05070A",
+  "metallic": 0.0,
+  "roughness": 1.0,
+  "emit": null,
+  "strength": 0.0,
+  "atlas": null,
+  "tile": null,
+  "mode": "flat"
+ },
+ {
+  "name": "MC_Steel",
+  "color": "1B202A",
+  "metallic": 0.5,
+  "roughness": 0.6,
+  "emit": null,
+  "strength": 0.0,
+  "atlas": null,
+  "tile": null,
+  "mode": "flat"
+ },
+ {
+  "name": "MC_SteelFace",
+  "color": "FFFFFF",
+  "metallic": 0.0,
+  "roughness": 0.7,
+  "emit": null,
+  "strength": 0.0,
+  "atlas": "PixelArt---EA01-Metro_Diff_clean",
+  "tile": [
+   736,
+   325,
+   170,
+   88
+  ],
+  "mode": "face"
+ },
+ {
+  "name": "MC_SteelMid",
+  "color": "4A5566",
+  "metallic": 0.55,
+  "roughness": 0.5,
+  "emit": null,
+  "strength": 0.0,
+  "atlas": null,
+  "tile": null,
+  "mode": "flat"
+ },
+ {
+  "name": "MC_TealPaint",
+  "color": "1F4A46",
+  "metallic": 0.15,
+  "roughness": 0.6,
+  "emit": null,
+  "strength": 0.0,
+  "atlas": null,
+  "tile": null,
+  "mode": "flat"
+ },
+ {
+  "name": "MC_Tool",
+  "color": "FFFFFF",
+  "metallic": 0.0,
+  "roughness": 0.7,
+  "emit": null,
+  "strength": 0.0,
+  "atlas": "PixelArt---EA01-Metro_Diff_clean",
+  "tile": [
+   900,
+   672,
+   124,
+   88
+  ],
+  "mode": "face"
+ },
+ {
+  "name": "MC_TrainPanel",
+  "color": "FFFFFF",
+  "metallic": 0.0,
+  "roughness": 0.7,
+  "emit": null,
+  "strength": 0.0,
+  "atlas": "PixelArt---EA01-Metro_Diff_clean",
+  "tile": [
+   1424,
+   1464,
+   116,
+   346
+  ],
+  "mode": "planar"
+ },
+ {
+  "name": "MC_Tri",
+  "color": "FFFFFF",
+  "metallic": 0.0,
+  "roughness": 0.7,
+  "emit": null,
+  "strength": 0.0,
+  "atlas": "PixelArt---EA01-Metro_Diff_clean",
+  "tile": [
+   905,
+   225,
+   100,
+   66
+  ],
+  "mode": "face"
+ },
+ {
+  "name": "MC_VentFace",
+  "color": "FFFFFF",
+  "metallic": 0.0,
+  "roughness": 0.7,
+  "emit": null,
+  "strength": 0.0,
+  "atlas": "PixelArt---EA01-Metro_Diff_clean",
+  "tile": [
+   736,
+   452,
+   170,
+   96
+  ],
+  "mode": "face"
+ },
+ {
+  "name": "MC_WoodDark",
+  "color": "4A331E",
+  "metallic": 0.0,
+  "roughness": 0.9,
+  "emit": null,
+  "strength": 0.0,
+  "atlas": null,
+  "tile": null,
+  "mode": "flat"
+ },
+ {
+  "name": "MC_Yellow",
+  "color": "D9A21B",
+  "metallic": 0.05,
+  "roughness": 0.6,
+  "emit": null,
+  "strength": 0.0,
+  "atlas": null,
+  "tile": null,
+  "mode": "flat"
+ }
+]
