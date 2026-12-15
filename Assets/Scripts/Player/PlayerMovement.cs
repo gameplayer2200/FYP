@@ -347,6 +347,23 @@ public partial class PlayerMovement : MonoBehaviour
         lastPosForTeleport = transform.position;
     }
 
+    /// <summary>当前镜头俯仰（度，正值 = 低头）。存档快照用。</summary>
+    public float LookPitch { get { return camPitch; } }
+
+    /// <summary>
+    /// 读档落位：身体转向 yaw、镜头俯仰到 pitch。位置由调用方先用 <see cref="PlayerRef.Teleport"/> 写好
+    /// （CharacterController 只认那条路）。与 TeleportTo 一样清零速度——读回来的人不该带着保存前的冲劲。
+    /// </summary>
+    public void SetLook(float yaw, float pitch)
+    {
+        transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+        camPitch = Mathf.Clamp(pitch, pitchMin, pitchMax);
+        if (camTransform != null)
+            camTransform.localRotation = Quaternion.Euler(camPitch, 0f, 0f);
+        horizontalVel = Vector3.zero;
+        verticalVelocity = 0f;
+    }
+
     private void SetCrouch(bool on)
     {
         crouching = on;

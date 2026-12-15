@@ -168,7 +168,7 @@ public class PauseMenu : MonoBehaviour
             bool toLoad = confirm == Confirm.Load;
             GUI.Label(new Rect(x, y + CrtTheme.Px(4f), w, CrtTheme.Px(56f)),
                 toLoad
-                    ? "读取存档会回到实验室并还原上次保存的进度。这一局随身带着、还没收容的东西不保留。"
+                    ? "读取档位 " + SaveSystem.Slot + " 会回到实验室并还原上次保存的进度。这一局随身带着、还没收容的东西不保留。"
                     : "返回主菜单会离开这一局。离开前自动保存一次（只保存已落袋的进度）。",
                 CrtTheme.Style(13, CrtTheme.Ink, true));
             y += CrtTheme.Px(74f);
@@ -188,9 +188,11 @@ public class PauseMenu : MonoBehaviour
         if (MenuUi.Button(new Rect(x, y, w, CrtTheme.Px(MenuUi.RowH)), "继续")) { Close(); return; }
         y += step;
         if (MenuUi.Button(new Rect(x, y, w, CrtTheme.Px(MenuUi.RowH)), "保存进度"))
-            GameFlow.SetStatus(SaveSystem.Write() ? "已保存 · " + SaveSystem.SavedAtText : "保存失败（详见控制台）");
+            GameFlow.SetStatus(GameFlow.SaveNow()
+                ? "已保存到档位 " + SaveSystem.Slot + " · " + SaveSystem.SavedAtText(SaveSystem.Slot)
+                : "保存失败（详见控制台）");
         y += step;
-        if (MenuUi.Button(new Rect(x, y, w, CrtTheme.Px(MenuUi.RowH)), "读取存档", SaveSystem.HasSave)) confirm = Confirm.Load;
+        if (MenuUi.Button(new Rect(x, y, w, CrtTheme.Px(MenuUi.RowH)), "读取存档", SaveSystem.IsBound)) confirm = Confirm.Load;
         y += step;
         if (MenuUi.Button(new Rect(x, y, w, CrtTheme.Px(MenuUi.RowH)), "设置")) page = Page.Settings;
         y += step;
@@ -200,7 +202,9 @@ public class PauseMenu : MonoBehaviour
         string status = GameFlow.Status;
         string line = !string.IsNullOrEmpty(status)
             ? "> " + status
-            : (SaveSystem.HasSave ? "上次保存 " + SaveSystem.SavedAtText : "尚未保存过");
+            : (SaveSystem.IsBound && SaveSystem.GetSummary(SaveSystem.Slot).exists
+                ? "档位 " + SaveSystem.Slot + " · 上次保存 " + SaveSystem.SavedAtText(SaveSystem.Slot)
+                : "本局尚未保存");
         GUI.Label(new Rect(x, box.yMax - CrtTheme.Px(30f), w - CrtTheme.Px(80f), CrtTheme.Px(18f)), line, CrtTheme.Style(12, CrtTheme.InkDim, false));
         GUI.Label(new Rect(box.xMax - CrtTheme.Px(90f), box.yMax - CrtTheme.Px(30f), CrtTheme.Px(70f), CrtTheme.Px(18f)),
             "Esc 继续", CrtTheme.Style(12, CrtTheme.InkFaint, false, false, TextAnchor.MiddleRight));

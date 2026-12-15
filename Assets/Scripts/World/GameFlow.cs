@@ -64,22 +64,41 @@ public class GameFlow : MonoBehaviour
         instance.statusUntil = Time.unscaledTime + seconds;
     }
 
-    /// <summary>新游戏：清回开局并回到实验室。已有存档由调用方先确认——下次保存就会覆盖它。</summary>
-    public static void StartNewGame()
+    /// <summary>新游戏：绑到这个档位、清回开局并回到实验室。该档位原有存档由调用方先确认——下次保存就会覆盖它。</summary>
+    public static void StartNewGame(int slot)
     {
+        SaveSystem.Bind(slot);
         Queue(HomeSceneName, AfterLoad.NewGame);
     }
 
-    /// <summary>读档：回到实验室并还原存档。没有存档时给一句提示并返回 false。</summary>
-    public static bool LoadSavedGame()
+    /// <summary>读档：绑到指定档位、读入并回到实验室还原。该档位没有存档时给一句提示并返回 false。</summary>
+    public static bool LoadSavedGame(int slot)
     {
-        if (!SaveSystem.Read())
+        if (!SaveSystem.Read(slot))
         {
-            SetStatus("没有可读取的存档");
+            SetStatus("档位 " + slot + " 没有可读取的存档");
             return false;
         }
+        SaveSystem.Bind(slot);
         Queue(HomeSceneName, AfterLoad.ApplySave);
         return true;
+    }
+
+    /// <summary>重读本局当前绑定的档位（暂停菜单的「读取存档」）。</summary>
+    public static bool LoadSavedGame()
+    {
+        if (!SaveSystem.IsBound) return false;
+        return LoadSavedGame(SaveSystem.Slot);
+    }
+
+    /// <summary>
+    /// 手动存一次。没绑定档位（编辑器直接 Play 的调试会话）时落到档位 1 并从此绑定它——
+    /// 手动保存是玩家的明确动作，不该因为"这一局没有档位"而什么都不做。
+    /// </summary>
+    public static bool SaveNow()
+    {
+        if (!SaveSystem.IsBound) SaveSystem.Bind(1);
+        return SaveSystem.Write();
     }
 
     /// <summary>返回主菜单。离开前自动存一次档（在主菜单里调用则无事发生）。</summary>
@@ -165,7 +184,7 @@ public class GameFlow : MonoBehaviour
             {
                 SaveSystem.Apply();
                 GearComponents.Sync();     // 读档只还原持有状态，道具组件要在这里补挂
-                SetStatus("已读取存档 · " + SaveSystem.SavedAtText, 4f);
+                SetStatus("已读取存档 " + SaveSystem.Slot + " · " + SaveSystem.SavedAtText(SaveSystem.Slot), 4f);
             }
             else if (afterLoad == AfterLoad.NewGame)
             {

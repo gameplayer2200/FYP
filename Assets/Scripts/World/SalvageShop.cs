@@ -69,11 +69,19 @@ public class SalvageShop : MonoBehaviour, IInteractable
         }
     }
 
-    private void OnDisable() { Close(); }
+    // 交互中枢只遍历登记表选目标：不自登记 = 走到跟前也不出 [E] 提示、按 E 无反应。
+    private void OnEnable() { InteractionRegistry.Register(this); }
+
+    private void OnDisable()
+    {
+        InteractionRegistry.Unregister(this);
+        Close();
+    }
 
     private void Update()
     {
-        if (!open) return;
+        // 暂停只归零时间，挡不住按键：读 Input 前必须先过闸门（见 AGENTS.md §4「暂停」）。
+        if (!open || GamePause.Paused) return;
 
         var root = PlayerRef.Root;
         if (root == null || Vector3.Distance(root.position, transform.position) > interactionRange + 2.5f)

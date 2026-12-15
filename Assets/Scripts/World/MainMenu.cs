@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// 主菜单：挂在 MainMenu 场景的一个空物体上（场景里只有它和一台相机）。
-/// 新游戏 / 继续（读档）/ 设置 / 退出游戏。进实验室的流程全部交给 <see cref="GameFlow"/>。
+/// 三行档位（有档 = 继续、空档 = 新游戏）/ 删除存档 / 设置 / 退出游戏。进实验室的流程全部交给 <see cref="GameFlow"/>。
 ///
 /// 只在主菜单场景里存在——不是常驻件：进游戏之后它随场景一起卸掉。
 /// Build Settings 里它排第 0 项，打包出来的程序从这里启动；编辑器里从任意场景 Play 不受影响
@@ -11,11 +11,14 @@ using UnityEngine;
 [DefaultExecutionOrder(31900)]
 public class MainMenu : MonoBehaviour
 {
-    private enum Page { Root, Settings }
+    private enum Page { Root, Settings, Delete }
     private enum Confirm { None, NewGame }
 
     private Page page;
     private Confirm confirm;
+
+    /// <summary>确认框 / 删除页正在处理哪个档位（1 起）。</summary>
+    private int pendingSlot = 1;
 
     private void Awake()
     {
@@ -26,11 +29,11 @@ public class MainMenu : MonoBehaviour
 
     private void Update()
     {
-        // Esc 只在同一层内退回：设置页 / 新游戏确认 → 根页。根页上 Esc 不做事（避免误退游戏）
+        // Esc 只在同一层内退回：设置页 / 删除页 / 新游戏确认 → 根页。根页上 Esc 不做事（避免误退游戏）
         if (Input.GetKeyDown(KeyCode.Escape))
         {
             if (confirm != Confirm.None) confirm = Confirm.None;
-            else if (page == Page.Settings) page = Page.Root;
+            else if (page != Page.Root) page = Page.Root;
         }
     }
 
@@ -48,7 +51,7 @@ public class MainMenu : MonoBehaviour
             CrtTheme.Style(13, CrtTheme.InkFaint, false, false, TextAnchor.MiddleCenter));
 
         // 菜单面板压在标题下方；窗口矮的时候面板往上收，别把底部按钮顶出屏幕
-        float W = CrtTheme.Px(360f), H = CrtTheme.Px(250f);
+        float W = CrtTheme.Px(420f), H = CrtTheme.Px(320f);
         float panelY = Mathf.Min(Screen.height * 0.5f, subY + CrtTheme.Px(62f) + CrtTheme.Px(6f));
         panelY = Mathf.Clamp(panelY, CrtTheme.Px(8f), Mathf.Max(CrtTheme.Px(8f), Screen.height - H - CrtTheme.Px(8f)));
         var panel = new Rect(Mathf.Round((Screen.width - W) * 0.5f), Mathf.Round(panelY), W, H);
@@ -62,7 +65,7 @@ public class MainMenu : MonoBehaviour
             return;
         }
 
-        CrtTheme.Panel(panel, confirm == Confirm.NewGame ? "FYP // 确认" : "FYP // 终端");
+        CrtTheme.Panel(panel, confirm == Confirm.NewGame ? "FYP // 确认" : page == Page.Delete ? "FYP // 存档管理" : "FYP // 终端");
 
         float x = panel.x + CrtTheme.Px(20f);
         float w = panel.width - CrtTheme.Px(40f);
@@ -72,11 +75,15 @@ public class MainMenu : MonoBehaviour
         if (confirm == Confirm.NewGame)
         {
             GUI.Label(new Rect(x, y + CrtTheme.Px(4f), w, CrtTheme.Px(76f)),
-                "新游戏会从实验室重新开始，并清回开局的装备与点数。现有存档（" + SaveSystem.SavedAtText
-                + "）会被下一次保存覆盖。", CrtTheme.Style(13, CrtTheme.Ink, true));
+                "档位 " + pendingSlot + " 会从实验室重新开始，并清回开局的装备与点数。该档位现有存档（"
+                + SaveSystem.SavedAtText(pendingSlot) + "）会被覆盖。", CrtTheme.Style(13, CrtTheme.Ink, true));
             y += CrtTheme.Px(92f);
             float bw = (w - CrtTheme.Px(8f)) * 0.5f;
-            if (MenuUi.Button(new Rect(x, y, bw, CrtTheme.Px(MenuUi.RowH)), "确定")) { confirm = Confirm.None; GameFlow.StartNewGame(); }
+            if (MenuUi.Button(new Rect(x, y, bw, CrtTheme.Px(MenuUi.RowH)), "确定"))
+            {
+                confirm = Confirm.None;
+                GameFlow.StartNewGame(pendingSlot);
+            }
             if (MenuUi.Button(new Rect(x + bw + CrtTheme.Px(8f), y, bw, CrtTheme.Px(MenuUi.RowH)), "取消")) confirm = Confirm.None;
             return;
         }
@@ -88,19 +95,46 @@ public class MainMenu : MonoBehaviour
             return;
         }
 
-        if (MenuUi.Button(new Rect(x, y, w, CrtTheme.Px(MenuUi.RowH)), "继续", SaveSystem.HasSave,
-            SaveSystem.HasSave ? "存档 " + SaveSystem.SavedAtText : "暂无存档"))
+        if (page == Page.Delete)
         {
-            GameFlow.LoadSavedGame();
+            bool any = false;
+            for (int slot = 1; slot <= SaveSystem.SlotCount; slot++)
+            {
+                int s = slot;
+                bool has = SaveSystem.GetSummary(s).exists;
+                any |= has;
+                if (MenuUi.Button(new Rect(x, y, w, CrtTheme.Px(MenuUi.RowH)), "删除档位 " + s + " 的存档", has,
+                    has ? SaveSystem.SavedAtText(s) : "空档"))
+                {
+                    SaveSystem.Delete(s);
+                    GameFlow.SetStatus("已删除档位 " + s + " 的存档", 3f);
+                }
+                y += step;
+            }
+            if (!any)
+                GUI.Label(new Rect(x, y - step + CrtTheme.Px(2f), w, CrtTheme.Px(18f)), "> 三个档位都还没有存档",
+                    CrtTheme.Style(12, CrtTheme.InkFaint, false));
+            if (MenuUi.Button(new Rect(x, y, w, CrtTheme.Px(MenuUi.RowH)), "返回")) page = Page.Root;
             return;
         }
-        y += step;
-        // 有存档先确认（下一次保存会覆盖它）；没有存档直接开局
-        if (MenuUi.Button(new Rect(x, y, w, CrtTheme.Px(MenuUi.RowH)), "新游戏"))
+
+        // 三行档位：有档 = 继续（读回来），空档 = 新游戏（直接开局，没有东西会被覆盖）
+        for (int slot = 1; slot <= SaveSystem.SlotCount; slot++)
         {
-            if (SaveSystem.HasSave) confirm = Confirm.NewGame;
-            else GameFlow.StartNewGame();
+            int s = slot;
+            bool has = SaveSystem.GetSummary(s).exists;
+            if (MenuUi.Button(new Rect(x, y, w, CrtTheme.Px(MenuUi.RowH)),
+                    (has ? "继续 · 档位 " : "新游戏 · 档位 ") + s, true,
+                    has ? SaveSystem.SavedAtText(s) : "空档"))
+            {
+                if (has) GameFlow.LoadSavedGame(s);
+                else GameFlow.StartNewGame(s);
+                return;
+            }
+            y += step;
         }
+
+        if (MenuUi.Button(new Rect(x, y, w, CrtTheme.Px(MenuUi.RowH)), "删除存档", SaveSystem.HasAnySave)) page = Page.Delete;
         y += step;
         if (MenuUi.Button(new Rect(x, y, w, CrtTheme.Px(MenuUi.RowH)), "设置")) page = Page.Settings;
         y += step;

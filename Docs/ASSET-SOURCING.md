@@ -309,3 +309,21 @@ z44 #...#..........#..#.
 1. **仓库是公开还是私有？** → 决定 Sonniss / Pixabay 这类"可随游戏分发但禁止裸文件再分发"的素材能不能进 `Assets/`。
 2. **§0 的 5 组是否批准？** → 批准后我按 §6 顺序逐组下载、导入、配好导入设置，并把来源写进 `CREDITS.md`。
 3. **6 件自建道具现在做，还是等素材装完再说？** → 我建议先装完素材，用真实资产在场景里对一次剪影，再决定自建件的造型。
+
+---
+
+## 9. 2026-12-15 入库：燃烧特效贴图（Kenney Particle Pack）
+
+| 项 | 值 |
+|---|---|
+| 素材 | Kenney **Particle Pack** 1.1（只用 3 张：`fire_01` / `fire_02` / `smoke_02`） |
+| 来源 | https://kenney.nl/assets/particle-pack （下载档 `kenney_particle-pack.zip`，15 MB） |
+| 许可 | **CC0 1.0 Universal**。包内 `License.txt` 原文：<br>`License (Creative Commons Zero, CC0)`<br>`You may use these assets in personal and commercial projects.`<br>`Credit (Kenney or www.kenney.nl) would be nice but is not mandatory.` |
+| 站点许可佐证 | https://kenney.nl/support —「all game assets on the asset pages are public domain licensed (CC0)… **Attribution is not required**」 |
+| 入库内容 | `fire_01.png` / `fire_02.png` / `smoke_02.png`（512×512 PNG）+ `Kenney_ParticlePack_LICENSE.txt`（原样保留） |
+| 入库路径 | `Assets/Resources/Sourced/VFX/Kenney_ParticlePack/` |
+| 用途 | `PhaseFanHazard` 的火焰 / 余烬 / 黑烟粒子材质。路径被 `Resources.Load("Sourced/VFX/Kenney_ParticlePack/...")` 依赖——**勿改名、勿移文件** |
+| 兜底 | 贴图缺失时 `PhaseFanHazard` 退回程序化软贴图（不报错、不出硬方块） |
+| 未入库 | 包里其余 77 张（spark/trace/window 等）、`Unity samples/*.unitypackage`、预览图；包内 `Rotated/`、`黑底版` 一并丢弃 |
+
+**说明**：Kenney 包里没有火焰剪影，火舌贴图由 `PhaseFanHazard.MakeFlameTexture()` 运行时程序化生成（白色 alpha 剪影，颜色由粒子 ColorOverLifetime 给）。

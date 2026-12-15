@@ -204,6 +204,18 @@ public static class FactoryShift
         return true;
     }
 
+    /// <summary>
+    /// 读档还原班次（SaveSystem.Apply 在工厂场景装载之前调用）。只拨静态状态、不发 OnPhaseFlipped：
+    /// 订阅方这时都还没出生，而玩家由落位器按存档坐标直接放在对应的那一层，不走 ForceFlip 的搬人流程。
+    /// 不调用它的话，夜班存的档读回来人站在夜层的坐标上、班次却是白班——相机遮罩和醒着的系统全对不上。
+    /// </summary>
+    public static void RestorePhase(Phase phase)
+    {
+        Current = phase;
+        TimeLeft = ShiftSeconds;
+        LastFlipWasManual = false;
+    }
+
     /// <summary>读表用：确保顺序已掷出（谜题未开始也能看排班表）。</summary>
     public static int[] PeekOrder()
     {

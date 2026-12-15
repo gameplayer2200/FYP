@@ -54,6 +54,7 @@ public class BatterySystem : MonoBehaviour
     private PlayerAnimatorProxy anim;
     private bool lastSprint, lastJump;
     private float recoverUntil;   // 起身结束时刻（Time.time 基准）
+    private bool restored;        // 读档已经写回过电量：Start 不再用满电覆盖它
 
     private void Awake()
     {
@@ -64,7 +65,20 @@ public class BatterySystem : MonoBehaviour
 
     private void Start()
     {
-        Battery = maxBattery;
+        if (!restored) Battery = maxBattery;
+        Notify();
+    }
+
+    /// <summary>
+    /// 读档还原电量（存档分节在 Start 之前调用，所以 Start 要让路，见 restored）。
+    /// 下限取瘫倒重启电量：保存那一刻要是正瘫倒，读回来至少得是能站起来的状态，不能一落地又倒。
+    /// </summary>
+    public void Restore(float battery)
+    {
+        Battery = Mathf.Clamp(battery, restartBattery, maxBattery);
+        IsDead = false;
+        IsRecovering = false;
+        restored = true;
         Notify();
     }
 

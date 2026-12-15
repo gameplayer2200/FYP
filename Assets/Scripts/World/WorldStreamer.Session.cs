@@ -47,6 +47,8 @@ public static partial class WorldStreamer
     public static void ResetSession()
     {
         SceneSwitchPending = false;
+        restoreWorld = null;
+        RestoreBlocked = false;
 
         pending.Clear();
         preloaded.Clear();
@@ -77,5 +79,50 @@ public static partial class WorldStreamer
         activateGateFrames = 0;
 
         ScheduleUnloadSweep();   // 整局换掉之后，把上一局的纹理网格真正还给内存
+    }
+
+    // ── 读档落位 ─────────────────────────────────────────────────
+    //
+    // 读档不回实验室，而是把人放回保存时所在的世界：实验室场景照常整场景装载（玩家和 HUD 都住在里面，
+    // 它本来就是永不卸载的起始世界），目标世界由装卸器按需装出来，再由落位器（PlacementRestore）把人放进去。
+
+    /// <summary>读档落位的目标世界（场景名）。非空期间装卸器只装载并激活它一个。</summary>
+    private static string restoreWorld;
+
+    /// <summary>读档目标世界装载失败（不在 Build Settings 等）。落位器据此提前放弃、退回实验室出生点。</summary>
+    public static bool RestoreBlocked { get; private set; }
+
+    public static bool Restoring { get { return !string.IsNullOrEmpty(restoreWorld); } }
+
+    /// <summary>
+    /// 开始读档落位：让装卸器只装载并激活 world。
+    /// 这期间玩家还站在实验室出生点，身边的门都在预载半径内——不拦一下，Metro / 工厂会排在目标世界前面，
+    /// 读个档要多等两个不相干的世界。
+    /// </summary>
+    public static void BeginRestore(string world)
+    {
+        restoreWorld = world;
+        RestoreBlocked = false;
+        if (!string.IsNullOrEmpty(world)) forced.Add(world);
+    }
+
+    public static void EndRestore()
+    {
+        restoreWorld = null;
+    }
+
+    /// <summary>
+    /// 落位传送之后调用：所有门的穿行基准清零。
+    /// 门靠"带符号距离跨过门平面"判穿行，传送前记下的距离在这里已经没有意义——不清的话，
+    /// 人刚好被放在某扇门的容差里，下一帧就会被当成"刚跨过来"再弹一次。
+    /// </summary>
+    public static void ResetAllCrossBaselines()
+    {
+        for (int i = windows.Count - 1; i >= 0; i--)
+        {
+            var w = windows[i];
+            if (w == null) { windows.RemoveAt(i); continue; }
+            w.ResetCrossBaseline();
+        }
     }
 }

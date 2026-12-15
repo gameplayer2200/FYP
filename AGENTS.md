@@ -117,11 +117,13 @@ Assets/Material/     FYP 自制材质
 - **物品栏显示规则（2026-12-09 全局约束，2026-12-10 修订）**：物品栏**永远只有五格**，不额外生成格子。探索道具占固定格位；空着的格子按顺序显示随身物料（废料 / 灭火器 / 异常物，同类合并 ×N），物料多于空位时最后一格显示“+N”。没拾取时五格全空，拾取后才有图标，丢下后图标消失。新增拾取物三步缺一不可：① 在库存/拾取组件里记录图标键；② 图标放进 `Assets/Resources/UI/Icons/`（用菜单 `FYP/UI/烘焙道具图标` 或 `ItemIconBaker` 渲染）；③ 由 `InventoryUI` 按图标键加载显示。**拾取后看不到 = 缺陷，额外加格 = 缺陷**。
 - 回收商店（`Assets/Scripts/World/SalvageShop.cs`）：手电筒 / 扫描器 / 任务面板**只从商店购买**，点数来自废料 → 收容台回收（`SalvageLedger`）；实验室内挂 `InteractionLabel` 的 `shop` 物件是唯一入口。
 - **存档规则（2026-12-12 定式）**：
-  - 文件：`persistentDataPath/save.json`（本机 = `%USERPROFILE%\AppData\LocalLow\DefaultCompany\1234\`）。分节登记：`SaveSystem.Register(ISaveSection)`，现有两节——`"core"`（装备持有 `PlayerGear` + 回收点数 `SalvageLedger`）、`"inventory"`（收容图鉴）。要存新状态 = 在**它所属的程序集**里写一个分节并在 `SubsystemRegistration` 登记；Core 不反向引用上层状态。设置另存 `settings.json`，与存档互不影响。
+  - 文件：`persistentDataPath/save_1.json … save_3.json`（三个档位，`SaveSystem.SlotCount = 3`；本机 = `%USERPROFILE%\AppData\LocalLow\DefaultCompany\1234\`）。旧的单档 `save.json` 首次访问时自动改名为 `save_1.json`（仅当 `save_1.json` 不存在）。分节登记：`SaveSystem.Register(ISaveSection)`，现有三节——`"core"`（装备持有 `PlayerGear` + 回收点数 `SalvageLedger`）、`"inventory"`（收容图鉴）、`"player"`（电量）。要存新状态 = 在**它所属的程序集**里写一个分节并在 `SubsystemRegistration` 登记；Core 不反向引用上层状态。设置另存 `settings.json`，与存档互不影响。
+  - **档位绑定（`SaveSystem.Slot` / `IsBound`）**：一局只属于一个档位。主菜单「继续 · 档位 N」读该档并绑定、「新游戏 · 档位 N」清回开局并绑定；编辑器直接从任意场景 Play 是**未绑定**会话（`Slot = 0`），自动存档一律不写盘（曾经把空开局覆盖掉真存档，2026-12-12 实测）。暂停菜单「保存进度」走 `GameFlow.SaveNow()`：未绑定时落到档位 1 并从此绑定——手动保存是玩家的明确动作。
   - **只存已落袋的进度**：回收点数、装备持有、收容图鉴。**不存**：异世界状态（谜题 / 门 / 拾取物 / 张力 / 撤离窗口 / 换班钟）、电量（读档回满）、随身未收容的东西（按规则本来就不保留）。读档 = 回到实验室，绝不读回异世界内部。
-  - 自动存档两处：回到实验室的上升沿、退出游戏时；「返回主菜单」离开前自动存一次；暂停菜单「保存进度」是手动档。**只有本局起始世界 = SpecimenLab 的会话才自动存**（`GameFlow.CanAutoSave`）——从异世界直接 Play 做测试不会碰正式存档，手动「保存进度」仍会写。
+  - 自动存档三处：回到实验室的上升沿、退出游戏时、「返回主菜单」离开前；写的都是**本局绑定的那个档位**（未绑定则 `SaveSystem.Write()` 返回 false，不写盘）。暂停菜单「保存进度」是手动档。**只有本局起始世界 = SpecimenLab 的会话才自动存**（`GameFlow.CanAutoSave`）——从异世界直接 Play 做测试不会碰正式存档，手动「保存进度」仍会写。
   - 读档 / 新游戏都是**整场景重装实验室**，落点 = 场景里的玩家出生点；读档后 `GearComponents.Sync()` 按持有状态补挂道具组件。已知且有意保留：异世界里的免费测试拾取物会随世界重载重新出现。
-  - 删档 = 删 `save.json`（主菜单「继续」变灰）。
+  - 快照里的 `world` / `position` / `yaw` / `pitch` / `playedSeconds` 目前**只用于档位卡的展示与统计，不参与落位**（`SaveSystem.TakePlacement()` 暂无调用方）：`SaveSystem` 的类注释描述过「World 层落位器按快照把人放回原位」，与本节「读档回实验室出生点」冲突时**以本节为准**；要改成回原位需先改这条规则并补 World 层落位器。
+  - 删档 = 主菜单「删除存档」子页里删对应档位（`SaveSystem.Delete(slot)`）；删空后该行显示「空档」并变回「新游戏」。删档不动 `settings.json`，也不动其他档位。
 - **暂停**：`GamePause`（Core 静态闸门）冻结 `Time.timeScale`、`AudioListener.pause`；**凡是直接读 `Input` 的脚本都要在开头 `if (GamePause.Paused) return;`**（只把时间归零挡不住按键）。新增输入点时照抄。指针的放出 / 锁回只由暂停菜单和回收商店管。
 
 ## 5. 验收与自检（动传送相关必做）
