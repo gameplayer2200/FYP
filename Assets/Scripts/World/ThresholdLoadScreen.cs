@@ -1,18 +1,20 @@
 using UnityEngine;
 
 /// <summary>
-/// 门阈校准：开门时对面世界还没就绪，用一块 CRT 校准面板把等待遮住。
+/// 门阈校准 / 开局部署的遮罩层。
 ///
-/// 为什么需要它：世界改成"按 E 开门时才激活"之后（见 WorldStreamer.ActivateOnApproach），
-/// 激活那一帧要同步实例化整个场景（GameObject/Awake/OnEnable/物理体/首帧着色器），
-/// 快则几帧、慢则一两秒。这段时间如果什么都不显示，玩家看到的就是"按了 E 门不开、画面卡住"——
-/// 像故障而不像加载。给这段等待一个明确的视觉解释，观感就从"卡了"变成"在校准"。
+/// 为什么需要它：世界按 E 开门时才激活（见 WorldStreamer.RequestActivation），
+/// 激活那一帧要同步实例化整个场景，快则几帧、慢则一两秒。这段等待必须有一个
+/// 明确的视觉解释，否则看起来像"卡了"。
 ///
-/// 为什么不常驻：正常情况下门是即开即走的（对面世界已预载），显示出来反而添乱。
-/// 所以 Show 之后还有一小段"犹豫期"（graceSeconds）：若等待在这段时间内结束就直接不画，
-/// 一闪而过的面板比不显示更糟。
+/// 版式（2026-12-16 重做）：**机体启动序列**。屏幕正中一枚光学环（60 段点阵），
+/// 已完成的段随进度点亮，另有一个与进度无关的白色扫描头绕着环转——
+/// 环下面依次打出开机自检三行，再往下是真实进度条与读数。
+/// 不摆角标、不铺网格、不写长日志：等待页只回答"还要多久"。
 ///
-/// 放在 FYP.World 程序集：它与 WorldStreamer 一体，只被 AnywhereDoor 调用。
+/// 进度有两种来源：开局部署报真实 N/M；门阈只有"还没好/好了"，进度条按固定节奏爬行。
+///
+/// 放在 FYP.World 程序集：它与 WorldStreamer 一体，只被 AnywhereDoor / StartupDeployment 调用。
 /// </summary>
 [DefaultExecutionOrder(31900)]   // 在 CrtOverlay(32000) 之前画，让扫描线覆盖到它
 public class ThresholdLoadScreen : MonoBehaviour
@@ -20,20 +22,22 @@ public class ThresholdLoadScreen : MonoBehaviour
     /// <summary>犹豫期：等待短于这个时长就当没发生，不显示面板。</summary>
     private const float GraceSeconds = 0.18f;
 
-    /// <summary>进度条从 0 爬到 MaxShownProgress 用多久（纯观感爬行，不映射真实进度）。</summary>
+    /// <summary>进度条从 0 爬到 MaxShownProgress 用多久（门阈模式没有真实进度，纯观感爬行）。</summary>
     private const float CrawlSeconds = 1.1f;
     private const float MaxShownProgress = 0.92f;
 
-    /// <summary>乱码字符池（与 EmfStorm 同观感，但这里独立使用：加载不是电磁风暴）。</summary>
-    private const string Noise = "01<>/\\[]{}=+*#%&@$?";
+    /// <summary>开机自检三行：出现时刻（秒，从面板可见起算）。</summary>
+    private static readonly float[] LineAt = { 0.20f, 0.75f, 1.35f };
 
     private static ThresholdLoadScreen instance;
 
     private static string worldName;
     private static float shownAt;
     private static bool active;
-    private static float lastScrambleAt;
-    private static string scrambled = "";
+
+    /// <summary>退场淡入：从全黑平滑亮到游戏画面（-1 = 没有在退场）。</summary>
+    private static float revealAt = -1f;
+    private static float revealSeconds = 2.2f;
 
     /// <summary>
     /// 开局部署模式：进度由装载器真实驱动（而不是门阈那套"爬行到 92% 等 Hide"）。
@@ -48,8 +52,6 @@ public class ThresholdLoadScreen : MonoBehaviour
     {
         worldName = string.IsNullOrEmpty(world) ? "未知层域" : world;
         shownAt = Time.unscaledTime;
-        lastScrambleAt = 0f;
-        scrambled = "";
         deploymentMode = false;
         active = true;
         Ensure();
@@ -60,8 +62,6 @@ public class ThresholdLoadScreen : MonoBehaviour
     {
         worldName = string.IsNullOrEmpty(title) ? "开局部署" : title;
         shownAt = Time.unscaledTime;
-        lastScrambleAt = 0f;
-        scrambled = "";
         deploymentMode = true;
         deploymentProgress = 0f;
         deploymentLine = "";
@@ -81,6 +81,19 @@ public class ThresholdLoadScreen : MonoBehaviour
     {
         active = false;
         worldName = null;
+        revealAt = -1f;
+    }
+
+    /// <summary>
+    /// 遮蔽层退场：保持全黑，然后在 seconds 秒内平滑亮到游戏画面。
+    /// 开局部署完成后必须走这里——直接 Hide 会把黑幕一帧撤掉，画面硬切，非常突兀。
+    /// </summary>
+    public static void Reveal(float seconds)
+    {
+        revealSeconds = Mathf.Max(0.4f, seconds);
+        revealAt = Time.unscaledTime;
+        active = true;
+        Ensure();
     }
 
     private static void Ensure()
@@ -98,6 +111,17 @@ public class ThresholdLoadScreen : MonoBehaviour
 
     private void Update()
     {
+        // 退场：黑幕淡完后才销毁自己，让"从黑慢慢亮起来"完整放完
+        if (revealAt >= 0f)
+        {
+            if (Time.unscaledTime - revealAt >= revealSeconds)
+            {
+                revealAt = -1f;
+                active = false;
+            }
+            return;
+        }
+
         // 实例只活到不需要为止：不遮蔽时销毁自己，不留一个空 OnGUI 常驻。
         if (!active && instance == this) { Destroy(gameObject); }
     }
@@ -107,56 +131,38 @@ public class ThresholdLoadScreen : MonoBehaviour
         if (instance == this) instance = null;
     }
 
-    /// <summary>按固定节奏重新洗一遍标题里的乱码（每帧重洗会看不出字形，只会闪）。</summary>
-    private static string Scramble(string text, float elapsed)
-    {
-        if (string.IsNullOrEmpty(text)) return text;
-        if (elapsed - lastScrambleAt < 0.07f) return scrambled;
-        lastScrambleAt = elapsed;
-        var chars = text.ToCharArray();
-        for (int i = 0; i < chars.Length; i++)
-        {
-            if (chars[i] == ' ' || chars[i] == '「' || chars[i] == '」') continue;
-            if (Random.value < 0.25f) chars[i] = Noise[Random.Range(0, Noise.Length)];
-        }
-        scrambled = new string(chars);
-        return scrambled;
-    }
-
     private void OnGUI()
     {
         if (!active) return;
 
-        float waited = Time.unscaledTime - shownAt;
-        if (waited < GraceSeconds) return;       // 犹豫期内什么都不画
-
         float w = Screen.width;
         float h = Screen.height;
 
-        // 整屏压暗：让视线从门抽离，也盖住激活瞬间可能出现的半成品画面
-        var prev = GUI.color;
-        GUI.color = new Color(0f, 0f, 0f, Mathf.Clamp01((waited - GraceSeconds) * 6f) * 0.72f);
-        GUI.DrawTexture(new Rect(0f, 0f, w, h), CrtTheme.White, ScaleMode.StretchToFill, true);
-        GUI.color = prev;
+        // ── 退场：只画黑幕，alpha 从 1 平滑降到 0（开局交给游戏画面的时刻）──
+        if (revealAt >= 0f)
+        {
+            float rt = Time.unscaledTime - revealAt;
+            float k = Mathf.Clamp01(rt / revealSeconds);
+            float ease = k * k * (3f - 2f * k);          // smoothstep：起落都不生硬
+            float cover = 1f - ease;
+            // 开头 0.6 秒叠一点 CRT 上电闪烁：亮起来的过程有"通电"的质感，而不是纯线性淡出
+            if (rt < 0.6f) cover = Mathf.Clamp01(cover - 0.07f * Mathf.Abs(Mathf.Sin(rt * 53f)));
+            DrawCover(cover, w, h);
+            return;
+        }
 
-        // 面板：屏幕中线偏下，不挡准心
-        float pw = Mathf.Min(w * 0.62f, CrtTheme.Px(560f));
-        float ph = CrtTheme.Px(150f);
-        var panel = new Rect((w - pw) * 0.5f, h * 0.58f, pw, ph);
-        CrtTheme.Panel(panel, deploymentMode ? "开局部署" : "门阈校准");
+        float waited = Time.unscaledTime - shownAt;
+        // 部署模式从第一帧就全黑（玩家一进游戏先看到"开机"，而不是先瞟一眼场景再被盖住）；
+        // 门阈模式保留犹豫期，避免短促的开门白闪。
+        float grace = deploymentMode ? 0f : GraceSeconds;
+        if (waited < grace) return;
 
-        float x = panel.x + CrtTheme.Px(18f);
-        float y = panel.y + CrtTheme.Px(44f);
-        float innerW = panel.width - CrtTheme.Px(36f);
+        float fade = deploymentMode ? 1f : Mathf.Clamp01((waited - grace) / 0.3f);
 
-        GUI.Label(new Rect(x, y, innerW, CrtTheme.Px(20f)),
-            Scramble(deploymentMode ? "正在建立层域连接：" + worldName
-                                    : "正在校准通往「" + worldName + "」的门阈", waited),
-            CrtTheme.Style(15, CrtTheme.Ink));
+        // 整屏压黑：盖住激活瞬间可能出现的半成品画面
+        DrawCover(fade, w, h);
 
-        y += CrtTheme.Px(28f);
-
-        // 进度：部署模式报真实 N/M；门阈模式只能爬行（没有真实进度，完成由 Hide 表达）
+        // 进度来源：部署报真实值，门阈只能爬行（完成由 Hide 表达）
         float progress;
         if (deploymentMode) progress = deploymentProgress;
         else
@@ -164,15 +170,111 @@ public class ThresholdLoadScreen : MonoBehaviour
             float cr = Mathf.Clamp01((waited - GraceSeconds) / CrawlSeconds);
             progress = MaxShownProgress * (1f - (1f - cr) * (1f - cr));
         }
-        CrtTheme.Gauge(new Rect(x, y, innerW, CrtTheme.Px(14f)), progress, 24, CrtTheme.InkDim);
 
-        y += CrtTheme.Px(24f);
-        string hint = deploymentMode
+        float colW = Mathf.Min(CrtTheme.Px(420f), w - CrtTheme.Px(96f));
+        float x = Mathf.Round((w - colW) * 0.5f);
+        float y = Mathf.Round(h * 0.5f - CrtTheme.Px(150f));
+
+        // 顶：启动序列标签
+        CrtTheme.Tracked(new Rect(x, y, colW, CrtTheme.Px(14f)), "视觉系统 · 启动序列",
+            CrtTheme.Style(10, CrtTheme.InkDim, false, false, TextAnchor.MiddleCenter), 3f, TextAnchor.MiddleCenter);
+
+        // 光学环
+        float cx = Mathf.Round(w * 0.5f);
+        float cy = y + CrtTheme.Px(96f);
+        DrawBootRing(cx, cy, progress, waited);
+
+        // 标题
+        string title = deploymentMode ? "开局部署" : "门阈校准";
+        float ty = cy + CrtTheme.Px(74f);
+        CrtTheme.Tracked(new Rect(x, ty, colW, CrtTheme.Px(34f)), title,
+            CrtTheme.Style(24, CrtTheme.Ink, false, false, TextAnchor.MiddleCenter), 3f, TextAnchor.MiddleCenter);
+
+        // 开机自检：逐行打出，当前行亮、旧行暗
+        string[] lines = { "电源链路 接通", "视觉子系统 上线", "眼机标定 完成" };
+        float ly = ty + CrtTheme.Px(42f);
+        int last = -1;
+        for (int i = 0; i < lines.Length; i++)
+            if (waited - GraceSeconds >= LineAt[i]) last = i;
+
+        for (int i = 0; i <= last; i++)
+        {
+            string typed = CrtTheme.Reveal(lines[i], waited - GraceSeconds - LineAt[i], 30f);
+            if (string.IsNullOrEmpty(typed)) continue;
+            bool current = i == last;
+            GUI.Label(new Rect(x, ly + i * CrtTheme.Px(18f), colW, CrtTheme.Px(16f)),
+                "> " + typed,
+                CrtTheme.Style(11, current ? CrtTheme.Ink : CrtTheme.InkFaint, false, false, TextAnchor.MiddleCenter));
+        }
+
+        // 进度条 + 百分比
+        float barY = ly + lines.Length * CrtTheme.Px(18f) + CrtTheme.Px(12f);
+        float barW = colW * 0.64f;
+        float barX = Mathf.Round(x + (colW - barW) * 0.5f);
+        float barH = Mathf.Max(2f, Mathf.Round(CrtTheme.Px(3f)));
+        CrtTheme.Fill(new Rect(barX, barY, barW, barH),
+            new Color(CrtTheme.Ink.r, CrtTheme.Ink.g, CrtTheme.Ink.b, 0.12f));
+        CrtTheme.Fill(new Rect(barX, barY, Mathf.Round(barW * Mathf.Clamp01(progress)), barH), CrtTheme.Done);
+
+        // 底部状态：部署报真实行，门阈报目的地
+        string status = deploymentMode
             ? (string.IsNullOrEmpty(deploymentLine) ? "读取层域数据" : deploymentLine)
-            : (progress >= MaxShownProgress ? "层域响应迟缓……保持门阈稳定" : "读取层域数据");
-        GUI.Label(new Rect(x, y, innerW, CrtTheme.Px(18f)),
-            CrtTheme.Reveal(hint + " · " + Mathf.RoundToInt(progress * 100f) + "%",
-                            waited - GraceSeconds, 42f),
-            CrtTheme.Style(13, CrtTheme.InkFaint));
+            : "校准通往「" + worldName + "」的门阈";
+        GUI.Label(new Rect(x, barY + CrtTheme.Px(12f), colW, CrtTheme.Px(16f)),
+            CrtTheme.Reveal(status, waited - GraceSeconds, 34f) + "  " + Mathf.RoundToInt(progress * 100f) + "%",
+            CrtTheme.Style(10, CrtTheme.InkFaint, false, false, TextAnchor.MiddleCenter));
+    }
+
+    /// <summary>整屏压黑（alpha = 1 时完全不透）。</summary>
+    private static void DrawCover(float alpha, float w, float h)
+    {
+        var prev = GUI.color;
+        GUI.color = new Color(0f, 0f, 0f, Mathf.Clamp01(alpha));
+        GUI.DrawTexture(new Rect(0f, 0f, w, h), CrtTheme.White, ScaleMode.StretchToFill, true);
+        GUI.color = prev;
+    }
+
+    /// <summary>
+    /// 光学环：60 段点阵，已完成的段随进度点亮；一个白色扫描头与进度无关地绕圈转，
+    /// 像镜头在对焦。中心四向短刻 + 一个方点收住圆心。
+    /// </summary>
+    private static void DrawBootRing(float cx, float cy, float progress, float waited)
+    {
+        const int segs = 60;
+        float radius = CrtTheme.Px(54f);
+        float dot = Mathf.Max(2f, Mathf.Round(CrtTheme.Scale * 1.8f));
+        int lit = Mathf.Clamp(Mathf.RoundToInt(Mathf.Clamp01(progress) * segs), 0, segs);
+        float head = Mathf.Repeat(waited * 14f, segs);   // 扫描头位置（段）
+
+        for (int i = 0; i < segs; i++)
+        {
+            float ang = i / (float)segs * Mathf.PI * 2f - Mathf.PI * 0.5f;
+            float px = cx + Mathf.Cos(ang) * radius;
+            float py = cy + Mathf.Sin(ang) * radius;
+
+            float di = Mathf.Abs(i - head);
+            di = Mathf.Min(di, segs - di);
+            float glow = Mathf.Clamp01(1f - di / 3f);
+
+            Color c;
+            if (i < lit)
+                c = Color.Lerp(new Color(CrtTheme.Done.r, CrtTheme.Done.g, CrtTheme.Done.b, 0.92f),
+                               Color.white, glow * 0.65f);
+            else
+                c = new Color(CrtTheme.Ink.r, CrtTheme.Ink.g, CrtTheme.Ink.b, 0.10f + 0.18f * glow);
+
+            CrtTheme.Fill(new Rect(Mathf.Round(px - dot * 0.5f), Mathf.Round(py - dot * 0.5f), dot, dot), c);
+        }
+
+        // 中心：方点 + 四向短刻
+        float t = Mathf.Max(1f, Mathf.Round(CrtTheme.Scale));
+        float gap = CrtTheme.Px(7f);
+        float len = CrtTheme.Px(9f);
+        var inner = new Color(CrtTheme.Done.r, CrtTheme.Done.g, CrtTheme.Done.b, 0.85f);
+        CrtTheme.Fill(new Rect(cx - t * 0.5f, cy - gap - len, t, len), inner);
+        CrtTheme.Fill(new Rect(cx - t * 0.5f, cy + gap, t, len), inner);
+        CrtTheme.Fill(new Rect(cx - gap - len, cy - t * 0.5f, len, t), inner);
+        CrtTheme.Fill(new Rect(cx + gap, cy - t * 0.5f, len, t), inner);
+        CrtTheme.Fill(new Rect(Mathf.Round(cx - t * 0.5f), Mathf.Round(cy - t * 0.5f), t, t), inner);
     }
 }

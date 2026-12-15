@@ -13,18 +13,18 @@ using UnityEngine.UI;
 /// </summary>
 internal static class InventoryArt
 {
-    // CRT 终端配色（磷光绿单色 + 暗底；与 OrderBoard / 电量条同一套 CrtTheme 色板）
-    internal static readonly Color PanelFill = new Color(0.010f, 0.030f, 0.020f, 0.90f);
-    internal static readonly Color PanelLine = new Color(0.47f, 1f, 0.76f, 0.40f);
-    internal static readonly Color SlotFill = new Color(0.47f, 1f, 0.76f, 0.05f);
-    internal static readonly Color SlotLine = new Color(0.47f, 1f, 0.76f, 0.22f);
-    internal static readonly Color SlotActiveFill = new Color(0.47f, 1f, 0.76f, 0.12f);
-    internal static readonly Color SlotActiveLine = new Color(0.47f, 1f, 0.76f, 0.85f);
-    internal static readonly Color SlotWarmFill = new Color(1f, 0.78f, 0.32f, 0.34f);
-    internal static readonly Color SlotWarmLine = new Color(1f, 0.86f, 0.45f, 1f);
-    internal static readonly Color FocusFill = new Color(0.47f, 1f, 0.76f, 0.05f);
-    internal static readonly Color FocusLine = new Color(0.55f, 1f, 0.82f, 0.90f);
-    internal static readonly Color IconWarm = new Color(1f, 0.93f, 0.72f, 1f);
+    // Obsidian & Glacial Cyan 战术面板配色（与 CrtTheme 同源）
+    internal static readonly Color PanelFill = new Color(0.055f, 0.067f, 0.086f, 0.86f);
+    internal static readonly Color PanelLine = new Color(0.545f, 0.608f, 0.686f, 0.30f);
+    internal static readonly Color SlotFill = new Color(1f, 1f, 1f, 0.04f);
+    internal static readonly Color SlotLine = new Color(0.545f, 0.608f, 0.686f, 0.22f);
+    internal static readonly Color SlotActiveFill = new Color(0.282f, 0.788f, 0.890f, 0.14f);
+    internal static readonly Color SlotActiveLine = new Color(0.282f, 0.788f, 0.890f, 0.90f);
+    internal static readonly Color SlotWarmFill = new Color(0.941f, 0.678f, 0.275f, 0.26f);
+    internal static readonly Color SlotWarmLine = new Color(0.941f, 0.678f, 0.275f, 0.95f);
+    internal static readonly Color FocusFill = new Color(0.282f, 0.788f, 0.890f, 0.06f);
+    internal static readonly Color FocusLine = new Color(0.282f, 0.788f, 0.890f, 0.95f);
+    internal static readonly Color IconWarm = new Color(1f, 0.92f, 0.74f, 1f);
 
     internal static Image MakeImage(Transform parent, string name, Sprite sprite)
     {

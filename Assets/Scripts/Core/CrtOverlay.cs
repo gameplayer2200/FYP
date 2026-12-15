@@ -34,13 +34,9 @@ public class CrtOverlay : MonoBehaviour
 
         float t = Mathf.Clamp01(Tension);
 
-        // 扫描线：全屏每 3px 一条，0.06 透明度（肉眼可见但不抢字）；张力高时略重
-        CrtTheme.Scan(new Rect(0f, 0f, w, h), 0.06f + t * 0.05f);
-
-        // 显像管暗角 + 缓慢亮度漂移（模拟电源纹波）
-        float drift = 0.30f + 0.03f * Mathf.PerlinNoise(Time.unscaledTime * 0.8f, 0.37f);
-        // 张力越高暗角越浓：视野被"压"住
-        drift = Mathf.Min(1f, drift + t * 0.42f);
+        // 保持画面通透锐利，仅保留极轻微暗角与恐怖张力边缘脉冲
+        float drift = 0.14f + 0.02f * Mathf.PerlinNoise(Time.unscaledTime * 0.8f, 0.37f);
+        drift = Mathf.Min(1f, drift + t * 0.50f);
         var prev = GUI.color;
         GUI.color = new Color(1f, 1f, 1f, drift);
         GUI.DrawTexture(new Rect(0f, 0f, w, h), CrtTheme.Vignette, ScaleMode.StretchToFill, true);

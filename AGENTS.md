@@ -76,10 +76,14 @@ Assets/Material/     FYP 自制材质
 - **穿行 `PortalWindow.TryCross()`**（LateUpdate）：
   - 触发：玩家在门平面法线上的带符号距离**跨过提前触发面**即传送；触发面在门根平面往接近侧偏 `crossPlaneLead = 0.25m`（≈面板前 0.2m，修「先穿模再传送」）；
   - 只认**朝门里走**（inward）；`crossPlaneTolerance=1.5` 防远处误触发；`crossCooldown=0.6s` 防双触发；门关着不许穿；
-  - 落点 = local 坐标镜像到对门 + `exitAdvance=0.02m`（落点恒在门洞槽内 raw≈−0.02）；**朝向与位置成对**（取景与瞬移共用同一映射）；穿行后 `WorldStreamer.NotifyCrossed()` 更新当前世界快照（WorldPresence）。
+  - 落点 = local 坐标镜像到对门，再沿对门法线放到 **`ExitAdvanceMeters` = `crossPlaneLead`（0.25m，下限 0.18）** ——落点必须与「门洞取景虚拟相机」同一个距离（虚拟相机就摆在玩家眼位的镜像点上），否则落地那一帧画面会比门洞里看到的往前窜（0.45m 时代的「过门切一截」就是这么来的）；下限 0.18 避免落进主相机近裁剪面（0.1m）或门板厚度；**朝向与位置成对**（取景与瞬移共用同一映射）；穿行后 `WorldStreamer.NotifyCrossed()` 更新当前世界快照（WorldPresence）。
   - 传送后两侧 `ResetCrossBaseline()`（prevDot=0 哨兵），否则对面窗会把玩家立刻弹回来。
 - **开关同步 `SyncPairedDoor`**：只在本门状态**变化**时向对门下发 `SetOpen(_, false)`；自动关计时只由被交互门排（防级联）。
-- **世界装卸 = `WorldStreamer`（ADR-0005，2026-10-18 落地）**：场景装卸的唯一裁决者，三规则——①玩家进门 `preloadRadius` 装载；②所有关联门远离 2×preloadRadius+2m 卸载；③同时存活上限 `MaxLoadedWorlds=5`（封顶淘汰"需求最弱"）。永不卸载：实验室（homeWorld）、玩家当前世界（穿门登记）、门开着的世界。`WorldLightIsolation` 随装载做各世界光照隔离（世界灯只照本世界图层）。
+- **世界装卸 = `WorldStreamer`（ADR-0005，2026-10-18 落地）**：场景装卸的唯一裁决者，三规则——①玩家进门 `preloadRadius` 装载；②所有关联门远离 2×preloadRadius+2m 卸载；③同时存活上限 `MaxLoadedWorlds=5`（封顶淘汰"需求最弱"）。永不卸载：实验室（homeWorld）、玩家当前世界（穿门登记）、门开着的世界、**常驻名单**。`WorldLightIsolation` 随装载做各世界光照隔离（世界灯只照本世界图层）。
+- **链式世界常驻（2026-12-16）**：`ChainWorlds = Metro / Factory / Flooded_Grounds` 在开局第一帧登记进 `ResidentWorlds`（永远预载、永不卸载），`StartupDeployment` 把「预载窗口 ∪ 常驻」一次装完并逐个激活（`RequestActivation` 走 forced 档）——工厂 / 地铁之间的传送因此退化成**纯瞬移**：没有装载、没有激活、没有卸载。代价是开局装载更久、常驻内存更高（由启动页遮住）。
+- **穿门不卡顿（2026-12-16）**：① 链式世界开局即常驻并全部激活，穿门时流送器无事可做；② `WorldStreamer.NotifyCrossed` 再开 **0.5s 静默窗**——这段时间 `Tick` 只更新世界账目，不发装载/卸载/激活；③ 预热分两级：建立取景后先从**门洞前方**（raw −`ExitAdvanceMeters`，朝房间内侧）渲染一次 1×1（`RenderDoorwayWarm`，开局部署期间完成），开门动画的 2.6s 里再从**当前穿过去会落的位置**渲染 3 次（`TickExitWarmup`，与 `TryCross` 同一套映射）——第一次穿门时目的地的材质已经编译过；⑤ 贴身段（≤3m）门洞 RT 直接拉满 `maxRtHeight`，最后几步不再有任何 RT 换档重建；④ 穿门后两扇门都 `InvalidatePhoto()`，照片模式不会复用穿门前的旧画面。若仍有卡顿，用 `FYP/诊断/卡顿探针`（`LoadHitchProbe`）录一次，看尖峰归属。
+- **世界音频隔离（2026-12-16）**：`WorldAudioGate.Sync(currentWorld)`（由 `WorldStreamer.Tick` 与 `NotifyCrossed` / `HandleCollapseBackHome` 调用）按场景整批静音——只有玩家当前世界与 `DontDestroyOnLoad` 发声，其余场景 `AudioSource.mute = true`（保留播放位置，回去接着响）；**玩家根对象下的音源永远放行**（脚步/电量提示归在初始世界场景，进异世界后不能被连带静音）。
+  - 重扫判据是「**已装载场景的句柄签名**」而不是 `sceneCount`：异步装载一开始 `sceneCount` 就 +1，但此时场景 `isLoaded=false` 扫不到音源；等它真正激活 `sceneCount` 不变，旧的「数量没变就不重扫」会让这批音源**永远不被静音**（地铁/水淹区的 `PlayOnAwake` 音景原型就是因此漏声）。现在签名在激活那一刻变化、立即重扫；另有 0.5 秒兜底重扫（覆盖预制件实例里与运行时才生成的音源），并订阅 `sceneLoaded` 在场景刚激活时就地静音。**常驻世界不静音 = 开局就能听见地铁/工厂的声音**，这就是它存在的原因。
 - **整场景切换 = `GameFlow` + `WorldStreamer.Session`（2026-12-12）**：读档 / 新游戏 / 返回主菜单都要把所有世界一次换掉，装卸器的逐帧裁决管不了。流程：`GameFlow.StartNewGame / LoadSavedGame / GoToMenu` 排队 → `WorldStreamer.BeginSceneSwitch()`（装卸器不再发起新装载）→ 每帧 `DrainForSceneSwitch()` 直到没有在途操作 → `SceneManager.LoadScene(target, Single)` → `OnSceneLoaded`：`WorldStreamer.ResetSession()` 清账、复位异世界静态状态、回实验室时还原存档 / 清回开局并补跑 `StartupDeployment.Run()`。**为什么必须先排空**：装卸器把邻居世界预载到 0.9 停着（`allowSceneActivation = false`），而 Unity 的场景激活按 op 创建顺序串行放行——有一个停着，后面的整场景替换就永远激活不了。排空调用走装卸器自己的激活路径（把待激活世界记成 `forced`）；6 秒超时则强制放行并告警。实测：世界激活中 / 预载半途两种压力情形下请求切换，0.24 s / 0.35 s 完成；人在异世界里返回主菜单同样即时完成；均无超时。
 
 ## 4. 关键数值与不变量（改前必读）
@@ -118,13 +122,16 @@ Assets/Material/     FYP 自制材质
 - 回收商店（`Assets/Scripts/World/SalvageShop.cs`）：手电筒 / 扫描器 / 任务面板**只从商店购买**，点数来自废料 → 收容台回收（`SalvageLedger`）；实验室内挂 `InteractionLabel` 的 `shop` 物件是唯一入口。
 - **存档规则（2026-12-12 定式）**：
   - 文件：`persistentDataPath/save_1.json … save_3.json`（三个档位，`SaveSystem.SlotCount = 3`；本机 = `%USERPROFILE%\AppData\LocalLow\DefaultCompany\1234\`）。旧的单档 `save.json` 首次访问时自动改名为 `save_1.json`（仅当 `save_1.json` 不存在）。分节登记：`SaveSystem.Register(ISaveSection)`，现有三节——`"core"`（装备持有 `PlayerGear` + 回收点数 `SalvageLedger`）、`"inventory"`（收容图鉴）、`"player"`（电量）。要存新状态 = 在**它所属的程序集**里写一个分节并在 `SubsystemRegistration` 登记；Core 不反向引用上层状态。设置另存 `settings.json`，与存档互不影响。
-  - **档位绑定（`SaveSystem.Slot` / `IsBound`）**：一局只属于一个档位。主菜单「继续 · 档位 N」读该档并绑定、「新游戏 · 档位 N」清回开局并绑定；编辑器直接从任意场景 Play 是**未绑定**会话（`Slot = 0`），自动存档一律不写盘（曾经把空开局覆盖掉真存档，2026-12-12 实测）。暂停菜单「保存进度」走 `GameFlow.SaveNow()`：未绑定时落到档位 1 并从此绑定——手动保存是玩家的明确动作。
+  - **档位绑定（`SaveSystem.Slot` / `IsBound`）**：一局只属于一个档位。主菜单 `CONTINUE · SLOT N` 读该档并绑定、`NEW GAME · SLOT N` 清回开局并绑定；编辑器直接从任意场景 Play 是**未绑定**会话（`Slot = 0`），自动存档一律不写盘（曾经把空开局覆盖掉真存档，2026-12-12 实测）。暂停菜单 `SAVE PROGRESS` 走 `GameFlow.SaveNow()`：未绑定时落到档位 1 并从此绑定——手动保存是玩家的明确动作。
   - **只存已落袋的进度**：回收点数、装备持有、收容图鉴。**不存**：异世界状态（谜题 / 门 / 拾取物 / 张力 / 撤离窗口 / 换班钟）、电量（读档回满）、随身未收容的东西（按规则本来就不保留）。读档 = 回到实验室，绝不读回异世界内部。
-  - 自动存档三处：回到实验室的上升沿、退出游戏时、「返回主菜单」离开前；写的都是**本局绑定的那个档位**（未绑定则 `SaveSystem.Write()` 返回 false，不写盘）。暂停菜单「保存进度」是手动档。**只有本局起始世界 = SpecimenLab 的会话才自动存**（`GameFlow.CanAutoSave`）——从异世界直接 Play 做测试不会碰正式存档，手动「保存进度」仍会写。
+  - 自动存档三处：回到实验室的上升沿、退出游戏时、`MAIN MENU` 离开前；写的都是**本局绑定的那个档位**（未绑定则 `SaveSystem.Write()` 返回 false，不写盘）。暂停菜单 `SAVE PROGRESS` 是手动档。**只有本局起始世界 = SpecimenLab 的会话才自动存**（`GameFlow.CanAutoSave`）——从异世界直接 Play 做测试不会碰正式存档，手动 `SAVE PROGRESS` 仍会写。
   - 读档 / 新游戏都是**整场景重装实验室**，落点 = 场景里的玩家出生点；读档后 `GearComponents.Sync()` 按持有状态补挂道具组件。已知且有意保留：异世界里的免费测试拾取物会随世界重载重新出现。
   - 快照里的 `world` / `position` / `yaw` / `pitch` / `playedSeconds` 目前**只用于档位卡的展示与统计，不参与落位**（`SaveSystem.TakePlacement()` 暂无调用方）：`SaveSystem` 的类注释描述过「World 层落位器按快照把人放回原位」，与本节「读档回实验室出生点」冲突时**以本节为准**；要改成回原位需先改这条规则并补 World 层落位器。
-  - 删档 = 主菜单「删除存档」子页里删对应档位（`SaveSystem.Delete(slot)`）；删空后该行显示「空档」并变回「新游戏」。删档不动 `settings.json`，也不动其他档位。
+  - 删档 = 主菜单 `ARCHIVE` 子页里删对应档位（`SaveSystem.Delete(slot)`）；删空后该行副行显示 `SLOT n · EMPTY` 并变回 `NEW GAME`。删档不动 `settings.json`，也不动其他档位。
 - **暂停**：`GamePause`（Core 静态闸门）冻结 `Time.timeScale`、`AudioListener.pause`；**凡是直接读 `Input` 的脚本都要在开头 `if (GamePause.Paused) return;`**（只把时间归零挡不住按键）。新增输入点时照抄。指针的放出 / 锁回只由暂停菜单和回收商店管。
+- **UI 视觉语言（2026-12-16 定）：游戏内 = 工业终端 + 战术 HUD（机器人第一视角）**——炭黑机柜底（近黑半透明）+ 机柜网格纹理（`CrtTheme.Scan`）+ 切角战术框（`CrtTheme.Frame` → `ChamferPlate` 描边）+ 标题带（左侧冷青竖标 + 底部细线）；配色 = 冷白刻印字 `Ink` / **冷青光学色** `Done` / 烧橙 `Warn` / 锈红 `Danger`（**主色禁用暖黄/琥珀**，只允许警示用橙）。**不画直角整框、不铺实心卡片**（`CrtTheme.Panel` / `LightPanel` 已按此实现，HUD 面板、订单板、残档窗、播报、暂停与设置、交互标签全部继承）。回收商店是全屏机构报表式列表（炭底栏 + 切角框 + 左对齐行 + 行底细线 + 右端价格）。**开局部署 / 门阈校准装载页 = 机体启动序列**（`ThresholdLoadScreen`：整屏压黑 97%；正中 60 段光学环——已完成的段随进度点亮、白色扫描头独立绕圈；环下大标题、三行开机自检打字机、细进度条 + 百分比 + 真实装载行；**开局部署至少显示 4.5 秒**（`StartupDeployment.MinBootSeconds`），世界装得快也让启动序列读得出来）。**开局收尾必须走 `ThresholdLoadScreen.Reveal(秒)`**：黑幕保持不透明，再用 2.2 秒 smoothstep 亮到游戏画面（前 0.6 秒叠轻微 CRT 上电闪烁），`Hide()` 直接撤黑幕会把画面硬切，属缺陷。电量 HUD = 战术仪表块（切角框 + 手机状态栏式电池图标 `DrawBatteryIcon` + 百分比 + 冲刺/跳跃图标 + 5 段蓄力刻度 + 底部细线左端压状态色），**不画长条**。
+- **机器人第一视角层 = `Core/RobotVisor`（2026-12-16）**：自动生成、`DefaultExecutionOrder(-100)`（**比所有 HUD 先画**，电量块/准心/提示条/目标框都压在它之上）。只画视窗上下边轨与等分刻度、四角光学角标、开机自检打字机（每次 Play 一次，3 秒淡出）。**遥测只留右下两行**：方位、速度（坐标 / 视场 / 系统标识 / 张力 / 锚定仪表 / 横向扫掠线都已按需求撤掉——重复读数只会糊屏）。版面分区：左上 = 电量块，右上 = 订单板 / 值班播报 / 异常物计数。暂停 / 回收商店 / 装载页接管界面时整体收起。交互物由 `InteractionRunner.DrawTarget` 画成**投影到物体身上的目标框**（四角括号 + 中心十字 + 引线 + `[E] 文案` 与距离读数），出画面才退回中下提示条；**框的锚点取交互物及子物体渲染器的包围盒中心**（门的交互锚点在门根/贴地，直接投影会把框画到门槛上），每 0.25s 复算一次以跟上门板开合。准心受机体供电驱动：`Crosshair.SetSignal(0~1)` 只由 `BatterySystem` 每帧写，供电见底时准心变暗并掉帧闪烁。
+- **UI 文案与排版规则（2026-12-16 定式，方案 = A 终端档案 Terminal Dossier）**：**主菜单全英文**（含从主菜单进入的设置页：`MenuUi.SettingsPage(panel, false)`）；**游戏内全部中文**——HUD、交互提示、回收商店、订单板、值班播报、暂停菜单与暂停里的设置页。字体：正文/标签默认 `CrtTheme.Cjk`（NotoSansMonoCJKsc，中英文都能排）；`pixel:true` = ShareTechMono（只给纯英文小件）；`display:true` = BebasNeue（只给英文标题，**中文会掉字形，禁止**）；`CrtTheme.HasCjk` 按文案内容自动选族（`Panel`/`LightPanel` 标题、`MenuUi` 标签都已这么做）。按钮 = **无边框文字行**（`MenuUi.Button`：常态只有一条随文字收窄的淡分隔细线，悬停铺低透明度柔光 + 线转冰川青 + 文字提亮；点击热区仍是整行；成组按钮先 `MenuUi.FitWidth` 取本组最大宽度再统一传第 5 个参数）；列表项用 `MenuUi.LinkRow`。行高 48 / 行距 18（`MenuUi.RowH/RowGap`），别把按钮贴在一起、也别用方方正正的长条底板。⚠️ ShareTechMono **没有 CJK 与 `→ ✓ ─ 「」《》` 字形**：中文串一律走 Noto（可用全角标点与 `✓ ─ ▓`），纯英文串避开 `→`。
 
 ## 5. 验收与自检（动传送相关必做）
 
@@ -144,7 +151,7 @@ return ok + " :: " + (string)args[0];
 
 ### 5.2 回归清单（自然管线）
 
-0. 新增世界门最低验收（2026-10-17 定式）：① 实验室窗 `SelfTest` PASS；② 双向穿行落点 = 对门门槽（raw≈−0.02、朝向保持行进方向）；③ 站世界侧门前 2~4m 反看门洞，应看到实验室内部（门后净空 ≥4.5m，见 §4）。
+0. 新增世界门最低验收（2026-10-17 定式）：① 实验室窗 `SelfTest` PASS；② 双向穿行落点 = 对门门洞前方 `ExitAdvanceMeters`（现役 0.25m，朝向保持行进方向），且穿门前后画面连续（落点与门洞取景同一个机位）；③ 站世界侧门前 2~4m 反看门洞，应看到实验室内部（门后净空 ≥4.5m，见 §4）。
 1. Play → 走近实验室门（进 `preloadRadius`=15）→ 目标世界预载、两窗就绪（WorldStreamer 装载，灯随装载隔离）；
 2. E 开门（等动画到位，约 2.6s）→ 走过去：应在**贴到面板前 ~0.2m** 触发（不再穿模）；落点在对面门洞槽内、朝向保持行进方向；
 3. 从 Metro 侧走回来：同样通过；
@@ -194,7 +201,7 @@ return ok + " :: " + (string)args[0];
 
 **待办（按优先级）**
 
-1. 玩家实测主菜单 / 暂停 / 设置 / 存读档（2026-12-12 新，步骤见 HANDOVER §3 第 7 条；重点是编辑器里按 Esc 的手感与失焦自动暂停是否合意）
+1. 玩家实测主菜单 / 暂停 / 设置 / 存读档（2026-12-12 新，步骤见 HANDOVER §3 第 7 条；重点是编辑器里按 Esc 的手感与失焦自动暂停是否合意），连同 2026-12-16 的 UI 英文化与居中排版一起看：标题 `OPERATION / THRESHOLD`、档位按钮两行居中、商店/订单板/暂停面板文案是否仍有漏翻或方框
 2. 玩家实测 Metro + 工厂昼夜闭环 + 三世界门动线
 3. 工厂时空切换关卡（用户 2026-12-12 提出设计）：设计稿在 `production/levels/factory-time-shift/design-manual-shift.md`（主动换班版；同目录 `layout.md` 是强制换班时代的旧稿）——待评审 §13 的六个拍板项，之后按 §11 三步搭建
 4. 水淹区玩法闭环（下一个大项）

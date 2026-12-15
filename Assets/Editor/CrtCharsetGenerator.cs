@@ -45,7 +45,7 @@ public static class CrtCharsetGenerator
         for (int i = 0; i < noise.Length; i++) set.Add(noise[i]);
 
         // 3) 补上 HUD 一定会出现的符号
-        const string punct = "·—…「」『』（）【】《》、。，：；！？　%+-×/";
+        const string punct = "·—…「」『』（）【】《》、。，：；！？　%+-×/✓─→";
         for (int i = 0; i < punct.Length; i++) set.Add(punct[i]);
 
         // 4) 数字与常用拉丁（等宽字体里也是独立字形）

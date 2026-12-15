@@ -6,7 +6,7 @@ using UnityEngine;
 /// World 与 Content 都已依赖该程序集，避免把 UI 工具塞进 Core。
 /// 首次调用自动创建常驻实例（DontDestroyOnLoad），双世界常驻下无需手动摆放。
 ///
-/// 外观：CRT 终端条（CrtTheme）——等宽字形、磷光绿、扫描线、"> " 命令行前缀、打字机逐字显示 + 方块光标。
+/// 外观：黑曜石终端条（CrtTheme）——等宽字形（中文走 Noto）、冰川青配色、打字机逐字显示 + 方块光标。
 /// </summary>
 public class HintToast : MonoBehaviour
 {
@@ -43,10 +43,10 @@ public class HintToast : MonoBehaviour
         float w = CrtTheme.Px(Width);
         float h = CrtTheme.Px(Height);
         var rect = new Rect(Mathf.Round((Screen.width - w) * 0.5f), Mathf.Round(Screen.height * 0.74f), w, h);
-        CrtTheme.Panel(rect);
+        CrtTheme.Panel(rect, null, 0.74f);
 
-        var style = CrtTheme.Style(15, CrtTheme.Ink);
-        string body = CrtTheme.Reveal("> " + message, Time.unscaledTime - shownAt, 55f);
+        var style = CrtTheme.Style(14, CrtTheme.Ink);
+        string body = CrtTheme.Reveal(message, Time.unscaledTime - shownAt, 55f);
         GUI.Label(new Rect(rect.x + CrtTheme.Px(12f), rect.y + CrtTheme.Px(9f), rect.width - CrtTheme.Px(26f), h - CrtTheme.Px(16f)), body, style);
 
         // 方块光标紧跟文字末尾（打字机完成后闪烁）

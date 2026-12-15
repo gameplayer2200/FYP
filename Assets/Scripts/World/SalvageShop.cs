@@ -23,9 +23,9 @@ public class SalvageShop : MonoBehaviour, IInteractable
 
     private static readonly Good[] Goods =
     {
-        new Good { name = "手电筒", desc = "F 开关，黑暗里唯一的照明", icon = "flashlight", cost = 15 },
-        new Good { name = "扫描器", desc = "把异常扫显形，耗电", icon = "emf", cost = 25 },
-        new Good { name = "任务面板", desc = "查看订单与装备清单", icon = "orderterminal", cost = 20 },
+        new Good { name = "手电筒", desc = "F 键开关 · 黑暗中唯一的光", icon = "flashlight", cost = 15 },
+        new Good { name = "扫描器", desc = "让异常显形 · 换来的是电量", icon = "emf", cost = 25 },
+        new Good { name = "任务面板", desc = "订单与随身装备清单", icon = "orderterminal", cost = 20 },
     };
 
     [Tooltip("交互距离（米）")]
@@ -33,6 +33,7 @@ public class SalvageShop : MonoBehaviour, IInteractable
 
     private bool open;
     private bool wasLocked;
+    private bool wasVisible;
     private GameObject player;
 
     public float InteractionRange { get { return interactionRange; } }
@@ -50,13 +51,14 @@ public class SalvageShop : MonoBehaviour, IInteractable
     {
         open = true;
         wasLocked = Cursor.lockState == CursorLockMode.Locked;
+        wasVisible = Cursor.visible;
         UiCursorGate.Acquire();
         Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
-        HintToast.Show("回收商店——鼠标点击购买（1/2/3 也可），Esc 关闭", 2.5f);
+        Cursor.visible = false;   // 系统指针收起，面板自己画一个小点当指针（见 OnGUI 末尾）
+        HintToast.Show("回收商店 —— 点选或按 1/2/3 申领，ESC 离开", 2.5f);
     }
 
-    /// <summary>关闭面板并按原状态还原鼠标锁定。</summary>
+    /// <summary>关闭面板并按原状态还原鼠标锁定与可见性。</summary>
     private void Close()
     {
         if (!open) return;
@@ -66,6 +68,10 @@ public class SalvageShop : MonoBehaviour, IInteractable
         {
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
+        }
+        else
+        {
+            Cursor.visible = wasVisible;
         }
     }
 
@@ -103,18 +109,18 @@ public class SalvageShop : MonoBehaviour, IInteractable
 
         if (Owned(index))
         {
-            HintToast.Show("已经拥有「" + good.name + "」");
+            HintToast.Show("已拥有 —— " + good.name);
             return;
         }
         if (!SalvageLedger.TrySpend(good.cost))
         {
-            HintToast.Show("回收点数不足——「" + good.name + "」需要 " + good.cost + " 点（现有 "
+            HintToast.Show("点数不足 —— " + good.name + " 需要 " + good.cost + " 点（现有 "
                            + SalvageLedger.Points + "）", 3f);
             return;
         }
 
         Grant(index);
-        HintToast.Show("购买「" + good.name + "」——剩余 " + SalvageLedger.Points + " 点", 3f);
+        HintToast.Show("已购买 " + good.name + " —— 剩余 " + SalvageLedger.Points + " 点", 3f);
     }
 
     private static bool Owned(int index)
@@ -152,73 +158,131 @@ public class SalvageShop : MonoBehaviour, IInteractable
                 PlayerGear.AddHeld(PlayerGear.ItemKeyOrderTerminal);
                 break;
         }
+
+        // 买到的装备不再躺在道具箱里（否则开箱能再拿一件）
+        GearChest.SyncAll();
     }
 
     private void OnGUI()
     {
         if (!open) return;
 
-        float W = CrtTheme.Px(420f);
-        float H = CrtTheme.Px(262f);
-        var panel = new Rect((Screen.width - W) * 0.5f, (Screen.height - H) * 0.5f, W, H);
-        CrtTheme.Panel(panel, "FYP // 回收商店");
-
-        float x = panel.x + CrtTheme.Px(16f);
-        float y = panel.y + CrtTheme.Px(30f);
-        float w = panel.width - CrtTheme.Px(32f);
-
-        GUI.Label(new Rect(x, y, w, CrtTheme.Px(20f)),
-            "回收点数  " + SalvageLedger.Points, CrtTheme.Style(15, CrtTheme.Done, false, true));
-        y += CrtTheme.Px(26f);
-
         var ev = Event.current;
-        bool clickedRow = false;
+        float lineH = Mathf.Max(1f, Mathf.Round(CrtTheme.Scale));
+
+        // 全屏压暗后贴着屏幕排版：机构报表式的左对齐长栏，没有卡片、没有圆角、没有居中底板
+        CrtTheme.Fill(new Rect(0f, 0f, Screen.width, Screen.height), new Color(0f, 0f, 0f, 0.66f));
+
+        float margin = Mathf.Max(CrtTheme.Px(48f), Mathf.Round(Screen.width * 0.08f));
+        float colW = Mathf.Min(CrtTheme.Px(760f), Screen.width - margin * 2f);
+        float x = margin;
+        float y = Mathf.Max(CrtTheme.Px(64f), Mathf.Round(Screen.height * 0.13f));
+        float topY = y;
+
+        // 工业终端：整栏压在炭底 + 机柜网格 + 切角战术框里（框先画，内容压在上面）
+        float areaH = CrtTheme.Px(86f) + CrtTheme.Px(64f) * Goods.Length + CrtTheme.Px(56f);
+        var area = new Rect(x - CrtTheme.Px(20f), topY - CrtTheme.Px(12f),
+            colW + CrtTheme.Px(40f), areaH);
+        CrtTheme.Fill(area, new Color(CrtTheme.PanelBg.r, CrtTheme.PanelBg.g, CrtTheme.PanelBg.b, 0.44f));
+        CrtTheme.Scan(area, 0.04f);
+        CrtTheme.Frame(area, new Color(CrtTheme.InkDim.r, CrtTheme.InkDim.g, CrtTheme.InkDim.b, 0.34f), CrtTheme.Px(12f));
+        CrtTheme.Fill(new Rect(area.x, area.y, CrtTheme.Px(56f), Mathf.Max(2f, CrtTheme.Px(2f))), CrtTheme.Done);
+
+        // 顶行：机构代号（左）+ 可用点数（右）
+        CrtTheme.Tracked(new Rect(x, y, colW, CrtTheme.Px(14f)), "FYP // 装备申领",
+            CrtTheme.Style(10, CrtTheme.Done, false, false, TextAnchor.MiddleLeft), 2.2f, TextAnchor.MiddleLeft);
+        GUI.Label(new Rect(x, y, colW, CrtTheme.Px(14f)),
+            "回收点数  <color=#" + ColorUtility.ToHtmlStringRGB(CrtTheme.Done) + ">" + SalvageLedger.Points + "</color>",
+            CrtTheme.Style(11, CrtTheme.InkDim, false, false, TextAnchor.MiddleRight));
+
+        // 标题
+        y += CrtTheme.Px(28f);
+        CrtTheme.Tracked(new Rect(x, y, colW, CrtTheme.Px(40f)), "回收商店",
+            CrtTheme.Style(30, CrtTheme.Ink, false, false, TextAnchor.MiddleLeft), 2f, TextAnchor.MiddleLeft);
+        y += CrtTheme.Px(46f);
+        CrtTheme.Fill(new Rect(x, y, colW, lineH),
+            new Color(CrtTheme.InkDim.r, CrtTheme.InkDim.g, CrtTheme.InkDim.b, 0.32f));
+        y += CrtTheme.Px(12f);
+
+        float rowH = CrtTheme.Px(64f);
 
         for (int i = 0; i < Goods.Length; i++)
         {
             var good = Goods[i];
             bool owned = Owned(i);
             bool afford = SalvageLedger.Points >= good.cost;
+            var row = new Rect(x, y, colW, rowH);
+            bool hover = row.Contains(ev.mousePosition);
+            float inner = row.height - lineH;
 
-            // 整行可点：悬停铺一层淡底，左键直接购买（鼠标已由 Open() 解锁）
-            var rowRect = new Rect(x - CrtTheme.Px(8f), y - CrtTheme.Px(9f), w + CrtTheme.Px(16f), CrtTheme.Px(42f));
-            if (rowRect.Contains(ev.mousePosition))
+            // 行与行只靠底部一条细线分隔；悬停时线转冰川青、左侧立一根短竖标、价格提亮
+            CrtTheme.Fill(new Rect(row.x, row.yMax - lineH, row.width, lineH),
+                hover ? CrtTheme.Done : new Color(CrtTheme.Ink.r, CrtTheme.Ink.g, CrtTheme.Ink.b, 0.10f));
+            if (hover)
             {
-                CrtTheme.Fill(rowRect, new Color(CrtTheme.Ink.r, CrtTheme.Ink.g, CrtTheme.Ink.b, 0.10f));
+                CrtTheme.Fill(new Rect(row.x, row.y + CrtTheme.Px(6f), CrtTheme.Px(2f),
+                    inner - CrtTheme.Px(12f)), CrtTheme.Done);
                 if (ev.type == EventType.MouseDown && ev.button == 0)
                 {
                     ev.Use();
-                    clickedRow = true;
                     Buy(i);
                 }
             }
 
-            // 图标（Resources/UI/Icons 里已烘焙好的道具图）
+            // 序号：等宽数字，像报表条目
+            GUI.Label(new Rect(row.x + CrtTheme.Px(12f), row.y, CrtTheme.Px(28f), inner),
+                (i + 1).ToString("00"),
+                CrtTheme.Style(11, hover ? CrtTheme.Done : CrtTheme.InkFaint, false, true, TextAnchor.MiddleLeft));
+
             var icon = Resources.Load<Sprite>("UI/Icons/" + good.icon);
             if (icon != null && icon.texture != null)
-                GUI.DrawTexture(new Rect(x, y - CrtTheme.Px(2f), CrtTheme.Px(26f), CrtTheme.Px(26f)), icon.texture, ScaleMode.ScaleToFit);
+                GUI.DrawTexture(new Rect(row.x + CrtTheme.Px(46f),
+                    row.y + (inner - CrtTheme.Px(26f)) * 0.5f, CrtTheme.Px(26f), CrtTheme.Px(26f)),
+                    icon.texture, ScaleMode.ScaleToFit);
 
-            float tx = x + CrtTheme.Px(34f);
-            GUI.Label(new Rect(tx, y, w - CrtTheme.Px(150f), CrtTheme.Px(18f)),
-                (i + 1) + ". " + good.name + "　" + good.desc, CrtTheme.Style(13, owned ? CrtTheme.InkDim : CrtTheme.Ink, false));
+            // 名称 + 一行说明：左对齐起排，不居中
+            float tx = row.x + CrtTheme.Px(86f);
+            float priceW = CrtTheme.Px(104f);
+            float textW = row.xMax - tx - priceW - CrtTheme.Px(8f);
+            CrtTheme.Tracked(new Rect(tx, row.y + CrtTheme.Px(9f), textW, CrtTheme.Px(24f)), good.name,
+                CrtTheme.Style(18, owned ? CrtTheme.InkDim : (hover ? Color.white : CrtTheme.Ink),
+                    false, false, TextAnchor.MiddleLeft), 1.4f, TextAnchor.MiddleLeft);
+            GUI.Label(new Rect(tx, row.y + CrtTheme.Px(35f), textW, CrtTheme.Px(18f)), good.desc,
+                CrtTheme.Style(10, owned ? CrtTheme.InkFaint : CrtTheme.InkDim, false, false, TextAnchor.MiddleLeft));
 
-            string state = owned ? "已拥有" : (afford ? good.cost + " 点" : good.cost + " 点 · 不足");
-            var color = owned ? CrtTheme.InkFaint : (afford ? CrtTheme.Done : CrtTheme.Warn);
-            GUI.Label(new Rect(panel.xMax - CrtTheme.Px(150f), y, CrtTheme.Px(134f), CrtTheme.Px(18f)),
-                state, CrtTheme.Style(13, color, false, false, TextAnchor.MiddleRight));
+            // 价格贴右端：数字等宽、单位小字
+            var pr = new Rect(row.xMax - priceW, row.y, priceW - CrtTheme.Px(8f), inner);
+            if (owned)
+            {
+                GUI.Label(pr, "已拥有", CrtTheme.Style(11, CrtTheme.InkFaint, false, false, TextAnchor.MiddleRight));
+            }
+            else
+            {
+                Color pc = !afford ? CrtTheme.Warn : (hover ? Color.white : CrtTheme.Done);
+                GUI.Label(new Rect(pr.x, pr.y, pr.width - CrtTheme.Px(18f), pr.height), good.cost.ToString("00"),
+                    CrtTheme.Style(18, pc, false, true, TextAnchor.MiddleRight));
+                GUI.Label(new Rect(pr.xMax - CrtTheme.Px(16f), pr.y, CrtTheme.Px(16f), pr.height), "点",
+                    CrtTheme.Style(10, CrtTheme.InkFaint, false, false, TextAnchor.MiddleRight));
+            }
 
-            y += CrtTheme.Px(46f);
+            y += rowH;
         }
 
-        y = panel.yMax - CrtTheme.Px(24f);
-        GUI.Label(new Rect(x, y, w, CrtTheme.Px(18f)),
-            "> 鼠标点击购买（1/2/3 也可）· Esc 关闭", CrtTheme.Style(12, CrtTheme.InkDim, false));
+        // 底栏：键位提示
+        y += CrtTheme.Px(14f);
+        CrtTheme.Fill(new Rect(x, y, colW, lineH),
+            new Color(CrtTheme.InkDim.r, CrtTheme.InkDim.g, CrtTheme.InkDim.b, 0.18f));
+        GUI.Label(new Rect(x, y + CrtTheme.Px(10f), colW, CrtTheme.Px(16f)),
+            "1 / 2 / 3 申领 · ESC 离开",
+            CrtTheme.Style(10, CrtTheme.InkFaint, false, false, TextAnchor.MiddleLeft));
 
-        // 点面板外任意处 = 关闭
-        if (!clickedRow && ev.type == EventType.MouseDown && ev.button == 0 && !panel.Contains(ev.mousePosition))
-        {
-            ev.Use();
-            Close();
-        }
+        // 指针：系统光标在 Open() 里收起了，这里画一个小点代替（深色底 + 亮白圆心）
+        var mp = ev.mousePosition;
+        float d = Mathf.Max(4f, Mathf.Round(CrtTheme.Px(5f)));
+        int rad = Mathf.RoundToInt(d * 0.5f);
+        CrtTheme.RoundFill(new Rect(Mathf.Round(mp.x - d * 0.5f) - 1f, Mathf.Round(mp.y - d * 0.5f) - 1f,
+                d + 2f, d + 2f), new Color(0f, 0f, 0f, 0.55f), rad + 1);
+        CrtTheme.RoundFill(new Rect(Mathf.Round(mp.x - d * 0.5f), Mathf.Round(mp.y - d * 0.5f), d, d),
+            CrtTheme.Ink, rad);
     }
 }

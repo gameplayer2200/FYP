@@ -117,6 +117,16 @@ public class PortalWindow : MonoBehaviour
              "提前量要盖住它再加一帧的移动步长。落点会做反向补偿，出场位置不受影响。")]
     [SerializeField] private float crossPlaneLead = 0.25f;
 
+    /// <summary>
+    /// 落点补偿（米）= 提前触发量，下限 0.18。
+    ///
+    /// 门洞取景的虚拟相机摆在「玩家眼位的镜像点」上，也就是门前 crossPlaneLead 米处；
+    /// 落点必须落在同一个距离，穿门前后才是同一个机位（否则画面会在落地一帧"切一截"）。
+    /// 下限 0.18 避免落进主相机近裁剪面（0.1m）或门板厚度里；现役门 crossPlaneLead = 0.25。
+    /// 预热渲染（门洞视角 / 穿门视角）也用它——预热的那一帧必须就是玩家真正会看到的那一帧。
+    /// </summary>
+    private float ExitAdvanceMeters { get { return Mathf.Max(0.18f, crossPlaneLead); } }
+
     [Header("调试")]
     [Tooltip("显示屏幕底部的调试信息（定稿后设 false）")]
     [SerializeField] private bool showDebugOsd = true;
@@ -138,6 +148,14 @@ public class PortalWindow : MonoBehaviour
     private bool lastDoorOpen;           // 上一帧本门开合态：只在"本门变化"时才向对门下发
     private bool backPanelDark = true;   // 背板当前是不是暗板（防重复 SetRenderer）
     private bool ready;
+
+    // ── 穿门视角预热（见 TickExitWarmup）──
+    private Camera warmCam;
+    private RenderTexture warmRt;
+    private int warmLeft;
+    private float warmNext;
+    private bool warmDoorSeen;
+    private bool warmDoorwayPending;   // 建立取景后从门洞前方预热一次（开局部署期间完成）
     /// <summary>目标门的渲染器缓存（建立取景时抓一次）。取景时逐个临时隐藏，渲染完恢复。</summary>
     private Renderer[] destRenderers;
     /// <summary>各渲染器在"隐藏前"的启用状态，恢复时按它还原（不是一律 true）。</summary>
@@ -415,6 +433,7 @@ public class PortalWindow : MonoBehaviour
         ready = true;
         renderDiagLeft = 3;      // 头 3 帧渲染打耗时（首次渲染含着色器编译/网格上传）
         StartPrewarm();          // 把"第一次渲染取景"的开销提前到装载时刻（见方法注释）
+        warmDoorwayPending = true;   // 再从"穿过这扇门之后站的位置"预热一次视角
         Debug.Log("[PortalWindow] 取景已建立：源=" + srcFrame.name + " 目标=" + destFrame.name
                   + " RT=" + rt.width + "x" + rt.height, this);
     }
@@ -539,11 +558,18 @@ public class PortalWindow : MonoBehaviour
         Vector3 target = destFrame.TransformPoint(MapLocalPoint(local));
 
         // 落点补偿：提前触发会让镜像点落在对面门根平面「后面」crossPlaneLead 米处（门洞内侧），
-        // 把它沿对门法线拉回到根平面往前 exitAdvance 米（朝对面世界那一侧）。
-        // 不补的话提前量越大、人越往对面门里/墙里钻。
-        const float exitAdvance = 0.02f;
+        // 把它沿对门法线拉回到根平面**朝对面世界一侧** exitAdvance 米处。
+        //
+        // ⚠️ exitAdvance 必须等于 crossPlaneLead（下限 0.18），不能比它远——这是"过门切一截"的根因：
+        // 门洞取景的虚拟相机永远摆在「玩家当前眼位的镜像点」（UpdatePortalCamera），
+        // 也就是门前 crossPlaneLead 米处。落点若是 0.45m，玩家看到的画面是门前 0.25m 的视角，
+        // 落地却在 0.45m 之外——近处地面/门框/墙根瞬间往前窜 20cm，观感就是画面被切掉一截。
+        // 落点 = 取景机位 → 穿门前后是同一个机位，画面在数学上连续。
+        // 下限 0.18m：不能贴到相机近裁剪面（0.1m）以内，否则对面门板会被裁掉。
+        float exitAdvance = ExitAdvanceMeters;
         float destRaw = Vector3.Dot(target - destFrame.position, destFrame.forward);
         target += destFrame.forward * (-exitAdvance - destRaw);
+        float landedRaw = Vector3.Dot(target - destFrame.position, destFrame.forward);
 
         // 朝向：与位置共用同一套映射，两者必须成对——
         // 只搬位置不搬朝向，玩家会面朝来路继续走回去
@@ -557,14 +583,24 @@ public class PortalWindow : MonoBehaviour
 
         // 重置两侧的穿行基准：对面那扇门若沿用上一帧的陈旧值，会把玩家立刻弹回来
         var other = destFrame.GetComponentInChildren<PortalWindow>(true);
-        if (other != null && other != this) other.ResetCrossBaseline();
+        if (other != null && other != this)
+        {
+            other.ResetCrossBaseline();
+            other.InvalidatePhoto();
+        }
         ResetCrossBaseline();
+        InvalidatePhoto();      // 本门的取景视角也变了，别复用穿门前的照片
 
-        Debug.Log("[PortalWindow] 穿门 → " + destFrame.name + " @ " + target.ToString("F1"), this);
+        Debug.Log("[PortalWindow] 穿门 → " + destFrame.name + " @ " + target.ToString("F1")
+                  + "（提前量 " + crossPlaneLead.ToString("F2") + " · 落点 raw " + landedRaw.ToString("F2") + "）", this);
     }
 
     /// <summary>
     /// 玩家是否落在门洞范围内。用门洞四角现算，不写死尺寸——换一扇尺寸不同的门不用改代码。
+    ///
+    /// 余量故意收紧到 5cm（曾为 20% 门宽）：只有人确实在门洞里才允许传，
+    /// 否则会从门框边"擦"过去——那一刻门洞并没铺满屏幕，一落地旁边那块来路世界就整片消失，
+    /// 看起来就是画面被切掉一条。宁可这次不传（下一帧走得更里面还会判到），也不要切成这样。
     /// </summary>
     private bool IsInsideOpening(Vector3 worldPos)
     {
@@ -574,7 +610,7 @@ public class PortalWindow : MonoBehaviour
         Vector3 d = worldPos - srcCorners[0];
         float a = Vector3.Dot(d, u) / Vector3.Dot(u, u);
         float b = Vector3.Dot(d, v) / Vector3.Dot(v, v);
-        const float margin = 0.2f;
+        const float margin = 0.05f;
         return a > -margin && a < 1f + margin && b > -margin && b < 1f + margin;
     }
 
@@ -590,6 +626,16 @@ public class PortalWindow : MonoBehaviour
     {
         cooldown = crossCooldown;
         prevDot = 0f;
+    }
+
+    /// <summary>
+    /// 照片模式作废：下一帧一定重新渲染取景。
+    /// 穿门后两扇门的取景视角都变了，复用旧照片会看到"上一秒的画面"。
+    /// </summary>
+    public void InvalidatePhoto()
+    {
+        photoTakenAt = -999f;
+        photoMode = false;
     }
 
     // ─────────────────────────────────────────────────────────────
@@ -628,6 +674,7 @@ public class PortalWindow : MonoBehaviour
     {
         if (!ready) return;
         TickPrewarm();       // 装载后隔一帧做一次"取景预热"，把首次渲染开销提前消化
+        TickExitWarmup();    // 开门动画期间预热"穿过去之后"的玩家视角
         ApplySampleAxes();   // 材质属性可能被编辑器刷新/着色器重载清零——每帧补一次（见方法注释）
         SyncBackPanel(false);
         SyncPairedDoor(false);
@@ -815,6 +862,13 @@ public class PortalWindow : MonoBehaviour
         int minH = ResolvedRtHeight;
         int maxH = Mathf.Max(minH, maxRtHeight);
         wanted = Mathf.Clamp(wanted, minH, maxH);
+
+        // 贴身段（≤3m）一律拉满分辨率：这一段门洞会铺满屏幕，任何一次换档都要重建 RT，
+        // 而换档那一帧正好是玩家盯着门洞往里走、最容易被看出"画面抖一下/切一截"的时刻。
+        // 提前在 3m 外升到顶，最后几步不再有任何 RT 重建。
+        if (srcFrame != null
+            && (playerCam.transform.position - srcFrame.position).sqrMagnitude <= 9f)
+            wanted = maxH;
 
         // 滞回：升档要「明显不够」才升（1.15×），降档要「明显富余」才降（1.6×），
         // 免得站在某个距离上反复重建 RT。
@@ -1173,6 +1227,127 @@ public class PortalWindow : MonoBehaviour
             HideDestinationDoor(false);
         }
         LoadDiag.End("取景预热 " + (srcFrame != null ? srcFrame.name : name));
+
+        // 门洞视角预热：从"穿过这扇门之后会站的位置"朝房间内侧渲染一次。
+        // 开局部署期间每个世界建立取景时各跑一次，玩家第一次穿门时材质已经编译过。
+        if (warmDoorwayPending)
+        {
+            warmDoorwayPending = false;
+            RenderDoorwayWarm();
+        }
+    }
+
+    /// <summary>
+    /// 从门洞前方（穿过去的落点，raw ≈ −ExitAdvanceMeters）朝房间内侧渲染一次 1×1。
+    /// 朝内 = 与 TryCross 映射后的朝向一致（门自身 forward 指向门背，所以取反）。
+    /// </summary>
+    private void RenderDoorwayWarm()
+    {
+        var cam = PlayerRef.Camera;
+        if (cam == null || destFrame == null) return;
+
+        EnsureWarmCam(cam);
+        float advance = ExitAdvanceMeters;
+        Vector3 pos = destFrame.position - destFrame.forward * advance;
+        Quaternion rot = Quaternion.LookRotation(-destFrame.forward, Vector3.up);
+
+        warmCam.cullingMask = cam.cullingMask;
+        warmCam.fieldOfView = cam.fieldOfView;
+        warmCam.nearClipPlane = cam.nearClipPlane;
+        warmCam.farClipPlane = cam.farClipPlane;
+        warmCam.transform.SetPositionAndRotation(pos, rot);
+
+        LoadDiag.Begin();
+        try { warmCam.Render(); }
+        catch (System.Exception e)
+        {
+            Debug.LogWarning("[PortalWindow] 门洞视角预热失败（不影响穿行）：" + e.Message);
+        }
+        LoadDiag.End("门洞视角预热 " + (srcFrame != null ? srcFrame.name : name));
+    }
+
+    /// <summary>
+    /// 穿门视角预热：取景相机只渲染门洞那一小块，玩家穿越后看到的门洞以外部分
+    /// （整个房间、身后的墙、头顶的灯）在那一帧才第一次被绘制，材质编译/资源上传
+    /// 就落在传送那一帧——表现为"过门卡一下"。
+    ///
+    /// 做法：开门动画的 2.6 秒里，用一台 1×1 的相机从"此刻穿过去会落在哪"渲染三次：
+    /// 位置/朝向与 TryCross 共用同一套映射，画的就是过门后立刻看到的画面。
+    /// 玩家此时正站着看门开，这几次渲染不扎眼；正式穿行那一帧就只剩一次瞬移。
+    /// </summary>
+    private void TickExitWarmup()
+    {
+        if (!ready || door == null || srcFrame == null || destFrame == null) return;
+
+        bool openNow = door.IsOpen;
+        if (openNow && !warmDoorSeen)
+        {
+            warmDoorSeen = true;
+            warmLeft = 3;
+            warmNext = Time.unscaledTime + 0.25f;   // 等门板转到一半再拍，画面更接近穿过后的视野
+        }
+        else if (!openNow)
+        {
+            warmDoorSeen = false;
+        }
+
+        if (warmLeft <= 0 || Time.unscaledTime < warmNext) return;
+
+        var playerCam = PlayerRef.Camera;
+        if (playerCam == null || !PlayerRef.IsReady) return;
+        if (!WorldStreamer.IsWorldReady(ResolvedWorldSceneName)) return;
+
+        EnsureWarmCam(playerCam);
+
+        // 与 TryCross 同一套映射：位置镜像 + 早触发补偿；朝向取映射后的前向
+        Vector3 local = srcFrame.InverseTransformPoint(PlayerRef.Root.position);
+        Vector3 target = destFrame.TransformPoint(MapLocalPoint(local));
+        float exitAdvance = ExitAdvanceMeters;
+        float destRaw = Vector3.Dot(target - destFrame.position, destFrame.forward);
+        target += destFrame.forward * (-exitAdvance - destRaw);
+
+        Vector3 fwdLocal = Quaternion.Inverse(srcFrame.rotation) * PlayerRef.Root.forward;
+        Vector3 fwdNew = destFrame.rotation * MapLocalDirection(fwdLocal);
+
+        warmCam.cullingMask = playerCam.cullingMask;
+        warmCam.fieldOfView = playerCam.fieldOfView;
+        warmCam.nearClipPlane = playerCam.nearClipPlane;
+        warmCam.farClipPlane = playerCam.farClipPlane;
+        warmCam.transform.SetPositionAndRotation(target, Quaternion.LookRotation(fwdNew, Vector3.up));
+
+        LoadDiag.Begin();
+        try { warmCam.Render(); }
+        catch (System.Exception e)
+        {
+            // 预热失败不影响玩法：正式穿行时自然会再编译一次
+            Debug.LogWarning("[PortalWindow] 穿门视角预热失败（不影响穿行）：" + e.Message);
+        }
+        LoadDiag.End("穿门视角预热 " + (srcFrame != null ? srcFrame.name : name));
+
+        warmLeft--;
+        warmNext = Time.unscaledTime + 0.55f;
+    }
+
+    /// <summary>1×1 预热相机：借它的绘制管线把目的地画面跑一遍，颜色输出丢掉。</summary>
+    private void EnsureWarmCam(Camera src)
+    {
+        if (warmRt == null)
+        {
+            warmRt = new RenderTexture(1, 1, 16) { name = "PortalWarmRT", hideFlags = HideFlags.DontSave };
+            warmRt.Create();
+        }
+        if (warmCam == null)
+        {
+            var go = new GameObject("PortalWarmCam");
+            go.hideFlags = HideFlags.DontSave;
+            warmCam = go.AddComponent<Camera>();
+            warmCam.enabled = false;                     // 手动 Render，不参与常规渲染
+            warmCam.targetTexture = warmRt;
+            warmCam.clearFlags = CameraClearFlags.SolidColor;
+            warmCam.backgroundColor = Color.black;
+            warmCam.allowHDR = src.allowHDR;
+            warmCam.allowMSAA = false;
+        }
     }
 
     private void RenderPortal()
@@ -1250,6 +1425,8 @@ public class PortalWindow : MonoBehaviour
     {
         ReleaseView();
         if (darkMat != null) { Destroy(darkMat); darkMat = null; }
+        if (warmCam != null) { Destroy(warmCam.gameObject); warmCam = null; }
+        if (warmRt != null) { warmRt.Release(); Destroy(warmRt); warmRt = null; }
     }
 
     // ─────────────────────────────────────────────────────────────

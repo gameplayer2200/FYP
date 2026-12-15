@@ -86,6 +86,7 @@ public class GearChest : MonoBehaviour, IInteractable, IInteractionPriority
         label = GetComponent<InteractionLabel>();
         AcquireParts();
         CollectContents();
+        SyncOwned();            // 存档里已经拥有的装备不该还躺在箱子里
         EnsureAnchor();
         ApplyLid(0f);           // 回到关盖姿态（场景里可能残留上一次的开盖姿态）
         SetContentsInteractable(false);   // 常驻可见，但关盖时拿不到
@@ -131,6 +132,47 @@ public class GearChest : MonoBehaviour, IInteractable, IInteractionPriority
         for (int i = 0; i < contents.Length; i++)
             if (contents[i] != null) n++;
         return n;
+    }
+
+    /// <summary>
+    /// 清掉箱内「玩家已经拥有」的装备：商店买过的那件不该还躺在箱子里，
+    /// 否则开盖能再拿一次，等于白得第二件。读档进来（装备已持有）同样走这里。
+    /// </summary>
+    public void SyncOwned()
+    {
+        if (contents == null || contents.Length == 0) return;
+        var keep = new System.Collections.Generic.List<Transform>(contents.Length);
+        for (int i = 0; i < contents.Length; i++)
+        {
+            var c = contents[i];
+            if (c == null) continue;
+            if (IsGearOwned(c.gameObject))
+            {
+                Destroy(c.gameObject);
+                continue;
+            }
+            keep.Add(c);
+        }
+        if (keep.Count != contents.Length) contents = keep.ToArray();
+        UpdateLabel();
+    }
+
+    /// <summary>场景里所有工具箱同步一次（商店发出装备后立即调用，不必等下一帧开箱）。</summary>
+    public static void SyncAll()
+    {
+        var chests = FindObjectsOfType<GearChest>(true);
+        for (int i = 0; i < chests.Length; i++)
+            if (chests[i] != null) chests[i].SyncOwned();
+    }
+
+    /// <summary>按拾取物类型查玩家是否已经持有；箱里没有这几类脚本的物件不算装备。</summary>
+    private static bool IsGearOwned(GameObject go)
+    {
+        if (go.GetComponentInChildren<FlashlightPickup>(true) != null) return PlayerGear.HasFlashlight;
+        if (go.GetComponentInChildren<EmfDetectorPickup>(true) != null) return PlayerGear.HasEmfDetector;
+        if (go.GetComponentInChildren<OrderTerminalPickup>(true) != null) return PlayerGear.HasOrderTerminal;
+        if (go.GetComponentInChildren<MultimeterPickup>(true) != null) return PlayerGear.HasMultimeter;
+        return false;
     }
 
     /// <summary>
@@ -185,6 +227,7 @@ public class GearChest : MonoBehaviour, IInteractable, IInteractionPriority
     public void Interact(GameObject player)
     {
         if (busy) { HintToast.Show("工具箱正在开/合盖"); return; }
+        SyncOwned();   // 商店买过的装备不再留在箱里（开盖前再对一次账）
 
         if (!lidOpen)
         {

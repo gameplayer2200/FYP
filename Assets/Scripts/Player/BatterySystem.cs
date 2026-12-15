@@ -200,6 +200,9 @@ public class BatterySystem : MonoBehaviour
                 Debug.Log("[Battery] 电量已满，全部功能恢复");
             }
         }
+
+        // 机体供电 → 准心（唯一写入者）：镜头亮度跟着电量走，见底时掉帧
+        Crosshair.SetSignal(maxBattery > 0f ? Battery / maxBattery : 0f);
     }
 
     private void Notify()
@@ -215,117 +218,78 @@ public class BatterySystem : MonoBehaviour
     {
         if (IsDead) return;
 
-        // 左上角电池图标：外壳 + 按电量从下往上填充 + 右侧三位读数。
-        // 颜色随电量走绿→黄→红（与参考图一致），≤10% 时缓慢呼吸，提示"要没电了"。
-        // 蓄力跳（按住空格）时，读数下方显示蓄力百分比；降级时显示"冲刺/跳跃已关闭"。
+        // 左上角：机器人第一视角极简图形遥测（电池图标 + 百分比 + 冲刺/跳跃机能灯；不画长条）
         var pm = GetComponentInParent<PlayerMovement>();
         float charge = pm != null ? pm.ChargeRatio : -1f;
         bool chargingJump = charge >= 0f;
-        bool degraded = !SprintEnabled || !JumpEnabled;
 
         float ratio = maxBattery > 0f ? Mathf.Clamp01(Battery / maxBattery) : 0f;
-        Color c = ratio > 0.5f ? CrtTheme.Ink : (ratio > 0.25f ? CrtTheme.Warn : CrtTheme.Danger);
+        Color c = IsCharging ? CrtTheme.Done : (ratio > 0.5f ? CrtTheme.Done : (ratio > 0.25f ? CrtTheme.Warn : CrtTheme.Danger));
 
-        // 极低电量：外壳与填充一起缓慢呼吸（0.85~1.0），不用闪烁——闪烁太吵，且和 HUD 乱码效果撞车
+        // 极低电量时呼吸脉冲
         float alpha = 1f;
-        if (ratio <= 0.1f)
-            alpha = 0.85f + 0.15f * Mathf.PingPong(Time.unscaledTime * 0.9f, 1f);
+        if (!IsCharging && ratio <= 0.15f)
+            alpha = 0.72f + 0.28f * Mathf.PingPong(Time.unscaledTime * 1.5f, 1f);
 
-        float shellW = CrtTheme.Px(34f);
-        float shellH = CrtTheme.Px(58f);
-        float nubW = CrtTheme.Px(14f);
-        float nubH = CrtTheme.Px(5f);
-        float line = Mathf.Max(1f, Mathf.Round(CrtTheme.Px(2.4f)));
-        int rad = Mathf.Max(2, Mathf.RoundToInt(CrtTheme.Px(5f)));
-
-        float x = CrtTheme.Px(24f);
-        float y = CrtTheme.Px(28f);
-        var nub = new Rect(x + (shellW - nubW) * 0.5f, y, nubW, nubH);
-        var shell = new Rect(x, y + nubH + CrtTheme.Px(2f), shellW, shellH);
+        float x = CrtTheme.Px(22f);
+        float y = CrtTheme.Px(20f);
+        float w = CrtTheme.Px(138f);
+        float h = CrtTheme.Px(52f);
+        var panel = new Rect(x, y, w, h);
+        Color cc = new Color(c.r, c.g, c.b, alpha);
 
         var prevColor = GUI.color;
         GUI.color = new Color(1f, 1f, 1f, alpha);
 
-        // 外壳：描边环 + 顶部凸点。
-        // 用 RoundBorderExact（按实际像素 1:1 生成）而不是九宫格版：
-        // 电池只有 34×58 这种小尺寸，九宫格拉伸会把环形贴图中段里的左右两条边一起拉歪。
-        CrtTheme.RoundBorderExact(shell, c, rad, line);
-        CrtTheme.RoundFill(nub, c, Mathf.Max(1, rad - 2));
+        // 战术仪表：炭底 + 切角细框 + 底部一条细线（左端压状态色）
+        CrtTheme.Fill(panel, new Color(CrtTheme.PanelBg.r, CrtTheme.PanelBg.g, CrtTheme.PanelBg.b, 0.74f));
+        CrtTheme.Frame(panel, new Color(CrtTheme.InkDim.r, CrtTheme.InkDim.g, CrtTheme.InkDim.b, 0.34f), CrtTheme.Px(8f));
+        float lineH = Mathf.Max(1f, Mathf.Round(CrtTheme.Scale));
+        CrtTheme.Fill(new Rect(panel.x, panel.yMax - lineH, panel.width, lineH),
+            new Color(CrtTheme.Ink.r, CrtTheme.Ink.g, CrtTheme.Ink.b, 0.16f));
+        CrtTheme.Fill(new Rect(panel.x, panel.yMax - lineH, CrtTheme.Px(24f), lineH), cc);
 
-        // 填充：内缩 line+2，从底部长上来
-        float pad = line + CrtTheme.Px(2f);
-        var inner = new Rect(shell.x + pad, shell.y + pad, shell.width - pad * 2f, shell.height - pad * 2f);
-        if (ratio > 0.001f)
+        // 第 1 行：手机状态栏式电池图标（圆角外壳 + 电极 + 4 格电量）+ 百分比
+        float ix = x + CrtTheme.Px(12f);
+        float rowY = y + CrtTheme.Px(10f);
+        float batW = CrtTheme.Px(36f);
+        float batH = CrtTheme.Px(15f);
+        CrtTheme.DrawBatteryIcon(new Rect(ix, rowY, batW, batH), ratio, cc, IsCharging);
+
+        float pctX = ix + batW + CrtTheme.Px(10f);
+        GUI.Label(new Rect(pctX, rowY - CrtTheme.Px(4f), panel.xMax - pctX - CrtTheme.Px(10f), CrtTheme.Px(22f)),
+            Mathf.CeilToInt(Battery) + "%",
+            CrtTheme.Style(14, new Color(c.r, c.g, c.b, 1f), false, true, TextAnchor.MiddleRight));
+
+        // 第 2 行：高清矢量机能图标（冲刺 / 跳跃） + 蓄力跳分格刻度（仅蓄力时亮起）
+        float iconY = y + CrtTheme.Px(29f);
+        float iconS = CrtTheme.Px(15f);
+        Color onC = new Color(CrtTheme.Ink.r, CrtTheme.Ink.g, CrtTheme.Ink.b, 0.92f);
+        Color offC = new Color(CrtTheme.Danger.r, CrtTheme.Danger.g, CrtTheme.Danger.b, 0.45f);
+
+        CrtTheme.DrawSprintIcon(new Rect(ix, iconY, iconS, iconS), SprintEnabled ? onC : offC);
+        CrtTheme.DrawJumpIcon(new Rect(ix + iconS + CrtTheme.Px(10f), iconY, iconS, iconS), JumpEnabled ? onC : offC);
+
+        if (chargingJump)
         {
-            float fh = inner.height * ratio;
-            var fill = new Rect(inner.x, inner.yMax - fh, inner.width, fh);
-            // 填充底边给一点内圆角，顶边保持平（像液面）
-            CrtTheme.RoundFill(fill, new Color(c.r, c.g, c.b, 0.92f), Mathf.Max(1, rad - 2));
+            // 长条改成 5 段小格：和电池图标同一套"分格 = 能量"的语言
+            const int cells = 5;
+            float bx = ix + iconS * 2f + CrtTheme.Px(22f);
+            float bw = panel.xMax - bx - CrtTheme.Px(12f);
+            float gap = CrtTheme.Px(3f);
+            float cw = (bw - gap * (cells - 1)) / cells;
+            int lit = Mathf.Clamp(Mathf.CeilToInt(Mathf.Clamp01(charge) * cells), 0, cells);
+            var cJump = charge >= 0.999f ? CrtTheme.Done : CrtTheme.Warn;
+            for (int i = 0; i < cells; i++)
+            {
+                var cell = new Rect(Mathf.Round(bx + i * (cw + gap)), Mathf.Round(iconY + CrtTheme.Px(5f)),
+                    Mathf.Round(cw), CrtTheme.Px(4f));
+                CrtTheme.Fill(cell, i < lit
+                    ? new Color(cJump.r, cJump.g, cJump.b, alpha)
+                    : new Color(1f, 1f, 1f, 0.10f * alpha));
+            }
         }
 
         GUI.color = prevColor;
-
-        // 右侧读数：大号数字 + 小号百分号
-        float tx = shell.xMax + CrtTheme.Px(10f);
-        GUI.Label(new Rect(tx, shell.y + CrtTheme.Px(2f), CrtTheme.Px(78f), CrtTheme.Px(30f)),
-            Mathf.CeilToInt(Battery).ToString("000"),
-            CrtTheme.Style(26, c, false, true, TextAnchor.UpperLeft));
-        GUI.Label(new Rect(tx + CrtTheme.Px(44f), shell.y + CrtTheme.Px(13f), CrtTheme.Px(26f), CrtTheme.Px(18f)),
-            "%", CrtTheme.Style(13, CrtTheme.InkDim, false, true, TextAnchor.UpperLeft));
-
-        // 读数下方：蓄力进度 / 降级提示（二选一，避免挤成两行）
-        float ry = shell.y + CrtTheme.Px(34f);
-        if (chargingJump)
-        {
-            int pct = Mathf.RoundToInt(charge * 100f);
-            var cJump = pct >= 100 ? CrtTheme.Ink : CrtTheme.Warn;
-            CrtTheme.Gauge(new Rect(tx, ry, CrtTheme.Px(78f), CrtTheme.Px(6f)), charge, 8, cJump);
-            GUI.Label(new Rect(tx, ry + CrtTheme.Px(8f), CrtTheme.Px(78f), CrtTheme.Px(14f)),
-                pct.ToString("000") + "%", CrtTheme.Style(11, cJump, false, true, TextAnchor.UpperLeft));
-        }
-
-        // 功能图标（电池正下方，横排）：可用=亮，不可用=灰。
-        // 为什么放图标而不是文字：冲刺/跳跃是否可用要一眼扫到，读文字会打断看路。
-        // 为什么横排在电池下方而不是右侧：右上角是订单板的地盘，屏幕一窄就会被压住。
-        DrawAbilityIcons(shell.x, shell.yMax + CrtTheme.Px(8f));
-    }
-
-    // 冲刺：向右的双人字箭头（快进符号，一眼读成"能跑"）。
-    private static readonly string[] GlyphSprint =
-    {
-        "#....#...",
-        ".#....#..",
-        "..#....#.",
-        "...#....#",
-        "..#....#.",
-        ".#....#..",
-        "#....#...",
-    };
-
-    // 跳跃：向上箭头 + 地面横线（箭头离地 = 能起跳）。
-    private static readonly string[] GlyphJump =
-    {
-        "....#....",
-        "...###...",
-        "..#####..",
-        ".#######.",
-        "....#....",
-        "....#....",
-        "#########",
-    };
-
-    /// <summary>在指定位置画一排功能图标：亮=可用，暗灰=被低电量锁掉。</summary>
-    private void DrawAbilityIcons(float x, float y)
-    {
-        // 图标要够大才认得出来：15px 时 7 行像素被取整吃成 2~3 行，箭头会糊成两个点。
-        // 22px + 单元格取整后每格仍有 2~3px，双人字箭头与跳跃箭头都能看清。
-        float size = CrtTheme.Px(22f);
-        float gap = CrtTheme.Px(10f);
-
-        var onInk = new Color(CrtTheme.Ink.r, CrtTheme.Ink.g, CrtTheme.Ink.b, 0.95f);
-        var offInk = new Color(CrtTheme.InkDim.r, CrtTheme.InkDim.g, CrtTheme.InkDim.b, 0.26f);
-
-        CrtTheme.PixelGlyph(new Rect(x, y, size, size), GlyphSprint, SprintEnabled ? onInk : offInk);
-        CrtTheme.PixelGlyph(new Rect(x + size + gap, y, size, size), GlyphJump, JumpEnabled ? onInk : offInk);
     }
 }

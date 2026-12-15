@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -21,13 +22,20 @@ public class StartupDeployment : MonoBehaviour
     /// <summary>兜底超时：任何世界加载失败都不能把玩家永久锁死。</summary>
     private const float TimeoutSeconds = 90f;
 
-    /// <summary>布署完成后保持屏幕一小会儿，让"完成"这一帧能被看到，而不是瞬间闪掉。</summary>
-    private const float DoneHoldSeconds = 0.45f;
+    /// <summary>布署完成后保持屏幕一小会儿，让"层域就绪"这一帧能被看到，再开始淡入。</summary>
+    private const float DoneHoldSeconds = 0.35f;
+
+    /// <summary>退场淡入时长：黑幕保持全黑，然后在这么长时间里平滑亮到游戏画面。</summary>
+    private const float RevealSeconds = 2.2f;
+
+    /// <summary>开局启动动画至少放这么久：世界装得快也要让"机体启动"读得出来。</summary>
+    private const float MinBootSeconds = 4.5f;
 
     private float startedAt;
     private float doneAt = -1f;
     private bool finished;
     private bool ready;          // 画面已经显示出来（第一帧别抢 CrtOverlay 的初始化）
+    private readonly HashSet<string> targets = new HashSet<string>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Bootstrap()
@@ -67,10 +75,12 @@ public class StartupDeployment : MonoBehaviour
     {
         if (finished)
         {
-            // 结束后停留一小会儿再关屏，然后自毁——不留一个空组件常驻
+            // 结束后先停一小会儿，再走"淡入"退场——黑幕会继续盖着，
+            // 在 RevealSeconds 里平滑亮到游戏画面，然后自己收掉。
             if (doneAt >= 0f && Time.unscaledTime - doneAt >= DoneHoldSeconds)
             {
-                ThresholdLoadScreen.Hide();
+                ThresholdLoadScreen.Reveal(RevealSeconds);
+                PlayerInputGate.Set(false);   // 画面开始亮起来的同时交还操作权
                 Destroy(gameObject);
             }
             return;
@@ -84,9 +94,14 @@ public class StartupDeployment : MonoBehaviour
             return;
         }
 
-        var window = WorldStreamer.PreloadWindow;
+        // 目标 = 预载窗口 ∪ 链式常驻世界：开局把整条链一次装完并激活，
+        // 之后工厂 / 地铁之间的传送不再有任何装载或激活成本。
+        targets.Clear();
+        foreach (string world in WorldStreamer.PreloadWindow) targets.Add(world);
+        foreach (string world in WorldStreamer.ResidentWorlds) targets.Add(world);
+
         int total = 0, done = 0;
-        foreach (string world in window)
+        foreach (string world in targets)
         {
             total++;
             if (WorldStreamer.IsWorldReady(world)) { done++; continue; }
@@ -100,18 +115,20 @@ public class StartupDeployment : MonoBehaviour
                 ? "装载层域 " + done + " / " + total
                 : "校准门阈");
 
+        bool allReady = done >= total;
+        bool shownLongEnough = Time.unscaledTime - startedAt >= MinBootSeconds;
         bool timedOut = Time.unscaledTime - startedAt > TimeoutSeconds;
-        if (done >= total || timedOut)
+        if ((allReady && shownLongEnough) || timedOut)
         {
             if (timedOut && done < total)
                 Debug.LogWarning("[StartupDeployment] 部署超时（" + done + "/" + total + "），先放开玩家，未就绪的世界走到门前再激活。");
 
             ThresholdLoadScreen.SetDeploymentProgress(1f, "层域就绪");
-            PlayerInputGate.Set(false);
             finished = true;
             doneAt = Time.unscaledTime;
             Debug.Log("[StartupDeployment] 开局部署完成：" + done + "/" + total
-                      + " 个世界就绪，用时 " + (Time.unscaledTime - startedAt).ToString("F1") + "s");
+                      + " 个世界就绪，用时 " + (Time.unscaledTime - startedAt).ToString("F1") + "s；音频隔离 "
+                      + WorldAudioGate.Describe());
         }
     }
 

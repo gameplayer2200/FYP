@@ -29,6 +29,7 @@ public partial class InventoryUI : MonoBehaviour
             canvasGO.AddComponent<CanvasScaler>();   // 参数统一在下面归一化
             canvasGO.AddComponent<GraphicRaycaster>();
         }
+        canvas.pixelPerfect = true;
 
         // 幂等：清掉旧结构与旧版 Slots（连线在场景里的老槽位）
         var oldBar = canvas.transform.Find("ItemBar");
@@ -52,7 +53,7 @@ public partial class InventoryUI : MonoBehaviour
         spSlotActive = InventoryArt.Sharp(InventoryArt.SlotActiveFill, InventoryArt.SlotActiveLine);
         spSlotWarm = InventoryArt.Sharp(InventoryArt.SlotWarmFill, InventoryArt.SlotWarmLine);
         spFocus = InventoryArt.Sharp(InventoryArt.FocusFill, InventoryArt.FocusLine);
-        spKeycap = InventoryArt.Sharp(new Color(0.03f, 0.07f, 0.05f, 0.95f), new Color(0.47f, 1f, 0.76f, 0.35f));
+        spKeycap = InventoryArt.Sharp(new Color(0.08f, 0.10f, 0.14f, 0.95f), new Color(0.282f, 0.788f, 0.890f, 0.65f));
         spScan = InventoryArt.ScanStrip();
         // 图标按格位索引排：0 手电筒 / 1 万用表 / 2 探测器 / 3 任务提示板 / 4 换班怀表
         slotIcons = new Sprite[SlotCount];
@@ -90,7 +91,7 @@ public partial class InventoryUI : MonoBehaviour
         srt.offsetMax = new Vector2(-2f, -2f);
         scan.type = Image.Type.Tiled;
         scan.pixelsPerUnitMultiplier = 100f;
-        scan.color = new Color(0f, 0f, 0f, 0.30f);
+        scan.enabled = false;   // 保持背景通透锐利，不叠暗纹
 
         slots = new ItemSlot[SlotCount];
         for (int i = 0; i < SlotCount; i++)

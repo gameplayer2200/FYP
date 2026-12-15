@@ -136,78 +136,100 @@ public class PauseMenu : MonoBehaviour
     {
         if (!open) return;
 
-        MenuUi.Dim(0.58f);
+        MenuUi.Dim(0.72f);
 
         if (page == Page.Settings)
         {
-            var panel = MenuUi.Centered(480f, 336f);
-            CrtTheme.Panel(panel, "FYP // 设置");
+            var panel = MenuUi.Centered(470f, 404f);
+            CrtTheme.LightPanel(panel, "设置");
             if (MenuUi.SettingsPage(panel)) page = Page.Root;
             return;
         }
 
-        var box = MenuUi.Centered(400f, 318f);
-        float x = box.x + CrtTheme.Px(20f);
-        float w = box.width - CrtTheme.Px(40f);
-        float y = box.y + CrtTheme.Px(34f);
+        var box = MenuUi.Centered(430f, 434f);
+        float x = box.x + CrtTheme.Px(22f);
+        float w = box.width - CrtTheme.Px(44f);
+        float y = box.y + CrtTheme.Px(48f);
         float step = CrtTheme.Px(MenuUi.RowH + MenuUi.RowGap);
         var ev = Event.current;
 
         if (GameFlow.Switching)
         {
-            CrtTheme.Panel(box, "FYP // 已暂停");
+            CrtTheme.LightPanel(box, "暂停");
             string where = GameFlow.SwitchTarget == GameFlow.MenuSceneName ? "主菜单" : "实验室";
             GUI.Label(new Rect(x, y + CrtTheme.Px(8f), w, CrtTheme.Px(20f)),
-                "正在返回" + where + "——排空世界装载" + (CrtTheme.Blink() ? "▌" : " "), CrtTheme.Style(14, CrtTheme.Ink, false));
+                "正在返回" + where + (CrtTheme.Blink() ? " _" : ""),
+                CrtTheme.Style(11, CrtTheme.Done, false, false, TextAnchor.MiddleCenter));
             return;
         }
 
         if (confirm != Confirm.None)
         {
-            CrtTheme.Panel(box, "FYP // 确认");
+            CrtTheme.LightPanel(box, "确认");
             bool toLoad = confirm == Confirm.Load;
-            GUI.Label(new Rect(x, y + CrtTheme.Px(4f), w, CrtTheme.Px(56f)),
+            GUI.Label(new Rect(x, y + CrtTheme.Px(2f), w, CrtTheme.Px(92f)),
                 toLoad
-                    ? "读取档位 " + SaveSystem.Slot + " 会回到实验室并还原上次保存的进度。这一局随身带着、还没收容的东西不保留。"
-                    : "返回主菜单会离开这一局。离开前自动保存一次（只保存已落袋的进度）。",
-                CrtTheme.Style(13, CrtTheme.Ink, true));
-            y += CrtTheme.Px(74f);
-            float bw = (w - CrtTheme.Px(8f)) * 0.5f;
-            if (MenuUi.Button(new Rect(x, y, bw, CrtTheme.Px(MenuUi.RowH)), toLoad ? "确定读取" : "确定返回"))
+                    ? "读取档位 " + SaveSystem.Slot + " 会把你送回实验室，进度停在最后一次保存。\n"
+                      + "随身带着但尚未收容的东西不会保留。"
+                    : "返回主菜单将结束本局。\n"
+                      + "离开前会自动保存（只含已收容的进度）。",
+                CrtTheme.Style(12, CrtTheme.Ink, true, false, TextAnchor.UpperCenter));
+            y += CrtTheme.Px(104f);
+            float bw = (w - CrtTheme.Px(14f)) * 0.5f;
+            string subMain = toLoad ? "档位 " + SaveSystem.Slot : "存档后离开";
+            float pairW = Mathf.Max(MenuUi.FitWidth(toLoad ? "读取" : "返回主菜单", subMain, CrtTheme.Px(MenuUi.RowH), bw),
+                MenuUi.FitWidth("取消", "留在层域", CrtTheme.Px(MenuUi.RowH), bw));
+            if (MenuUi.Button(new Rect(x, y, bw, CrtTheme.Px(MenuUi.RowH)),
+                    toLoad ? "读取" : "返回主菜单", subMain, true, pairW))
             {
                 if (toLoad) GameFlow.LoadSavedGame();
                 else GameFlow.GoToMenu();
                 confirm = Confirm.None;
             }
-            if (MenuUi.Button(new Rect(x + bw + CrtTheme.Px(8f), y, bw, CrtTheme.Px(MenuUi.RowH)), "取消")) confirm = Confirm.None;
+            if (MenuUi.Button(new Rect(x + bw + CrtTheme.Px(14f), y, bw, CrtTheme.Px(MenuUi.RowH)),
+                    "取消", "留在层域", true, pairW))
+                confirm = Confirm.None;
             return;
         }
 
-        CrtTheme.Panel(box, "FYP // 已暂停");
+        CrtTheme.LightPanel(box, "暂停");
 
-        if (MenuUi.Button(new Rect(x, y, w, CrtTheme.Px(MenuUi.RowH)), "继续")) { Close(); return; }
+        // 五行按钮合成一组：先算本组最宽行，再统一宽度——否则长短不一，看着像排歪了
+        string subResume = "回到层域";
+        string subSave = "写入档位 " + SaveSystem.Slot;
+        string subLoad = SaveSystem.IsBound ? "上次保存 " + SaveSystem.SavedAtText(SaveSystem.Slot) : "尚未绑定档位";
+        string subSettings = "声音 · 画面 · 操控";
+        string subMenu = "结束本局";
+        float groupW = Mathf.Max(
+            Mathf.Max(MenuUi.FitWidth("继续", subResume, CrtTheme.Px(MenuUi.RowH), w),
+                      MenuUi.FitWidth("保存进度", subSave, CrtTheme.Px(MenuUi.RowH), w)),
+            Mathf.Max(MenuUi.FitWidth("读取存档", subLoad, CrtTheme.Px(MenuUi.RowH), w),
+                      Mathf.Max(MenuUi.FitWidth("设置", subSettings, CrtTheme.Px(MenuUi.RowH), w),
+                                MenuUi.FitWidth("返回主菜单", subMenu, CrtTheme.Px(MenuUi.RowH), w))));
+
+        if (MenuUi.Button(new Rect(x, y, w, CrtTheme.Px(MenuUi.RowH)), "继续", subResume, true, groupW)) { Close(); return; }
         y += step;
-        if (MenuUi.Button(new Rect(x, y, w, CrtTheme.Px(MenuUi.RowH)), "保存进度"))
+        if (MenuUi.Button(new Rect(x, y, w, CrtTheme.Px(MenuUi.RowH)), "保存进度", subSave, true, groupW))
             GameFlow.SetStatus(GameFlow.SaveNow()
                 ? "已保存到档位 " + SaveSystem.Slot + " · " + SaveSystem.SavedAtText(SaveSystem.Slot)
                 : "保存失败（详见控制台）");
         y += step;
-        if (MenuUi.Button(new Rect(x, y, w, CrtTheme.Px(MenuUi.RowH)), "读取存档", SaveSystem.IsBound)) confirm = Confirm.Load;
+        if (MenuUi.Button(new Rect(x, y, w, CrtTheme.Px(MenuUi.RowH)), "读取存档",
+            subLoad, SaveSystem.IsBound, groupW)) confirm = Confirm.Load;
         y += step;
-        if (MenuUi.Button(new Rect(x, y, w, CrtTheme.Px(MenuUi.RowH)), "设置")) page = Page.Settings;
+        if (MenuUi.Button(new Rect(x, y, w, CrtTheme.Px(MenuUi.RowH)), "设置", subSettings, true, groupW)) page = Page.Settings;
         y += step;
-        if (MenuUi.Button(new Rect(x, y, w, CrtTheme.Px(MenuUi.RowH)), "返回主菜单")) confirm = Confirm.ReturnMenu;
+        if (MenuUi.Button(new Rect(x, y, w, CrtTheme.Px(MenuUi.RowH)), "返回主菜单", subMenu, true, groupW)) confirm = Confirm.ReturnMenu;
 
         // 底部状态行：刚做的操作的结果，或存档时间
         string status = GameFlow.Status;
         string line = !string.IsNullOrEmpty(status)
             ? "> " + status
             : (SaveSystem.IsBound && SaveSystem.GetSummary(SaveSystem.Slot).exists
-                ? "档位 " + SaveSystem.Slot + " · 上次保存 " + SaveSystem.SavedAtText(SaveSystem.Slot)
-                : "本局尚未保存");
-        GUI.Label(new Rect(x, box.yMax - CrtTheme.Px(30f), w - CrtTheme.Px(80f), CrtTheme.Px(18f)), line, CrtTheme.Style(12, CrtTheme.InkDim, false));
-        GUI.Label(new Rect(box.xMax - CrtTheme.Px(90f), box.yMax - CrtTheme.Px(30f), CrtTheme.Px(70f), CrtTheme.Px(18f)),
-            "Esc 继续", CrtTheme.Style(12, CrtTheme.InkFaint, false, false, TextAnchor.MiddleRight));
+                ? "档位 " + SaveSystem.Slot + " · 上次保存 " + SaveSystem.SavedAtText(SaveSystem.Slot) + " · ESC 返回游戏"
+                : "尚未保存 · ESC 返回游戏");
+        GUI.Label(new Rect(x, box.yMax - CrtTheme.Px(32f), w, CrtTheme.Px(18f)), line,
+            CrtTheme.Style(10, CrtTheme.InkDim, false, false, TextAnchor.MiddleCenter));
 
         // 吃掉落在面板外的左键：暂停时鼠标归菜单，这一下不能漏给游戏（否则恢复后会被当成"点左键重锁"）
         if (ev.type == EventType.MouseDown && ev.button == 0 && !box.Contains(ev.mousePosition)) ev.Use();

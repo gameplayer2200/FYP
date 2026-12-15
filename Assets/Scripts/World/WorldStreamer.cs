@@ -104,6 +104,20 @@ public static partial class WorldStreamer
     /// </summary>
     public static readonly HashSet<string> ResidentWorlds = new HashSet<string>();
 
+    /// <summary>
+    /// 链式世界的常驻名单（实验室 ↔ Metro，实验室 ↔ 工厂昼/夜，工厂夜 ↔ 水淹区）。
+    /// 开局部署时整条链一次装完并**逐个激活**，之后永不卸载——
+    /// 于是穿门退化成纯瞬移：没有装载、没有激活、没有卸载。
+    /// 只在场景确实进了 Build Settings 时才登记。
+    /// </summary>
+    private static readonly string[] ChainWorlds = { "Metro", "Factory", "Flooded_Grounds" };
+
+    private static void EnsureChainResidents()
+    {
+        for (int i = 0; i < ChainWorlds.Length; i++)
+            if (Application.CanStreamedLevelBeLoaded(ChainWorlds[i])) ResidentWorlds.Add(ChainWorlds[i]);
+    }
+
     /// <summary>远离卸载余量（米）：最近的门超过 2×preloadRadius + 本值才卸。</summary>
     public const float ReleaseMargin = 2f;
 
@@ -244,6 +258,7 @@ public static partial class WorldStreamer
     private static string homeWorld;     // 玩家根对象所在场景 = 实验室（起始世界），永不卸载
     private static string currentWorld;  // 玩家物理所在世界（穿门时登记），离开前不卸载
     private static bool ticking;
+    private static float quietUntil;   // 穿门后的静默窗：这段时间不发装载/卸载/激活
 
     public static string HomeWorld { get { return homeWorld; } }
     public static string CurrentWorld { get { return currentWorld; } }
@@ -321,12 +336,16 @@ public static partial class WorldStreamer
         if (!string.IsNullOrEmpty(world)) forced.Add(world);
     }
 
-    /// <summary>穿门落点登记：玩家已在 arrivedWorld 里，离开前不能卸（不然玩家会掉进空场）。</summary>
+    /// <summary>穿门落点登记：玩家已在 arrivedWorld 里，离开前不能卸（不然玩家会掉进空场）。
+    /// 同时开一个 0.5s 静默窗：传送那一帧及其后几帧不做任何世界装卸与激活，
+    /// 把这帧的预算全留给新世界的首帧渲染（材质编译/资源上传）。</summary>
     public static void NotifyCrossed(string arrivedWorld)
     {
         if (!string.IsNullOrEmpty(arrivedWorld)) currentWorld = arrivedWorld;
         graphDirty = true;                        // 预载窗口跟着当前世界滚动
+        quietUntil = Time.unscaledTime + 0.5f;
         WorldPresence.SetCurrent(currentWorld);   // HUD 等按世界切换形态
+        WorldAudioGate.Sync(currentWorld);        // 音频随人走：落地这一帧就切过去
     }
 
     /// <summary>瘫倒重启：玩家被传送回实验室时同步登记（returnedHome=false = 原地重启，勿动登记）。
@@ -337,6 +356,7 @@ public static partial class WorldStreamer
         currentWorld = homeWorld;
         graphDirty = true;
         WorldPresence.SetCurrent(currentWorld);
+        WorldAudioGate.Sync(currentWorld);
     }
 
     /// <summary>目标世界是否可用（已装载且不在卸载中）——PortalWindow 据此决定"能不能建立取景"。</summary>
@@ -368,11 +388,16 @@ public static partial class WorldStreamer
             // 瘫倒重启会把玩家传送回实验室（BatterySystem.restartAnchor）——登记见 HandleCollapseBackHome
             CollapsePenalty.OnCollapseRestart -= HandleCollapseBackHome;
             CollapsePenalty.OnCollapseRestart += HandleCollapseBackHome;
+            EnsureChainResidents();      // 链式世界一次登记为常驻（开局部署负责把它们激活）
         }
         WorldPresence.SetHome(homeWorld);        // HUD 等按世界切换形态（含开局初始化）
         WorldPresence.SetCurrent(currentWorld);
+        WorldAudioGate.Sync(currentWorld);    // 只有玩家所在世界发声（常驻世界静音）
 
         TickUnloadSweep();                        // 卸载后的资源回收（把世界真正还回内存）
+
+        // 刚穿门：静默窗内只做账目，不发装载/卸载/激活——把这一两帧让给新世界的首帧渲染
+        if (Time.unscaledTime < quietUntil) return;
 
         WorldLightIsolation.Sync(homeWorld);   // 世界装载后立即做光影隔离（实验室的明暗不随其它世界变化）
         EnsureNeighborhood();                  // 预载窗口跟着当前世界滚动（门图自动展开）

@@ -59,22 +59,119 @@ public class InteractionRunner : MonoBehaviour
     private string currentLabel = "交互";
     private int missStreak;   // 连续未命中的扫描次数（抑制提示闪烁）
 
+    // 目标框的投影点：缓存到"换了一个目标"为止。
+    // 门的交互锚点在门根（贴地/门轴），直接投影会把框画到门槛上，所以这里改用模型包围盒中心。
+    // 每 0.25s 复算一次：门开合会转门板，中心跟着走，但不逐帧重算（省掉每帧的渲染器数组分配）。
+    private IInteractable markTarget;
+    private Vector3 markPoint;
+    private float markNext;
+
     /// <summary>当前选中的交互物（供提示 UI 读取；可能为 null）。</summary>
     public IInteractable Current { get { return current; } }
 
     private void OnGUI()
     {
-        if (current == null) return;
+        if (current == null || PlayerInputGate.Locked || GamePause.Paused) return;
 
-        // CRT 终端提示片：等宽字形 + 磷光绿 + 取景角（亮场景里靠暗底条保证可读）
-        var style = CrtTheme.Style(15, CrtTheme.Ink, false, false, TextAnchor.MiddleCenter);
-        var content = new GUIContent("[E] " + currentLabel);
-        float w = style.CalcSize(content).x + CrtTheme.Px(30f);
-        float h = CrtTheme.Px(26f);
+        var cam = PlayerRef.Camera;
+        if (!ReferenceEquals(current, markTarget) || Time.unscaledTime >= markNext)
+        {
+            markTarget = current;
+            markPoint = MarkPoint(current);
+            markNext = Time.unscaledTime + 0.25f;
+        }
+        Vector3 world = markPoint;
+        float dist = PlayerRef.Root != null ? Vector3.Distance(PlayerRef.Root.position, world) : 0f;
+
+        Vector3 sp = cam != null ? cam.WorldToScreenPoint(world) : Vector3.zero;
+        float sx = sp.x;
+        float sy = Screen.height - sp.y;
+        bool onScreen = cam != null && sp.z > 0.1f
+            && sx > CrtTheme.Px(48f) && sx < Screen.width - CrtTheme.Px(48f)
+            && sy > CrtTheme.Px(80f) && sy < Screen.height - CrtTheme.Px(90f);
+
+        if (onScreen) DrawTarget(sx, sy, dist);
+        else DrawCenterPrompt(dist);
+    }
+
+    /// <summary>
+    /// 目标框与距离读数的世界锚点：优先用交互物及其子物体渲染器的包围盒中心（门就是门板中心），
+    /// 没有渲染器时退回交互锚点，最后退回归属物体位置。
+    /// </summary>
+    private static Vector3 MarkPoint(IInteractable target)
+    {
+        var host = target as Component;
+        if (host == null)
+        {
+            var ip0 = target.GetInteractionPoint();
+            return ip0 != null ? ip0.position : Vector3.zero;
+        }
+
+        var rs = host.GetComponentsInChildren<Renderer>();
+        if (rs != null && rs.Length > 0)
+        {
+            Bounds b = rs[0].bounds;
+            for (int i = 1; i < rs.Length; i++)
+                if (rs[i] != null) b.Encapsulate(rs[i].bounds);
+            if (b.size.sqrMagnitude > 0.0001f) return b.center;
+        }
+
+        var ip = target.GetInteractionPoint();
+        return ip != null ? ip.position : host.transform.position;
+    }
+
+    /// <summary>
+    /// 目标框选：被视觉系统识别到的交互物——四角括号 + 中心十字 + 连到右侧的距离读数。
+    /// 这是"机器人在看东西"最直接的表达：框会跟着物体在屏幕上的位置走。
+    /// </summary>
+    private void DrawTarget(float sx, float sy, float dist)
+    {
+        float half = CrtTheme.Px(26f);
+        float arm = CrtTheme.Px(10f);
+        float t = Mathf.Max(1f, Mathf.Round(CrtTheme.Scale));
+        var c = new Color(CrtTheme.Done.r, CrtTheme.Done.g, CrtTheme.Done.b, 0.82f);
+
+        float x0 = Mathf.Round(sx - half);
+        float y0 = Mathf.Round(sy - half);
+        float x1 = Mathf.Round(sx + half);
+        float y1 = Mathf.Round(sy + half);
+
+        CrtTheme.Fill(new Rect(x0, y0, arm, t), c);
+        CrtTheme.Fill(new Rect(x0, y0, t, arm), c);
+        CrtTheme.Fill(new Rect(x1 - arm, y0, arm, t), c);
+        CrtTheme.Fill(new Rect(x1 - t, y0, t, arm), c);
+        CrtTheme.Fill(new Rect(x0, y1 - t, arm, t), c);
+        CrtTheme.Fill(new Rect(x0, y1 - arm, t, arm), c);
+        CrtTheme.Fill(new Rect(x1 - arm, y1 - t, arm, t), c);
+        CrtTheme.Fill(new Rect(x1 - t, y1 - arm, t, arm), c);
+
+        CrtTheme.Fill(new Rect(sx - CrtTheme.Px(3f), sy, CrtTheme.Px(6f), t), c);
+        CrtTheme.Fill(new Rect(sx, sy - CrtTheme.Px(3f), t, CrtTheme.Px(6f)), c);
+
+        // 标签：默认挂在框右侧；贴到屏幕右边时改挂左侧
+        float labelW = CrtTheme.Px(230f);
+        bool right = x1 + CrtTheme.Px(16f) + labelW < Screen.width - CrtTheme.Px(20f);
+        float lx = right ? x1 + CrtTheme.Px(16f) : x0 - CrtTheme.Px(16f) - labelW;
+        CrtTheme.Fill(new Rect(right ? x1 + CrtTheme.Px(2f) : lx + labelW + CrtTheme.Px(2f), sy,
+            CrtTheme.Px(12f), t), c);
+
+        var mainStyle = CrtTheme.Style(12, CrtTheme.Ink, false, false, TextAnchor.MiddleLeft);
+        var subStyle = CrtTheme.Style(10, CrtTheme.InkDim, false, true, TextAnchor.MiddleLeft);
+        GUI.Label(new Rect(lx, Mathf.Round(sy - CrtTheme.Px(20f)), labelW, CrtTheme.Px(20f)),
+            "[E] " + currentLabel, mainStyle);
+        GUI.Label(new Rect(lx, Mathf.Round(sy + CrtTheme.Px(2f)), labelW, CrtTheme.Px(16f)),
+            dist.ToString("F1") + " m", subStyle);
+    }
+
+    /// <summary>目标不在画面内（例如贴脸 / 被挡）：退回屏幕中下部的提示条。</summary>
+    private void DrawCenterPrompt(float dist)
+    {
+        var style = CrtTheme.Style(14, CrtTheme.Ink, false, false, TextAnchor.MiddleCenter);
+        var content = new GUIContent("[E] " + currentLabel + "  ·  " + dist.ToString("F1") + " m");
+        float w = style.CalcSize(content).x + CrtTheme.Px(36f);
+        float h = CrtTheme.Px(28f);
         var box = new Rect(Mathf.Round((Screen.width - w) * 0.5f), Mathf.Round(Screen.height * 0.62f), w, h);
-        CrtTheme.Fill(box, new Color(0.01f, 0.03f, 0.02f, 0.74f));
-        CrtTheme.Border(box, new Color(CrtTheme.Ink.r, CrtTheme.Ink.g, CrtTheme.Ink.b, 0.32f));
-        CrtTheme.Corners(box, new Color(CrtTheme.Ink.r, CrtTheme.Ink.g, CrtTheme.Ink.b, 0.70f), 7f, 2f);
+        CrtTheme.Panel(box);
         GUI.Label(box, content, style);
     }
 

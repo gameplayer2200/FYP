@@ -57,7 +57,7 @@ public static class CrtFontPrewarm
             return 0;
         }
 
-        Font font = CrtTheme.Mono;
+        Font font = CrtTheme.Cjk;
         if (font == null || !font.dynamic)
         {
             // 静态字体不需要预热（字形随字体资产一起打包）
@@ -69,7 +69,7 @@ public static class CrtFontPrewarm
         float t0 = Time.realtimeSinceStartup;
 
         for (int i = 0; i < Sizes.Length; i++)
-            font.RequestCharactersInTexture(chars, Sizes[i], FontStyle.Normal);
+            font.RequestCharactersInTexture(chars, CrtTheme.S(Sizes[i]), FontStyle.Normal);
 
         float ms = (Time.realtimeSinceStartup - t0) * 1000f;
         Texture atlas = font.material != null ? font.material.mainTexture : null;

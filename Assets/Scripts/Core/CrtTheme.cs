@@ -6,44 +6,70 @@ using UnityEngine;
 /// 放在 FYP.Core：Player（电量条）/ Interaction（提示条）/ Content（订单板）三层都要用，
 /// 且只依赖 UnityEngine，不引入 UGUI 依赖（UGUI 侧只借这里的字体与配色）。
 ///
-/// 观感三件套：等宽字形（Noto Sans Mono CJK SC，中英同宽）＋ 磷光绿单色 ＋ 扫描线/光标/打字机。
+/// 观感三件套：BebasNeue 大字距标题 + NotoSansMonoCJK 等宽正文 + 工业终端配色
+/// （炭黑机柜底 / 冷白刻印字 / 冷青光学色）。面板一律「炭底 + 机柜网格 + 切角战术框 + 标题带」，
+/// 不画直角整框、不铺实心卡片。
+/// 文案语言：主菜单英文，游戏内中文（2026-12-16 定）；英文装饰小件仍可显式指定 ShareTechMono。
 /// 字体走 Resources（Assets/Resources/Sourced/Fonts），缺字体时逐级降级，任何一层都不抛异常。
 /// </summary>
 public static class CrtTheme
 {
-    // ── 磷光绿单色调色板（终端的味道来自"单一色相"，不是彩虹 HUD）──
-    public static readonly Color Ink = new Color(0.47f, 1f, 0.76f);
-    public static readonly Color InkDim = new Color(0.42f, 0.74f, 0.58f);
-    public static readonly Color InkFaint = new Color(0.28f, 0.52f, 0.42f);
-    public static readonly Color Done = new Color(0.58f, 1f, 0.62f);
-    public static readonly Color Warn = new Color(1f, 0.78f, 0.32f);
-    public static readonly Color Danger = new Color(1f, 0.38f, 0.30f);
-    public static readonly Color PanelBg = new Color(0.010f, 0.030f, 0.020f, 0.90f);
+    // ── 工业终端 & 战术 HUD 调色板（冷青光学色） ──
+    // 炭黑机柜 (#12161A80) + 冷白刻印字 (#E7EEF2) + 冷青光学色 (#4FD2E4)；警示用烧橙、危险用锈红
+    public static readonly Color Ink = new Color(0.906f, 0.933f, 0.949f);
+    public static readonly Color InkDim = new Color(0.545f, 0.596f, 0.639f);
+    public static readonly Color InkFaint = new Color(0.365f, 0.404f, 0.443f);
+    public static readonly Color Done = new Color(0.310f, 0.824f, 0.894f);
+    public static readonly Color Warn = new Color(0.941f, 0.651f, 0.235f);
+    public static readonly Color Danger = new Color(0.890f, 0.263f, 0.267f);
+    public static readonly Color PanelBg = new Color(0.071f, 0.086f, 0.102f, 0.80f);
+
+    // ── 菜单 / 模态弹窗深色磨砂面板色板 ──
+    public static readonly Color BeigeBg = new Color(0.078f, 0.094f, 0.110f, 0.86f);
+    public static readonly Color BeigeHeader = new Color(0.106f, 0.125f, 0.145f, 1f);
+    public static readonly Color Charcoal = new Color(0.910f, 0.933f, 0.961f, 1f);
+    public static readonly Color CharcoalDim = new Color(0.545f, 0.608f, 0.686f, 1f);
+    public static readonly Color CharcoalFaint = new Color(0.329f, 0.376f, 0.439f, 1f);
 
     // ── 字体 ──
     private static Font mono;
-    private static Font pixel;
+    private static Font display;
+    private static Font cjk;
     private static Font legacy;
 
-    /// <summary>等宽主字体（中英同宽，CRT 网格的基础）。</summary>
+    /// <summary>终端等宽字体（ShareTechMono）：只用于纯英文小件（主菜单辅文、英文代号）。</summary>
     public static Font Mono
     {
         get
         {
-            if (mono == null) mono = Resources.Load<Font>("Sourced/Fonts/NotoSansMonoCJKsc-Regular");
-            if (mono == null) mono = Pixel;
+            if (mono == null) mono = Resources.Load<Font>("Sourced/Fonts/ShareTechMono-Regular");
+            if (mono == null) mono = Legacy;
             return mono;
         }
     }
 
-    /// <summary>像素字（VT323，仅 ASCII/数字——用于大号读数，比如电量百分比）。</summary>
-    public static Font Pixel
+    /// <summary>旧名保留：Pixel 与 Mono 同为 ShareTechMono。</summary>
+    public static Font Pixel { get { return Mono; } }
+
+    /// <summary>建筑粗野主义艺术展示字体（BebasNeue，英文主标题与居中按钮）。</summary>
+    public static Font Display
     {
         get
         {
-            if (pixel == null) pixel = Resources.Load<Font>("Sourced/Fonts/VT323-Regular");
-            if (pixel == null) pixel = Legacy;
-            return pixel;
+            if (display == null) display = Resources.Load<Font>("Sourced/Fonts/BebasNeue-Regular");
+            if (display == null) display = Mono;
+            return display;
+        }
+    }
+
+    /// <summary>中文等宽字（NotoSansMonoCJKsc）：游戏内 UI 的默认正文字形，中英文都能排。</summary>
+    public static Font Cjk
+    {
+        get
+        {
+            if (cjk == null) cjk = Resources.Load<Font>("Sourced/Fonts/NotoSansMonoCJKsc-Regular");
+            if (cjk == null) cjk = Mono;
+            return cjk;
         }
     }
 
@@ -64,14 +90,14 @@ public static class CrtTheme
     private static float scaleCache = -1f;
     private static int scaleForHeight = -1;
 
-    /// <summary>当前 HUD 缩放系数（按屏幕高度，1~3）。</summary>
+    /// <summary>当前 HUD 缩放系数（按屏幕高度，1.15~3，保证小窗口也有足够字形像素）。</summary>
     public static float Scale
     {
         get
         {
             if (Screen.height == scaleForHeight && scaleCache > 0f) return scaleCache;
             scaleForHeight = Screen.height;
-            scaleCache = Mathf.Clamp(Screen.height / 720f, 1f, 3f);
+            scaleCache = Mathf.Clamp(Screen.height / 660f, 1.15f, 3f);
             return scaleCache;
         }
     }
@@ -82,27 +108,32 @@ public static class CrtTheme
         return Mathf.Round(v * Scale);
     }
 
-    /// <summary>字号换算（IMGUI 字号必须是整数）。</summary>
+    /// <summary>字号换算（IMGUI 字号必须是整数；下限 13px = 720p 下最小的辅助字仍可读，不再受中文字形约束）。</summary>
     public static int S(float px)
     {
-        return Mathf.Max(1, Mathf.RoundToInt(px * Scale));
+        return Mathf.Max(13, Mathf.RoundToInt(px * Scale));
     }
 
     // ── 样式缓存（OnGUI 每帧调用，避免每帧 new GUIStyle 的 GC）──
     private static readonly Dictionary<string, GUIStyle> Styles = new Dictionary<string, GUIStyle>();
 
-    /// <summary>取一个 CRT 文本样式（等宽、无富文本歧义、指定字号/颜色/对齐）。</summary>
-    public static GUIStyle Style(int size, Color color, bool wrap = true, bool pixel = false, TextAnchor anchor = TextAnchor.UpperLeft)
+    /// <summary>
+    /// 取一个文本样式（指定字号/颜色/字体家族/对齐）。
+    /// 默认族 = 中文等宽（Noto，中英文都能排）；<paramref name="pixel"/> = ShareTechMono（仅纯英文）；
+    /// <paramref name="display"/> = BebasNeue（仅英文标题，中文会掉字形，禁止给中文用）。
+    /// </summary>
+    public static GUIStyle Style(int size, Color color, bool wrap = true, bool pixel = false, TextAnchor anchor = TextAnchor.UpperLeft, bool display = false)
     {
         int fs = S(size);
-        string key = (pixel ? "p" : "m") + fs + "|" + ColorUtility.ToHtmlStringRGBA(color) + "|" + (wrap ? 1 : 0) + "|" + (int)anchor;
+        string kind = display ? "d" : (pixel ? "p" : "m");
+        string key = kind + fs + "|" + ColorUtility.ToHtmlStringRGBA(color) + "|" + (wrap ? 1 : 0) + "|" + (int)anchor;
         GUIStyle st;
         if (Styles.TryGetValue(key, out st) && st != null) return st;
 
         var baseSkin = GUI.skin != null ? GUI.skin.label : new GUIStyle();
         st = new GUIStyle(baseSkin)
         {
-            font = pixel ? Pixel : Mono,
+            font = display ? Display : (pixel ? Mono : Cjk),
             fontSize = fs,
             wordWrap = wrap,
             richText = true,
@@ -117,6 +148,81 @@ public static class CrtTheme
         st.focused.textColor = color;
         Styles[key] = st;
         return st;
+    }
+
+    /// <summary>
+    /// 字符串里是否含中文（含全角标点、破折号/框线等 CJK 区块字形）。
+    /// 用来决定字体族：含中文就必须走 <see cref="Cjk"/>，Bebas / ShareTechMono 没有这些字形。
+    /// </summary>
+    public static bool HasCjk(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return false;
+        for (int i = 0; i < text.Length; i++)
+        {
+            char ch = text[i];
+            if (ch >= 0x2E80 && ch <= 0x9FFF) return true;   // CJK 部首 / 标点 / 假名 / 汉字
+            if (ch >= 0x3000 && ch <= 0x303F) return true;   // CJK 标点（、。《》「」）
+            if (ch >= 0xFF00 && ch <= 0xFFEF) return true;   // 全角字符（，：（））
+            if (ch >= 0x2500 && ch <= 0x25FF) return true;   // 框线 / 几何（─ ▓ █ ✓）
+            if (ch >= 0xF900 && ch <= 0xFAFF) return true;   // 兼容汉字
+        }
+        return false;
+    }
+
+    // ── 字距（IMGUI 没有 letter-spacing，标题与按钮自己排）──
+    private static readonly Dictionary<string, float> charWidths = new Dictionary<string, float>();
+    private static readonly Dictionary<char, GUIContent> charContents = new Dictionary<char, GUIContent>();
+
+    private static float CharWidth(char ch, GUIStyle st)
+    {
+        string key = (st.font != null ? st.font.name : "?") + "|" + st.fontSize + "|" + ch;
+        float w;
+        if (charWidths.TryGetValue(key, out w)) return w;
+        w = st.CalcSize(Content(ch)).x;
+        charWidths[key] = w;
+        return w;
+    }
+
+    private static GUIContent Content(char ch)
+    {
+        GUIContent c;
+        if (!charContents.TryGetValue(ch, out c))
+        {
+            c = new GUIContent(ch.ToString());
+            charContents[ch] = c;
+        }
+        return c;
+    }
+
+    /// <summary>整串按字距排开后的宽度（用于居中/贴右）。</summary>
+    public static float TrackedWidth(string text, GUIStyle st, float tracking)
+    {
+        if (string.IsNullOrEmpty(text)) return 0f;
+        float w = 0f;
+        for (int i = 0; i < text.Length; i++) w += CharWidth(text[i], st) + (i > 0 ? tracking : 0f);
+        return w;
+    }
+
+    /// <summary>
+    /// 逐字绘制（带字距）。style 的垂直对齐生效，水平对齐由 anchor 决定；
+    /// 空字符只占位不画。用于主标题与居中按钮的主标签。
+    /// </summary>
+    public static void Tracked(Rect r, string text, GUIStyle st, float tracking = 2f, TextAnchor anchor = TextAnchor.MiddleCenter)
+    {
+        if (string.IsNullOrEmpty(text)) return;
+        float x = r.x;
+        if (anchor == TextAnchor.MiddleCenter || anchor == TextAnchor.UpperCenter || anchor == TextAnchor.LowerCenter)
+            x = r.x + (r.width - TrackedWidth(text, st, tracking)) * 0.5f;
+        else if (anchor == TextAnchor.MiddleRight || anchor == TextAnchor.UpperRight || anchor == TextAnchor.LowerRight)
+            x = r.xMax - TrackedWidth(text, st, tracking);
+
+        for (int i = 0; i < text.Length; i++)
+        {
+            char ch = text[i];
+            float w = CharWidth(ch, st);
+            if (ch != ' ') GUI.Label(new Rect(x, r.y, w + 2f, r.height), Content(ch), st);
+            x += w + tracking;
+        }
     }
 
     // ── 贴图 ──
@@ -138,22 +244,32 @@ public static class CrtTheme
         }
     }
 
-    /// <summary>1×3 扫描线纹理（一行亮、两行暗），Repeat 平铺。</summary>
+    /// <summary>16×16 YoRHa 战术网格纹理，Repeat 平铺（替代旧 CRT 粗黑扫描线）。</summary>
     public static Texture2D ScanTex
     {
         get
         {
             if (scan == null)
             {
-                scan = new Texture2D(1, 3, TextureFormat.RGBA32, false)
+                const int N = 16;
+                scan = new Texture2D(N, N, TextureFormat.RGBA32, false)
                 {
                     hideFlags = HideFlags.DontSave,
                     wrapMode = TextureWrapMode.Repeat,
                     filterMode = FilterMode.Point
                 };
-                scan.SetPixel(0, 0, new Color(0f, 0f, 0f, 1f));
-                scan.SetPixel(0, 1, new Color(0f, 0f, 0f, 0f));
-                scan.SetPixel(0, 2, new Color(0f, 0f, 0f, 0f));
+                var px = new Color32[N * N];
+                for (int y = 0; y < N; y++)
+                {
+                    for (int x = 0; x < N; x++)
+                    {
+                        bool line = x == 0 || y == 0;
+                        bool node = x == 0 && y == 0;
+                        byte a = node ? (byte)255 : (line ? (byte)110 : (byte)0);
+                        px[y * N + x] = new Color32(0, 0, 0, a);
+                    }
+                }
+                scan.SetPixels32(px);
                 scan.Apply();
             }
             return scan;
@@ -319,6 +435,117 @@ public static class CrtTheme
         GUI.color = prev;
     }
 
+    // ── 切角底板（按钮底：四角斜切，不用方正的边框块）──
+    private static readonly Dictionary<string, Texture2D> plateCache = new Dictionary<string, Texture2D>();
+
+    /// <summary>
+    /// 切角底板贴图：白色 + alpha 形状，四角按 <paramref name="c"/> 斜切。
+    /// outline = true 时只保留 1px 外缘（描边另画一张，IMGUI 的混合不能"铺满再挖空"）。
+    /// </summary>
+    private static Texture2D PlateTex(int w, int h, int c, bool outline)
+    {
+        string key = w + "x" + h + "|" + c + "|" + (outline ? 1 : 0);
+        Texture2D t;
+        if (plateCache.TryGetValue(key, out t) && t != null) return t;
+
+        t = new Texture2D(w, h, TextureFormat.RGBA32, false)
+        {
+            hideFlags = HideFlags.DontSave,
+            wrapMode = TextureWrapMode.Clamp,
+            filterMode = FilterMode.Bilinear,   // 斜边要抗锯齿，硬边反而显脏
+        };
+        var px = new Color32[w * h];
+        for (int y = 0; y < h; y++)
+        {
+            for (int x = 0; x < w; x++)
+            {
+                float dx = Mathf.Min(x + 0.5f, w - (x + 0.5f));
+                float dy = Mathf.Min(y + 0.5f, h - (y + 0.5f));
+                float s = dx + dy - c;          // 形状的有向距离（>=0 在内）
+                float a;
+                if (outline)
+                {
+                    float edge = Mathf.Min(s, dx, dy);
+                    a = s >= 0f ? Mathf.Clamp01(1.5f - edge) : 0f;
+                }
+                else
+                {
+                    a = Mathf.Clamp01(s + 0.5f);
+                }
+                px[y * w + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+            }
+        }
+        t.SetPixels32(px);
+        t.Apply();
+        plateCache[key] = t;
+        return t;
+    }
+
+    /// <summary>切角底板（按钮 / 列表行底）：<paramref name="chamfer"/> = 斜切边长（像素）。</summary>
+    public static void ChamferPlate(Rect r, float chamfer, Color fill, Color edge)
+    {
+        if (r.width < 4f || r.height < 4f) return;
+        int w = Mathf.Max(4, Mathf.RoundToInt(r.width));
+        int h = Mathf.Max(4, Mathf.RoundToInt(r.height));
+        int c = Mathf.Clamp(Mathf.RoundToInt(chamfer), 2, Mathf.Max(2, Mathf.Min(w, h) / 2));
+        var dst = new Rect(Mathf.Round(r.x), Mathf.Round(r.y), w, h);
+
+        var prev = GUI.color;
+        if (fill.a > 0.001f)
+        {
+            GUI.color = fill;
+            GUI.DrawTexture(dst, PlateTex(w, h, c, false));
+        }
+        if (edge.a > 0.001f)
+        {
+            GUI.color = edge;
+            GUI.DrawTexture(dst, PlateTex(w, h, c, true));
+        }
+        GUI.color = prev;
+    }
+
+    /// <summary>
+    /// 手机状态栏式电池图标：圆角外壳 + 右侧电极 + 4 格电量。
+    /// 充电时下一格呼吸闪烁（表示正在灌入），空格保留淡底，低电量由调用方把颜色换成警示色。
+    /// </summary>
+    public static void DrawBatteryIcon(Rect r, float ratio, Color c, bool charging)
+    {
+        if (r.width < 8f || r.height < 6f) return;
+
+        float t = Mathf.Max(1f, Mathf.Round(Scale));
+        float bodyW = r.width - t * 2.2f;
+        var body = new Rect(Mathf.Round(r.x), Mathf.Round(r.y), Mathf.Round(bodyW), Mathf.Round(r.height));
+        int rad = Mathf.Max(2, Mathf.RoundToInt(body.height * 0.24f));
+
+        // 外壳与电极（电极在右侧，宽度约 2 个线宽）
+        RoundBorderExact(body, new Color(c.r, c.g, c.b, c.a * 0.9f), rad, t);
+        float nubH = Mathf.Max(2f, Mathf.Round(body.height * 0.36f));
+        var nub = new Rect(body.xMax + t * 0.5f, Mathf.Round(body.y + (body.height - nubH) * 0.5f),
+            Mathf.Max(2f, Mathf.Round(t * 1.6f)), nubH);
+        RoundFill(nub, new Color(c.r, c.g, c.b, c.a * 0.9f), Mathf.Max(1, Mathf.RoundToInt(t * 0.8f)));
+
+        // 内腔分格
+        float pad = t * 1.6f;
+        var inner = new Rect(body.x + pad, body.y + pad, body.width - pad * 2f, body.height - pad * 2f);
+        if (inner.width <= 4f || inner.height <= 2f) return;
+
+        const int cells = 4;
+        float gap = Mathf.Max(1f, Mathf.Round(t * 0.9f));
+        float cellW = (inner.width - gap * (cells - 1)) / cells;
+        int lit = Mathf.Clamp(Mathf.CeilToInt(Mathf.Clamp01(ratio) * cells), 0, cells);
+        int flow = charging && lit < cells ? lit : -1;
+        float flowAlpha = 0.18f + 0.30f * Mathf.PingPong(Time.unscaledTime * 1.6f, 1f);
+
+        for (int i = 0; i < cells; i++)
+        {
+            var cell = new Rect(Mathf.Round(inner.x + i * (cellW + gap)), Mathf.Round(inner.y),
+                Mathf.Round(cellW), Mathf.Round(inner.height));
+            if (i < lit) RoundFill(cell, c, 1);
+            else if (i == flow) RoundFill(cell, new Color(c.r, c.g, c.b, c.a * flowAlpha), 1);
+            else RoundFill(cell, new Color(1f, 1f, 1f, 0.07f * c.a), 1);
+        }
+    }
+
     /// <summary>圆角矩形"边框环"贴图（有向距离场生成，按半径+线宽缓存）。</summary>
     private static Texture2D RoundRing(int radius, int thickness)
     {
@@ -428,44 +655,197 @@ public static class CrtTheme
         Fill(new Rect(r.xMax - t, r.y, t, r.height), c);
     }
 
-    /// <summary>四角加粗的"取景角"——终端窗口感来自这里，而不是圆角。</summary>
-    public static void Corners(Rect r, Color c, float len = 8f, float thick = 2f)
+    /// <summary>战术框：切角描边（1.5px 抗锯齿），HUD 面板与提示条用它代替整条直角边框。</summary>
+    public static void Frame(Rect r, Color c, float chamfer = 10f)
     {
-        float L = Mathf.Max(2f, Px(len));
-        float T = Mathf.Max(1f, Px(thick));
-        Fill(new Rect(r.x, r.y, L, T), c);
-        Fill(new Rect(r.x, r.y, T, L), c);
-        Fill(new Rect(r.xMax - L, r.y, L, T), c);
-        Fill(new Rect(r.xMax - T, r.y, T, L), c);
-        Fill(new Rect(r.x, r.yMax - T, L, T), c);
-        Fill(new Rect(r.x, r.yMax - L, T, L), c);
-        Fill(new Rect(r.xMax - L, r.yMax - T, L, T), c);
-        Fill(new Rect(r.xMax - T, r.yMax - L, T, L), c);
+        ChamferPlate(r, chamfer, Color.clear, c);
     }
 
-    /// <summary>扫描线覆盖（每 3px 一条暗线；按设备像素，不随 HUD 缩放）。</summary>
-    public static void Scan(Rect r, float alpha = 0.12f)
+    /// <summary>YoRHa 网格覆盖（16×16 细格；按设备像素平铺）。</summary>
+    public static void Scan(Rect r, float alpha = 0.06f)
     {
-        if (r.height <= 0f) return;
+        if (r.height <= 0f || r.width <= 0f) return;
         var prev = GUI.color;
         GUI.color = new Color(0f, 0f, 0f, alpha);
-        GUI.DrawTextureWithTexCoords(r, ScanTex, new Rect(0f, 0f, 1f, r.height / 3f));
+        GUI.DrawTextureWithTexCoords(r, ScanTex, new Rect(0f, 0f, r.width / 16f, r.height / 16f));
         GUI.color = prev;
     }
 
-    /// <summary>终端面板：底色 + 扫描线 + 描边 + 取景角 +（可选）标题行。</summary>
-    public static void Panel(Rect r, string title = null)
+    /// <summary>YoRHa 双线分隔符（带两端小方块）。</summary>
+    public static void DoubleRule(float x, float y, float w, Color c, bool ticks = true)
     {
-        Fill(r, PanelBg);
-        Scan(r, 0.13f);
-        Border(r, new Color(Ink.r, Ink.g, Ink.b, 0.40f));
-        Corners(r, new Color(Ink.r, Ink.g, Ink.b, 0.85f));
+        float t = Mathf.Max(1f, Mathf.Round(Scale));
+        float gap = Mathf.Max(2f, Px(2f));
+        Fill(new Rect(x, y, w, t), c);
+        Fill(new Rect(x, y + t + gap, w, t), new Color(c.r, c.g, c.b, c.a * 0.45f));
+        if (ticks)
+        {
+            float sq = Mathf.Max(3f, Px(4f));
+            Fill(new Rect(x, y - (sq - t) * 0.5f, sq, sq), c);
+            Fill(new Rect(x + w - sq, y - (sq - t) * 0.5f, sq, sq), c);
+        }
+    }
+
+    /// <summary>
+    /// HUD 面板（工业终端）：炭底 + 机柜网格纹理 + 切角战术框 + 标题带（左侧琥珀竖标）。
+    /// </summary>
+    public static void Panel(Rect r, string title = null, float bgAlpha = -1f)
+    {
+        Color bg = PanelBg;
+        if (bgAlpha >= 0f) bg.a = bgAlpha;
+        Fill(r, bg);
+        Scan(r, 0.05f);
+
+        float t = Mathf.Max(1f, Mathf.Round(Scale));
+        Frame(r, new Color(InkDim.r, InkDim.g, InkDim.b, 0.38f), Px(10f));
 
         if (!string.IsNullOrEmpty(title))
         {
-            GUI.Label(new Rect(r.x + Px(10f), r.y + Px(4f), r.width - Px(20f), Px(16f)), "▌ " + title, Style(12, InkDim, false));
-            Fill(new Rect(r.x + Px(4f), r.y + Px(21f), r.width - Px(8f), Mathf.Max(1f, Mathf.Round(Scale))), new Color(Ink.r, Ink.g, Ink.b, 0.20f));
+            float hdrH = Px(22f);
+            Fill(new Rect(r.x + t, r.y + t, r.width - t * 2f, hdrH), new Color(1f, 1f, 1f, 0.045f));
+            Fill(new Rect(r.x + t, r.y + t, Mathf.Max(2f, Px(3f)), hdrH), Done);
+            var st = Style(10, Ink, false, !HasCjk(title), TextAnchor.MiddleLeft);
+            Tracked(new Rect(r.x + Px(14f), r.y + Px(3f), r.width - Px(28f), Px(18f)), title, st,
+                HasCjk(title) ? 1.6f : 2.4f, TextAnchor.MiddleLeft);
+            Fill(new Rect(r.x + t, r.y + t + hdrH, r.width - t * 2f, t),
+                new Color(InkDim.r, InkDim.g, InkDim.b, 0.30f));
         }
+    }
+
+    /// <summary>
+    /// 弹窗 / 菜单面板（工业终端）：近黑炭底 + 投影 + 机柜网格 + 切角战术框 + 标题带（琥珀竖标）。
+    /// </summary>
+    public static void LightPanel(Rect r, string title = null)
+    {
+        float off = Px(8f);
+        Fill(new Rect(r.x + off, r.y + off, r.width, r.height), new Color(0f, 0f, 0f, 0.40f));
+        Fill(r, BeigeBg);
+        Scan(r, 0.04f);
+
+        float t = Mathf.Max(1f, Mathf.Round(Scale));
+        Frame(r, new Color(InkDim.r, InkDim.g, InkDim.b, 0.42f), Px(12f));
+
+        if (!string.IsNullOrEmpty(title))
+        {
+            float hdrH = Px(30f);
+            Fill(new Rect(r.x + t, r.y + t, r.width - t * 2f, hdrH), BeigeHeader);
+            Fill(new Rect(r.x + t, r.y + t, Mathf.Max(2f, Px(4f)), hdrH), Done);
+            var st = Style(11, Ink, false, !HasCjk(title), TextAnchor.MiddleLeft);
+            Tracked(new Rect(r.x + Px(18f), r.y + Px(7f), r.width - Px(36f), Px(22f)), title, st,
+                HasCjk(title) ? 1.6f : 2.6f, TextAnchor.MiddleLeft);
+            Fill(new Rect(r.x + t, r.y + t + hdrH, r.width - t * 2f, t),
+                new Color(InkDim.r, InkDim.g, InkDim.b, 0.28f));
+        }
+    }
+
+    // ── 高清 64×64 SDF 矢量图标（抗锯齿锐利图形，替代土气文字与低清像素块）──
+    private static readonly Dictionary<string, Texture2D> vecIconCache = new Dictionary<string, Texture2D>();
+
+    private static Texture2D GetOrBuildVectorIcon(string key, System.Func<float, float, float> sdf)
+    {
+        Texture2D tex;
+        if (vecIconCache.TryGetValue(key, out tex) && tex != null) return tex;
+
+        const int N = 64;
+        tex = new Texture2D(N, N, TextureFormat.RGBA32, false)
+        {
+            hideFlags = HideFlags.DontSave,
+            wrapMode = TextureWrapMode.Clamp,
+            filterMode = FilterMode.Bilinear
+        };
+        var px = new Color32[N * N];
+        for (int y = 0; y < N; y++)
+        {
+            float ny = (y + 0.5f) / N * 2f - 1f;
+            for (int x = 0; x < N; x++)
+            {
+                float nx = (x + 0.5f) / N * 2f - 1f;
+                float d = sdf(nx, ny);
+                float a = Mathf.Clamp01(0.5f - d * (N * 0.5f));
+                px[y * N + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+            }
+        }
+        tex.SetPixels32(px);
+        tex.Apply();
+        vecIconCache[key] = tex;
+        return tex;
+    }
+
+    private static float SdSegment(Vector2 p, Vector2 a, Vector2 b)
+    {
+        Vector2 pa = p - a, ba = b - a;
+        float h = Mathf.Clamp01(Vector2.Dot(pa, ba) / Mathf.Max(0.0001f, Vector2.Dot(ba, ba)));
+        return (pa - ba * h).magnitude;
+    }
+
+    private static float SdTriangle(Vector2 p, Vector2 p0, Vector2 p1, Vector2 p2)
+    {
+        Vector2 e0 = p1 - p0, e1 = p2 - p1, e2 = p0 - p2;
+        Vector2 v0 = p - p0, v1 = p - p1, v2 = p - p2;
+        Vector2 pq0 = v0 - e0 * Mathf.Clamp01(Vector2.Dot(v0, e0) / Vector2.Dot(e0, e0));
+        Vector2 pq1 = v1 - e1 * Mathf.Clamp01(Vector2.Dot(v1, e1) / Vector2.Dot(e1, e1));
+        Vector2 pq2 = v2 - e2 * Mathf.Clamp01(Vector2.Dot(v2, e2) / Vector2.Dot(e2, e2));
+        float s = Mathf.Sign(e0.x * e2.y - e0.y * e2.x);
+        Vector2 d = Vector2.Min(
+            Vector2.Min(new Vector2(Vector2.Dot(pq0, pq0), s * (v0.x * e0.y - v0.y * e0.x)),
+                        new Vector2(Vector2.Dot(pq1, pq1), s * (v1.x * e1.y - v1.y * e1.x))),
+            new Vector2(Vector2.Dot(pq2, pq2), s * (v2.x * e2.y - v2.y * e2.x)));
+        return -Mathf.Sqrt(d.x) * Mathf.Sign(d.y);
+    }
+
+    /// <summary>绘制高清矢量闪电（能源图标）。</summary>
+    public static void DrawBoltIcon(Rect r, Color c)
+    {
+        var tex = GetOrBuildVectorIcon("bolt", (x, y) =>
+        {
+            var p = new Vector2(x, y);
+            float t1 = SdTriangle(p, new Vector2(0.15f, 0.85f), new Vector2(-0.42f, -0.05f), new Vector2(0.05f, -0.05f));
+            float t2 = SdTriangle(p, new Vector2(-0.15f, -0.85f), new Vector2(0.42f, 0.05f), new Vector2(-0.05f, 0.05f));
+            return Mathf.Min(t1, t2);
+        });
+        var prev = GUI.color;
+        GUI.color = c;
+        GUI.DrawTexture(r, tex);
+        GUI.color = prev;
+    }
+
+    /// <summary>绘制高清矢量双箭头（冲刺图标）。</summary>
+    public static void DrawSprintIcon(Rect r, Color c)
+    {
+        var tex = GetOrBuildVectorIcon("sprint", (x, y) =>
+        {
+            var p = new Vector2(x, y);
+            float d1 = Mathf.Min(
+                SdSegment(p, new Vector2(-0.55f, 0.50f), new Vector2(-0.05f, 0f)),
+                SdSegment(p, new Vector2(-0.55f, -0.50f), new Vector2(-0.05f, 0f)));
+            float d2 = Mathf.Min(
+                SdSegment(p, new Vector2(0.05f, 0.50f), new Vector2(0.55f, 0f)),
+                SdSegment(p, new Vector2(0.05f, -0.50f), new Vector2(0.55f, 0f)));
+            return Mathf.Min(d1, d2) - 0.11f;
+        });
+        var prev = GUI.color;
+        GUI.color = c;
+        GUI.DrawTexture(r, tex);
+        GUI.color = prev;
+    }
+
+    /// <summary>绘制高清矢量跃升箭头（跳跃图标）。</summary>
+    public static void DrawJumpIcon(Rect r, Color c)
+    {
+        var tex = GetOrBuildVectorIcon("jump", (x, y) =>
+        {
+            var p = new Vector2(x, y);
+            float arrow = Mathf.Min(
+                SdSegment(p, new Vector2(-0.45f, 0.12f), new Vector2(0f, 0.62f)),
+                SdSegment(p, new Vector2(0.45f, 0.12f), new Vector2(0f, 0.62f)));
+            float stem = SdSegment(p, new Vector2(0f, 0.55f), new Vector2(0f, -0.25f));
+            float baseLine = SdSegment(p, new Vector2(-0.52f, -0.60f), new Vector2(0.52f, -0.60f));
+            return Mathf.Min(Mathf.Min(arrow, stem), baseLine) - 0.11f;
+        });
+        var prev = GUI.color;
+        GUI.color = c;
+        GUI.DrawTexture(r, tex);
+        GUI.color = prev;
     }
 
     // ── 终端小件 ──

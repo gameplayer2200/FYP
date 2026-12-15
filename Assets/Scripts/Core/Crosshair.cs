@@ -78,7 +78,14 @@ public class Crosshair : MonoBehaviour
 
     // 域重载/进入 Play 前复位：静态字段不会自动清零，防止圈卡在显示状态。
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetHoldStatic() { holdRatio = -1f; holdOwnerId = 0; }
+    private static void ResetHoldStatic() { holdRatio = -1f; holdOwnerId = 0; signal = 1f; }
+
+    // ── 电力信号（由 Player 层 BatterySystem 每帧写入）──
+    // 准心是机器人自己的光学设备：电量见底时它跟着变暗、掉帧，这比进度条更像"是我在看"。
+    private static float signal = 1f;
+
+    /// <summary>写入 0~1 的机体供电（电量比例）。只有一个写入者：BatterySystem。</summary>
+    public static void SetSignal(float ratio) { signal = Mathf.Clamp01(ratio); }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Spawn()
@@ -103,6 +110,8 @@ public class Crosshair : MonoBehaviour
     private void OnGUI()
     {
         if (GamePause.Paused) return;   // 暂停时鼠标是自由指针，准心收起
+        // 模态界面（回收商店等）拿走指针时也收起：准心只属于第一人称，界面里由界面自己画指针
+        if (UiCursorGate.Active || PlayerInputGate.Locked) return;
         if (!PlayerRef.IsReady) return;  // 没有玩家（主菜单场景）就没有可瞄的东西
 
         // 探测器在手 + 选中探测器格（2）= 准备扫描
@@ -115,9 +124,9 @@ public class Crosshair : MonoBehaviour
         float cx = Screen.width * 0.5f;
         float cy = Screen.height * 0.5f;
         float g = CrtTheme.Px(gap);
-        float l = Mathf.Max(2f, CrtTheme.Px(length));
-        float t = Mathf.Max(2f, Mathf.Round(CrtTheme.Scale * thickness));
-        float d = Mathf.Max(0f, CrtTheme.Px(dot));
+        float l = Mathf.Max(2f, CrtTheme.Px(length * 0.85f));
+        float t = Mathf.Max(1f, Mathf.Round(CrtTheme.Scale * 1.1f));
+        float d = Mathf.Max(0f, CrtTheme.Px(2f));
 
         // 描边比亮线粗一圈，压在下面
         if (outlineAlpha > 0.005f)
@@ -128,12 +137,36 @@ public class Crosshair : MonoBehaviour
         }
 
         float a = ready ? readyAlpha : alpha;
+        a *= 0.35f + 0.65f * Mathf.Clamp01(signal);
+        if (signal < 0.3f && !CrtTheme.Blink(0.16f, 0.55f)) return;   // 供电见底：镜头掉帧
         Color c = ready
             ? new Color(CrtTheme.Ink.r, CrtTheme.Ink.g, CrtTheme.Ink.b, a)
             : new Color(CrtTheme.InkDim.r, CrtTheme.InkDim.g, CrtTheme.InkDim.b, a);
 
         Bar(cx, cy, g, l, t, c);
         if (d >= 1f) Dot(cx, cy, d, c);
+        if (ready) DrawScanRing(cx, cy);
+    }
+
+    /// <summary>
+    /// 探测器在手时的扫描环：12 个刻点绕准心旋转，亮段是"正在扫的那个方向"。
+    /// 不动画贴图、只排点，和准心同一套画法。
+    /// </summary>
+    private static void DrawScanRing(float cx, float cy)
+    {
+        float radius = CrtTheme.Px(26f);
+        float t = Mathf.Max(1f, Mathf.Round(CrtTheme.Scale));
+        float len = CrtTheme.Px(6f);
+        float phase = Time.unscaledTime * 0.9f;
+        for (int i = 0; i < 12; i++)
+        {
+            float ang = i / 12f * Mathf.PI * 2f;
+            float a = 0.14f + 0.86f * Mathf.Pow(Mathf.Max(0f, Mathf.Cos(ang - phase)), 6f);
+            var col = new Color(CrtTheme.Done.r, CrtTheme.Done.g, CrtTheme.Done.b, a);
+            float px = cx + Mathf.Cos(ang) * radius;
+            float py = cy + Mathf.Sin(ang) * radius;
+            CrtTheme.Fill(new Rect(Mathf.Round(px - t * 0.5f), Mathf.Round(py - len * 0.5f), t, len), col);
+        }
     }
 
     private static void Bar(float cx, float cy, float gap, float len, float thick, Color c)
