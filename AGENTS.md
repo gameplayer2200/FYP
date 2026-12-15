@@ -69,14 +69,17 @@ Assets/Material/     FYP 自制材质
 
 一句话：**门是实体，传送门是配置**（2026-10-18 起 = 门名约定 + 参数兜底）。
 
-- **门拓扑为链式**（2026-10-18 队友重构，替代旧的"实验室中庭一排三扇"）：实验室 ↔ Metro、实验室 ↔ 工厂昼、工厂昼 ↔ 工厂夜、工厂夜 ↔ 水淹区。**命名约定 `anywhere-door-X-A` ↔ `anywhere-door-X`**（`-A` 后缀在"来路侧"：实验室的 Metro-A/FactoryDay-A、工厂夜侧的 FactoryNight-A、水淹区侧的 Flooded-Grounds-A）。
+- **门拓扑为链式**（2026-10-18 队友重构，替代旧的"实验室中庭一排三扇"）：实验室 ↔ Metro、实验室 ↔ 工厂昼、工厂昼 ↔ 工厂夜、工厂夜 ↔ 水淹区。**命名约定 `anywhere-door-X`（出发侧=主门，无后缀）↔ `anywhere-door-X-A`（目标世界侧=副门）**。现役：实验室 `anywhere-door-Metro` / `anywhere-door-Factory`；Metro `anywhere-door-Metro-A`；Factory `anywhere-door-Factory-A` / `anywhere-door-Flooded-Grounds`；Flooded_Grounds `anywhere-door-Flooded-Grounds-A`。
+  - **副门的目标世界推不出来**：`anywhere-door-X-A` 只能推出"X"这个名字，不知道主门摆在哪，默认兜底回实验室（`HomeSceneName`）。所以链式世界的副门（工厂夜 / 水淹区）必须靠**运行时跨场景自愈**（`PortalWindow.OnWorldLoaded`：推导场景里找不到，就在其它已装载世界按门名再找，找到后写进 `runtimePartnerScene`）或一键配对写入显式配对。**"某方向传不过去"先按 F9**：`PortalWindow.DumpAll` 会把每扇门的目标世界 / 配对门 / ready / failed 打进控制台。
 - **`PortalWindow.autoPair`（默认 true）**：运行时按门名自动推导配对（剥掉 `-A` 后缀匹配），WorldLink 资产退化为**参数兜底**（rtHeight/preloadRadius 等）；`DoorLinkAutoRepair` / `DoorPairFixer`（Editor）可一键重配。
 - **门 `AnywhereDoor`**（挂在门板 `Cube` 上，八扇如上）：`IInteractable`，E 键开关；`SetOpen(open, scheduleAutoClose)` / `SetRespondToKey(bool)`（撤离锁门用）；动画 = 挥法 `spellWindup` → 旋转 `duration`（smoothstep）→ `spellOutro`。
 - **实时取景 `PortalWindow`**：把本门 `Cube.001` 的材质槽 `backSlot=0` 换成 `Custom/PortalPanelProj` 投影屏；偏心视锥相机渲染对面世界（渲染时隐藏对面门体全部 Renderer，防递归）；关门时换回原材质/暗板。
 - **穿行 `PortalWindow.TryCross()`**（LateUpdate）：
   - 触发：玩家在门平面法线上的带符号距离**跨过提前触发面**即传送；触发面在门根平面往接近侧偏 `crossPlaneLead = 0.25m`（≈面板前 0.2m，修「先穿模再传送」）；
   - 只认**朝门里走**（inward）；`crossPlaneTolerance=1.5` 防远处误触发；`crossCooldown=0.6s` 防双触发；门关着不许穿；
-  - 落点 = local 坐标镜像到对门，再沿对门法线放到 **`ExitAdvanceMeters` = `crossPlaneLead`（0.25m，下限 0.18）** ——落点必须与「门洞取景虚拟相机」同一个距离（虚拟相机就摆在玩家眼位的镜像点上），否则落地那一帧画面会比门洞里看到的往前窜（0.45m 时代的「过门切一截」就是这么来的）；下限 0.18 避免落进主相机近裁剪面（0.1m）或门板厚度；**朝向与位置成对**（取景与瞬移共用同一映射）；穿行后 `WorldStreamer.NotifyCrossed()` 更新当前世界快照（WorldPresence）。
+  - 落点 = local 坐标镜像到对门，再沿对门法线放到 **`ExitAdvanceMeters` = `crossPlaneLead` + 2cm（现役 crossPlaneLead=0.40 → 落点 0.42m，下限 0.18）** ——落点必须贴着「门洞取景虚拟相机」的距离（虚拟相机就摆在玩家眼位的镜像点上），否则落地那一帧画面会比门洞里看到的往前窜（0.45m 时代的「过门切一截」就是这么来的）；**但 2cm 余量不能省**——落点正好压在触发面上时，落地后 prevDot 贴着触发面，「跨过触发面」永远不成立，回程门不响应；下限 0.18 避免落进主相机近裁剪面（0.1m）或门板厚度；**朝向与位置成对**（取景与瞬移共用同一映射）；穿行后 `WorldStreamer.NotifyCrossed()` 更新当前世界快照（WorldPresence）。
+  - **穿行判定 = 事件 + 状态双保险（2026-12-16）**：事件 = 跨过提前触发面 `crossPlaneLead`（0.4，序列化在门预制件里）或跨过门根平面；状态 = 「门开着 + 人在门洞里 + 在门前触发带内 + 正在往门里走（每帧位移 ≥1.2cm）」。
+    只靠事件会出「传送不了」：事件被否（门正关着、人还在门洞侧边）时上升沿已经被吞掉，而门洞投影面板是实体、人最多走到门前约 0.35m 就被挡住，于是再也等不到第二次事件。状态判定每帧都重新成立，不会被吞。穿门被否会打限频日志（`[PortalWindow] 穿门被否`）。
   - 传送后两侧 `ResetCrossBaseline()`（prevDot=0 哨兵），否则对面窗会把玩家立刻弹回来。
 - **开关同步 `SyncPairedDoor`**：只在本门状态**变化**时向对门下发 `SetOpen(_, false)`；自动关计时只由被交互门排（防级联）。
 - **世界装卸 = `WorldStreamer`（ADR-0005，2026-10-18 落地）**：场景装卸的唯一裁决者，三规则——①玩家进门 `preloadRadius` 装载；②所有关联门远离 2×preloadRadius+2m 卸载；③同时存活上限 `MaxLoadedWorlds=5`（封顶淘汰"需求最弱"）。永不卸载：实验室（homeWorld）、玩家当前世界（穿门登记）、门开着的世界、**常驻名单**。`WorldLightIsolation` 随装载做各世界光照隔离（世界灯只照本世界图层）。
@@ -109,7 +112,7 @@ Assets/Material/     FYP 自制材质
 | startOpen | 0（开局关） | 0 | 0 |
 
 - `autoCloseDelay=10` 的含义：**E 开门后 10 秒自动关**（并同步给对门）。代码 `SetOpen(true, false)` 不排计时——测试时门会一直开着。
-- PortalWindow（八实例参数一致）：`backSlot=0`、`crossCooldown=0.6`、`crossPlaneTolerance=1.5`；`crossPlaneLead` 尚未序列化进场景（生效值 = 类默认 **0.25**；在 Inspector 调过它之后记得保存场景）；`showDebugOsd` 正式门全为 0（⚠️ 基座 `anywhere-door.prefab` 里为 1，是调试默认——从基座新建门后记得关）。
+- PortalWindow（八实例参数一致）：`backSlot=0`、`crossCooldown=0.6`、`crossPlaneTolerance=1.5`；**`crossPlaneLead=0.4` 序列化在门预制件里**（`Assets/Prefab/door/*.prefab`）——场景没有覆盖值，所以**改 C# 类默认值不会影响现役门**，要调就改预制件；落点 `ExitAdvanceMeters = crossPlaneLead + 0.02` 由它推导；`showDebugOsd` 正式门全为 0（⚠️ 基座 `anywhere-door.prefab` 里为 1，是调试默认——从基座新建门后记得关）。
 - `AnywhereDoor.swingAxis`（2026-10-24 新增，枚举 LocalZ/LocalX/LocalY，默认 LocalZ）：门板绕哪条**本地轴**摆。八扇现役门（枢轴在本地 Z）零影响；第三方套件门按「哪条本地轴指向世界上方」实测配置。第三方门挂脚本流程见 §6 末尾。
 - **世界槽位规则（2026-10-24 定式，工具 `FYP/世界槽位/` 菜单 = `Assets/Editor/WorldSlotAudit.cs`）**：全部世界常驻同一坐标空间、靠 WorldStreamer 装卸，几何穿插只能靠「各占一片远方坐标」避免——
   - 槽位 = **5000m 网格**，内容包围盒中心对齐槽心（x,z 均为 5000 的倍数）；新世界沿 **−X** 递进（现有：OfficePack=−20000、Shrine=−35000，后续 −30000、−40000…）；
@@ -129,7 +132,11 @@ Assets/Material/     FYP 自制材质
   - 快照里的 `world` / `position` / `yaw` / `pitch` / `playedSeconds` 目前**只用于档位卡的展示与统计，不参与落位**（`SaveSystem.TakePlacement()` 暂无调用方）：`SaveSystem` 的类注释描述过「World 层落位器按快照把人放回原位」，与本节「读档回实验室出生点」冲突时**以本节为准**；要改成回原位需先改这条规则并补 World 层落位器。
   - 删档 = 主菜单 `ARCHIVE` 子页里删对应档位（`SaveSystem.Delete(slot)`）；删空后该行副行显示 `SLOT n · EMPTY` 并变回 `NEW GAME`。删档不动 `settings.json`，也不动其他档位。
 - **暂停**：`GamePause`（Core 静态闸门）冻结 `Time.timeScale`、`AudioListener.pause`；**凡是直接读 `Input` 的脚本都要在开头 `if (GamePause.Paused) return;`**（只把时间归零挡不住按键）。新增输入点时照抄。指针的放出 / 锁回只由暂停菜单和回收商店管。
-- **UI 视觉语言（2026-12-16 定）：游戏内 = 工业终端 + 战术 HUD（机器人第一视角）**——炭黑机柜底（近黑半透明）+ 机柜网格纹理（`CrtTheme.Scan`）+ 切角战术框（`CrtTheme.Frame` → `ChamferPlate` 描边）+ 标题带（左侧冷青竖标 + 底部细线）；配色 = 冷白刻印字 `Ink` / **冷青光学色** `Done` / 烧橙 `Warn` / 锈红 `Danger`（**主色禁用暖黄/琥珀**，只允许警示用橙）。**不画直角整框、不铺实心卡片**（`CrtTheme.Panel` / `LightPanel` 已按此实现，HUD 面板、订单板、残档窗、播报、暂停与设置、交互标签全部继承）。回收商店是全屏机构报表式列表（炭底栏 + 切角框 + 左对齐行 + 行底细线 + 右端价格）。**开局部署 / 门阈校准装载页 = 机体启动序列**（`ThresholdLoadScreen`：整屏压黑 97%；正中 60 段光学环——已完成的段随进度点亮、白色扫描头独立绕圈；环下大标题、三行开机自检打字机、细进度条 + 百分比 + 真实装载行；**开局部署至少显示 4.5 秒**（`StartupDeployment.MinBootSeconds`），世界装得快也让启动序列读得出来）。**开局收尾必须走 `ThresholdLoadScreen.Reveal(秒)`**：黑幕保持不透明，再用 2.2 秒 smoothstep 亮到游戏画面（前 0.6 秒叠轻微 CRT 上电闪烁），`Hide()` 直接撤黑幕会把画面硬切，属缺陷。电量 HUD = 战术仪表块（切角框 + 手机状态栏式电池图标 `DrawBatteryIcon` + 百分比 + 冲刺/跳跃图标 + 5 段蓄力刻度 + 底部细线左端压状态色），**不画长条**。
+- **UI 视觉语言（2026-12-16 定）：游戏内 = 工业终端 + 战术 HUD（机器人第一视角）**——炭黑机柜底（近黑半透明）+ 机柜网格纹理（`CrtTheme.Scan`）+ 切角战术框（`CrtTheme.Frame` → `ChamferPlate` 描边）+ 标题带（左侧冷青竖标 + 底部细线）；配色 = 冷白刻印字 `Ink` / **冷青光学色** `Done` / 烧橙 `Warn` / 锈红 `Danger`（**主色禁用暖黄/琥珀**，只允许警示用橙）。**不画直角整框、不铺实心卡片**（`CrtTheme.Panel` / `LightPanel` 已按此实现，HUD 面板、订单板、残档窗、播报、暂停与设置、交互标签全部继承）。回收商店是全屏机构报表式列表（炭底栏 + 切角框 + 左对齐行 + 行底细线 + 右端价格）。
+  - **字体分工（2026-12-16 排版重整，防"AI 模板感"）**：BebasNeue `Display` 用于主菜单大标题（86px、字距 0.5）、按钮主标签（21px、字距 1.2）、档位序号、kicker（13px、字距 7——宽字距只允许出现在"极小字号+极短词"）；`Data` = **Courier Prime 打字机衬线**，只用于副行/时间戳/对话框正文/机构代号（英文-only，不再用作按钮主标签）；`Cjk` = 中文正文，**优先系统比例字体**（微软雅黑 → 苹方 → 思源黑 → 黑体），取不到才退回包内 NotoSansMonoCJKsc（等宽中文满屏会发硬，像终端 demo）；`Note` = Caveat 手写体，**一次画面最多一处**，只给"人留下的痕迹"（主菜单左下便签）。
+  - **字距规则（2026-12-16 第二轮）**：中文 0.4、英文按钮标签 1.2、副行 0.6、小代号 1.8~2.6；**禁止**再出现"每个字都拉开 2.4+ 的全大写英文"（那是最强的 AI 海报感来源）。分隔一律用 `CrtTheme.Rule`（两端渐隐 1px），不用贯穿整行的实线。
+  - **实心感 = 粗体 + 深色投影（2026-12-16）**：标题、按钮主标签、面板标题、交互提示一律 bold（`CrtTheme.Style(..., bold:true)`，动态字体由 Unity 合成粗体），并加一层 1~2px 近黑投影（`CrtTheme.Tracked(..., shadow:true)` 或 `CrtTheme.Label(...)`）。参照《致命公司》：先把字"立"在画面上，再谈排版；细体 + 低对比是"AI 稿"的观感来源。
+  - 主菜单档位行左侧带 `01/02/03` 序号（打字机字体、暗色），形成不对称起点；右键档位行 = 删档确认框（`MainMenu` 的 `Confirm.Delete`），ARCHIVE 页也走同一个确认，删除只有这一条路径。**开局部署 / 门阈校准装载页 = 机体启动序列**（`ThresholdLoadScreen`：整屏压黑 97%；正中 60 段光学环——已完成的段随进度点亮、白色扫描头独立绕圈；环下大标题、三行开机自检打字机、细进度条 + 百分比 + 真实装载行；**开局部署至少显示 4.5 秒**（`StartupDeployment.MinBootSeconds`），世界装得快也让启动序列读得出来）。**开局收尾必须走 `ThresholdLoadScreen.Reveal(秒)`**：黑幕保持不透明，再用 2.2 秒 smoothstep 单调节奏亮到游戏画面（**不做任何亮度抖动/闪烁**——8Hz 上电闪烁实测被玩家读成"画面在闪，像出故障"），`Hide()` 直接撤黑幕会把画面硬切，属缺陷。电量 HUD = 战术仪表块（切角框 + 手机状态栏式电池图标 `DrawBatteryIcon` + 百分比 + 冲刺/跳跃图标 + 5 段蓄力刻度 + 底部细线左端压状态色），**不画长条**。
 - **机器人第一视角层 = `Core/RobotVisor`（2026-12-16）**：自动生成、`DefaultExecutionOrder(-100)`（**比所有 HUD 先画**，电量块/准心/提示条/目标框都压在它之上）。只画视窗上下边轨与等分刻度、四角光学角标、开机自检打字机（每次 Play 一次，3 秒淡出）。**遥测只留右下两行**：方位、速度（坐标 / 视场 / 系统标识 / 张力 / 锚定仪表 / 横向扫掠线都已按需求撤掉——重复读数只会糊屏）。版面分区：左上 = 电量块，右上 = 订单板 / 值班播报 / 异常物计数。暂停 / 回收商店 / 装载页接管界面时整体收起。交互物由 `InteractionRunner.DrawTarget` 画成**投影到物体身上的目标框**（四角括号 + 中心十字 + 引线 + `[E] 文案` 与距离读数），出画面才退回中下提示条；**框的锚点取交互物及子物体渲染器的包围盒中心**（门的交互锚点在门根/贴地，直接投影会把框画到门槛上），每 0.25s 复算一次以跟上门板开合。准心受机体供电驱动：`Crosshair.SetSignal(0~1)` 只由 `BatterySystem` 每帧写，供电见底时准心变暗并掉帧闪烁。
 - **UI 文案与排版规则（2026-12-16 定式，方案 = A 终端档案 Terminal Dossier）**：**主菜单全英文**（含从主菜单进入的设置页：`MenuUi.SettingsPage(panel, false)`）；**游戏内全部中文**——HUD、交互提示、回收商店、订单板、值班播报、暂停菜单与暂停里的设置页。字体：正文/标签默认 `CrtTheme.Cjk`（NotoSansMonoCJKsc，中英文都能排）；`pixel:true` = ShareTechMono（只给纯英文小件）；`display:true` = BebasNeue（只给英文标题，**中文会掉字形，禁止**）；`CrtTheme.HasCjk` 按文案内容自动选族（`Panel`/`LightPanel` 标题、`MenuUi` 标签都已这么做）。按钮 = **无边框文字行**（`MenuUi.Button`：常态只有一条随文字收窄的淡分隔细线，悬停铺低透明度柔光 + 线转冰川青 + 文字提亮；点击热区仍是整行；成组按钮先 `MenuUi.FitWidth` 取本组最大宽度再统一传第 5 个参数）；列表项用 `MenuUi.LinkRow`。行高 48 / 行距 18（`MenuUi.RowH/RowGap`），别把按钮贴在一起、也别用方方正正的长条底板。⚠️ ShareTechMono **没有 CJK 与 `→ ✓ ─ 「」《》` 字形**：中文串一律走 Noto（可用全角标点与 `✓ ─ ▓`），纯英文串避开 `→`。
 
@@ -151,7 +158,7 @@ return ok + " :: " + (string)args[0];
 
 ### 5.2 回归清单（自然管线）
 
-0. 新增世界门最低验收（2026-10-17 定式）：① 实验室窗 `SelfTest` PASS；② 双向穿行落点 = 对门门洞前方 `ExitAdvanceMeters`（现役 0.25m，朝向保持行进方向），且穿门前后画面连续（落点与门洞取景同一个机位）；③ 站世界侧门前 2~4m 反看门洞，应看到实验室内部（门后净空 ≥4.5m，见 §4）。
+0. 新增世界门最低验收（2026-10-17 定式）：① 实验室窗 `SelfTest` PASS；② 双向穿行落点 = 对门门洞前方 `ExitAdvanceMeters`（现役 0.42m，朝向保持行进方向），且穿门前后画面连续（落点与门洞取景同一个机位）；③ 站世界侧门前 2~4m 反看门洞，应看到实验室内部（门后净空 ≥4.5m，见 §4）。
 1. Play → 走近实验室门（进 `preloadRadius`=15）→ 目标世界预载、两窗就绪（WorldStreamer 装载，灯随装载隔离）；
 2. E 开门（等动画到位，约 2.6s）→ 走过去：应在**贴到面板前 ~0.2m** 触发（不再穿模）；落点在对面门洞槽内、朝向保持行进方向；
 3. 从 Metro 侧走回来：同样通过；

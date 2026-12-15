@@ -155,11 +155,11 @@ public class InteractionRunner : MonoBehaviour
         CrtTheme.Fill(new Rect(right ? x1 + CrtTheme.Px(2f) : lx + labelW + CrtTheme.Px(2f), sy,
             CrtTheme.Px(12f), t), c);
 
-        var mainStyle = CrtTheme.Style(12, CrtTheme.Ink, false, false, TextAnchor.MiddleLeft);
+        var mainStyle = CrtTheme.Style(13, CrtTheme.Ink, false, false, TextAnchor.MiddleLeft, false, true);
         var subStyle = CrtTheme.Style(10, CrtTheme.InkDim, false, true, TextAnchor.MiddleLeft);
-        GUI.Label(new Rect(lx, Mathf.Round(sy - CrtTheme.Px(20f)), labelW, CrtTheme.Px(20f)),
+        CrtTheme.Label(new Rect(lx, Mathf.Round(sy - CrtTheme.Px(20f)), labelW, CrtTheme.Px(20f)),
             "[E] " + currentLabel, mainStyle);
-        GUI.Label(new Rect(lx, Mathf.Round(sy + CrtTheme.Px(2f)), labelW, CrtTheme.Px(16f)),
+        CrtTheme.Label(new Rect(lx, Mathf.Round(sy + CrtTheme.Px(2f)), labelW, CrtTheme.Px(16f)),
             dist.ToString("F1") + " m", subStyle);
     }
 

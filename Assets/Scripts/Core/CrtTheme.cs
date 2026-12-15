@@ -62,14 +62,76 @@ public static class CrtTheme
         }
     }
 
-    /// <summary>中文等宽字（NotoSansMonoCJKsc）：游戏内 UI 的默认正文字形，中英文都能排。</summary>
+    /// <summary>中文等宽字（NotoSansMonoCJKsc）作为兜底；正常走系统比例字体，见下。</summary>
     public static Font Cjk
     {
         get
         {
+            if (cjkResolved) return cjk;
+            cjkResolved = true;
+            cjk = OsCjk();
             if (cjk == null) cjk = Resources.Load<Font>("Sourced/Fonts/NotoSansMonoCJKsc-Regular");
             if (cjk == null) cjk = Mono;
             return cjk;
+        }
+    }
+
+    private static bool cjkResolved;
+
+    /// <summary>
+    /// 系统里的比例中文字体。优先级按"有笔画对比、非等宽"来排：
+    /// 微软雅黑 → 苹方 → 思源黑 → 黑体。
+    /// 为什么优先系统字体：包内的 NotoSansMonoCJKsc 是**等宽**中文——每个字占同样宽度、
+    /// 拉丁字母也被拉成同宽，满屏小字时节奏整齐到发硬，正是"终端 demo 味"。比例中文字体
+    /// 保留字形原有的疏密，读起来才像有人排过版。取不到就退回包内字体，任何环境都不缺字形。
+    /// </summary>
+    private static Font OsCjk()
+    {
+        string[] names =
+        {
+            "Microsoft YaHei UI", "Microsoft YaHei", "微软雅黑",
+            "PingFang SC", "Source Han Sans SC", "Noto Sans CJK SC", "SimHei"
+        };
+        try
+        {
+            var f = Font.CreateDynamicFontFromOSFont(names, 16);
+            return f != null && f.dynamic ? f : null;
+        }
+        catch (System.Exception)
+        {
+            return null;
+        }
+    }
+
+    private static Font data;
+
+    /// <summary>
+    /// 打字机衬线（Courier Prime）：菜单、档案、时间戳、序号等"被记录下来的东西"用它。
+    ///
+    /// 为什么不用 ShareTechMono：那套无衬线等宽 + 大字距是"科幻终端"的默认长相，
+    /// 满屏都是它就变成一眼 AI。打字机衬线带笔画对比与轻微不规则，读起来像人手写/打出来的档案，
+    /// 与冷青的机器界面形成"机器在播报、纸面在记录"的层次。
+    /// </summary>
+    public static Font Data
+    {
+        get
+        {
+            if (data == null) data = Resources.Load<Font>("Sourced/Fonts/CourierPrime-Regular");
+            if (data == null) data = Mono;
+            return data;
+        }
+    }
+
+    private static Font note;
+
+    /// <summary>手写体（Caveat）：只给"人留下的痕迹"用（批注、便签、页脚短句），一次画面最多一处。</summary>
+    public static Font Note
+    {
+        get
+        {
+            if (note == null) note = Resources.Load<Font>("Sourced/Fonts/Caveat-var");
+            if (note == null) note = Data;
+            return note;
         }
     }
 
@@ -122,11 +184,11 @@ public static class CrtTheme
     /// 默认族 = 中文等宽（Noto，中英文都能排）；<paramref name="pixel"/> = ShareTechMono（仅纯英文）；
     /// <paramref name="display"/> = BebasNeue（仅英文标题，中文会掉字形，禁止给中文用）。
     /// </summary>
-    public static GUIStyle Style(int size, Color color, bool wrap = true, bool pixel = false, TextAnchor anchor = TextAnchor.UpperLeft, bool display = false)
+    public static GUIStyle Style(int size, Color color, bool wrap = true, bool pixel = false, TextAnchor anchor = TextAnchor.UpperLeft, bool display = false, bool bold = false)
     {
         int fs = S(size);
         string kind = display ? "d" : (pixel ? "p" : "m");
-        string key = kind + fs + "|" + ColorUtility.ToHtmlStringRGBA(color) + "|" + (wrap ? 1 : 0) + "|" + (int)anchor;
+        string key = kind + (bold ? "B" : "-") + fs + "|" + ColorUtility.ToHtmlStringRGBA(color) + "|" + (wrap ? 1 : 0) + "|" + (int)anchor;
         GUIStyle st;
         if (Styles.TryGetValue(key, out st) && st != null) return st;
 
@@ -135,8 +197,65 @@ public static class CrtTheme
         {
             font = display ? Display : (pixel ? Mono : Cjk),
             fontSize = fs,
+            fontStyle = bold ? FontStyle.Bold : FontStyle.Normal,
             wordWrap = wrap,
             richText = true,
+            alignment = anchor,
+            clipping = TextClipping.Clip,
+            padding = new RectOffset(0, 0, 0, 0),
+            margin = new RectOffset(0, 0, 0, 0)
+        };
+        st.normal.textColor = color;
+        st.hover.textColor = color;
+        st.active.textColor = color;
+        st.focused.textColor = color;
+        Styles[key] = st;
+        return st;
+    }
+
+    /// <summary>打字机衬线样式（Courier Prime）。用于档案式小字：时间戳、序号、代号、页脚。</summary>
+    public static GUIStyle DataStyle(int size, Color color, TextAnchor anchor = TextAnchor.MiddleLeft, bool wrap = false)
+    {
+        int fs = S(size);
+        string key = "t" + fs + "|" + ColorUtility.ToHtmlStringRGBA(color) + "|" + (wrap ? 1 : 0) + "|" + (int)anchor;
+        GUIStyle st;
+        if (Styles.TryGetValue(key, out st) && st != null) return st;
+
+        var baseSkin = GUI.skin != null ? GUI.skin.label : new GUIStyle();
+        st = new GUIStyle(baseSkin)
+        {
+            font = Data,
+            fontSize = fs,
+            wordWrap = wrap,
+            richText = true,
+            alignment = anchor,
+            clipping = TextClipping.Clip,
+            padding = new RectOffset(0, 0, 0, 0),
+            margin = new RectOffset(0, 0, 0, 0)
+        };
+        st.normal.textColor = color;
+        st.hover.textColor = color;
+        st.active.textColor = color;
+        st.focused.textColor = color;
+        Styles[key] = st;
+        return st;
+    }
+
+    /// <summary>手写体样式（Caveat）。只用于单行短句，字号至少 14 才读得清。</summary>
+    public static GUIStyle NoteStyle(int size, Color color, TextAnchor anchor = TextAnchor.MiddleLeft)
+    {
+        int fs = Mathf.Max(14, S(size));
+        string key = "n" + fs + "|" + ColorUtility.ToHtmlStringRGBA(color) + "|" + (int)anchor;
+        GUIStyle st;
+        if (Styles.TryGetValue(key, out st) && st != null) return st;
+
+        var baseSkin = GUI.skin != null ? GUI.skin.label : new GUIStyle();
+        st = new GUIStyle(baseSkin)
+        {
+            font = Note,
+            fontSize = fs,
+            wordWrap = false,
+            richText = false,
             alignment = anchor,
             clipping = TextClipping.Clip,
             padding = new RectOffset(0, 0, 0, 0),
@@ -207,22 +326,50 @@ public static class CrtTheme
     /// 逐字绘制（带字距）。style 的垂直对齐生效，水平对齐由 anchor 决定；
     /// 空字符只占位不画。用于主标题与居中按钮的主标签。
     /// </summary>
-    public static void Tracked(Rect r, string text, GUIStyle st, float tracking = 2f, TextAnchor anchor = TextAnchor.MiddleCenter)
+    public static void Tracked(Rect r, string text, GUIStyle st, float tracking = 2f, TextAnchor anchor = TextAnchor.MiddleCenter, bool shadow = false)
+    {
+        if (shadow)
+        {
+            // 深色投影：字后面垫一层近黑，字才从画面里"立"出来（致命公司那种实心感）
+            var prevC = GUI.contentColor;
+            GUI.contentColor = new Color(0f, 0f, 0f, 0.85f);
+            TrackedPass(r, text, st, tracking, anchor, Mathf.Max(1f, Mathf.Round(Scale)));
+            GUI.contentColor = prevC;
+        }
+        TrackedPass(r, text, st, tracking, anchor, 0f);
+    }
+
+    private static void TrackedPass(Rect r, string text, GUIStyle st, float tracking, TextAnchor anchor, float offset)
     {
         if (string.IsNullOrEmpty(text)) return;
-        float x = r.x;
+        float x = r.x + offset;
         if (anchor == TextAnchor.MiddleCenter || anchor == TextAnchor.UpperCenter || anchor == TextAnchor.LowerCenter)
-            x = r.x + (r.width - TrackedWidth(text, st, tracking)) * 0.5f;
+            x = r.x + (r.width - TrackedWidth(text, st, tracking)) * 0.5f + offset;
         else if (anchor == TextAnchor.MiddleRight || anchor == TextAnchor.UpperRight || anchor == TextAnchor.LowerRight)
-            x = r.xMax - TrackedWidth(text, st, tracking);
+            x = r.xMax - TrackedWidth(text, st, tracking) + offset;
 
         for (int i = 0; i < text.Length; i++)
         {
             char ch = text[i];
             float w = CharWidth(ch, st);
-            if (ch != ' ') GUI.Label(new Rect(x, r.y, w + 2f, r.height), Content(ch), st);
+            if (ch != ' ') GUI.Label(new Rect(x, r.y + offset, w + 2f, r.height), Content(ch), st);
             x += w + tracking;
         }
+    }
+
+    /// <summary>普通标签 + 深色投影（不逐字排字距的场合用它）。</summary>
+    public static void Label(Rect r, string text, GUIStyle st, bool shadow = true)
+    {
+        if (string.IsNullOrEmpty(text)) return;
+        if (shadow)
+        {
+            var prevC = GUI.contentColor;
+            GUI.contentColor = new Color(0f, 0f, 0f, 0.85f);
+            float d = Mathf.Max(1f, Mathf.Round(Scale));
+            GUI.Label(new Rect(r.x + d, r.y + d, r.width, r.height), text, st);
+            GUI.contentColor = prevC;
+        }
+        GUI.Label(r, text, st);
     }
 
     // ── 贴图 ──
@@ -686,6 +833,48 @@ public static class CrtTheme
         }
     }
 
+    private static Texture2D fadeRule;
+
+    /// <summary>两端渐隐的细线贴图（96×1，白 alpha 渐变；颜色由 GUI.color 上色）。</summary>
+    private static Texture2D FadeRuleTex
+    {
+        get
+        {
+            if (fadeRule != null) return fadeRule;
+            const int N = 96;
+            fadeRule = new Texture2D(N, 1, TextureFormat.RGBA32, false)
+            {
+                hideFlags = HideFlags.DontSave,
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+            var px = new Color32[N];
+            for (int i = 0; i < N; i++)
+            {
+                float t = i / (float)(N - 1);
+                float a = Mathf.Min(Mathf.Clamp01(t / 0.18f), Mathf.Clamp01((1f - t) / 0.18f));
+                a = a * a * (3f - 2f * a);      // 两端用 smoothstep 淡出，中段实心
+                px[i] = new Color32(255, 255, 255, (byte)(a * 255f));
+            }
+            fadeRule.SetPixels32(px);
+            fadeRule.Apply();
+            return fadeRule;
+        }
+    }
+
+    /// <summary>
+    /// 两端渐隐的细线（1px）。所有"分隔"都用它，不用一条从这头贯到那头的实线——
+    /// 满屏等长实线是最强的"表格/模板"感来源，渐隐线把视线交给内容而不是框。
+    /// </summary>
+    public static void Rule(Rect r, Color c)
+    {
+        if (r.width < 2f || r.height <= 0f) return;
+        var prev = GUI.color;
+        GUI.color = c;
+        GUI.DrawTexture(r, FadeRuleTex, ScaleMode.StretchToFill, true);
+        GUI.color = prev;
+    }
+
     /// <summary>
     /// HUD 面板（工业终端）：炭底 + 机柜网格纹理 + 切角战术框 + 标题带（左侧琥珀竖标）。
     /// </summary>
@@ -704,10 +893,10 @@ public static class CrtTheme
             float hdrH = Px(22f);
             Fill(new Rect(r.x + t, r.y + t, r.width - t * 2f, hdrH), new Color(1f, 1f, 1f, 0.045f));
             Fill(new Rect(r.x + t, r.y + t, Mathf.Max(2f, Px(3f)), hdrH), Done);
-            var st = Style(10, Ink, false, !HasCjk(title), TextAnchor.MiddleLeft);
+            var st = Style(11, Ink, false, !HasCjk(title), TextAnchor.MiddleLeft, false, true);
             Tracked(new Rect(r.x + Px(14f), r.y + Px(3f), r.width - Px(28f), Px(18f)), title, st,
-                HasCjk(title) ? 1.6f : 2.4f, TextAnchor.MiddleLeft);
-            Fill(new Rect(r.x + t, r.y + t + hdrH, r.width - t * 2f, t),
+                HasCjk(title) ? 0.5f : 1.8f, TextAnchor.MiddleLeft, true);
+            Rule(new Rect(r.x + Px(10f), r.y + t + hdrH, r.width - Px(20f), t),
                 new Color(InkDim.r, InkDim.g, InkDim.b, 0.30f));
         }
     }
@@ -730,10 +919,14 @@ public static class CrtTheme
             float hdrH = Px(30f);
             Fill(new Rect(r.x + t, r.y + t, r.width - t * 2f, hdrH), BeigeHeader);
             Fill(new Rect(r.x + t, r.y + t, Mathf.Max(2f, Px(4f)), hdrH), Done);
-            var st = Style(11, Ink, false, !HasCjk(title), TextAnchor.MiddleLeft);
+            // 标题：英文走打字机衬线（档案抬头），中文走 Noto 且不加字距
+            bool cjkTitle = HasCjk(title);
+            var st = cjkTitle
+                ? Style(13, Ink, false, false, TextAnchor.MiddleLeft, false, true)
+                : DataStyle(13, Ink, TextAnchor.MiddleLeft);
             Tracked(new Rect(r.x + Px(18f), r.y + Px(7f), r.width - Px(36f), Px(22f)), title, st,
-                HasCjk(title) ? 1.6f : 2.6f, TextAnchor.MiddleLeft);
-            Fill(new Rect(r.x + t, r.y + t + hdrH, r.width - t * 2f, t),
+                cjkTitle ? 0.4f : 1.0f, TextAnchor.MiddleLeft, true);
+            Rule(new Rect(r.x + Px(8f), r.y + t + hdrH, r.width - Px(16f), t),
                 new Color(InkDim.r, InkDim.g, InkDim.b, 0.28f));
         }
     }

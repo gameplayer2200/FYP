@@ -12,7 +12,7 @@ using UnityEngine;
 public class MainMenu : MonoBehaviour
 {
     private enum Page { Root, Settings, Delete }
-    private enum Confirm { None, NewGame }
+    private enum Confirm { None, NewGame, Delete }
 
     private Page page;
     private Confirm confirm;
@@ -54,31 +54,34 @@ public class MainMenu : MonoBehaviour
         // 右侧：建筑蓝图 × 虚掩之门视觉主图
         DrawDoorwayArtwork(dividerX, sw, sh);
 
-        // 标题区：OPERATION（小字距）压在 THRESHOLD（BebasNeue 大字）上方
+        // 标题区：一枚宽字距小字 kicker 压在 THRESHOLD（BebasNeue 大字，紧字距）上方。
+        // 宽字距只在这种"极小字号 + 极短词"的位置成立；按钮标签不再拉字距（那是"AI 海报感"的来源）。
         float ty = Mathf.Max(CrtTheme.Px(44f), Mathf.Round(sh * 0.10f));
-        CrtTheme.Tracked(new Rect(mx, ty, leftW, CrtTheme.Px(14f)), "FYP // OPERATIONS DIVISION",
-            CrtTheme.Style(10, CrtTheme.Done, false, true, TextAnchor.MiddleLeft), 3f, TextAnchor.MiddleLeft);
+        var kicker = CrtTheme.Style(13, CrtTheme.Done, false, false, TextAnchor.MiddleLeft, true);
+        CrtTheme.Tracked(new Rect(mx, ty, leftW, CrtTheme.Px(14f)), "OPERATION", kicker, 7f, TextAnchor.MiddleLeft);
+        float kickW = CrtTheme.TrackedWidth("OPERATION", kicker, 7f);
+        CrtTheme.Tracked(new Rect(mx + kickW + CrtTheme.Px(20f), ty + CrtTheme.Px(1f), leftW, CrtTheme.Px(12f)),
+            "FYP // 07", CrtTheme.DataStyle(9, CrtTheme.InkFaint, TextAnchor.MiddleLeft), 1.6f, TextAnchor.MiddleLeft);
+        CrtTheme.Rule(new Rect(mx, ty + CrtTheme.Px(18f), leftW * 0.72f, Mathf.Max(1f, Mathf.Round(CrtTheme.Scale))),
+            new Color(CrtTheme.Done.r, CrtTheme.Done.g, CrtTheme.Done.b, 0.35f));
 
-        CrtTheme.Tracked(new Rect(mx, ty + CrtTheme.Px(14f), leftW, CrtTheme.Px(26f)), "OPERATION",
-            CrtTheme.Style(22, CrtTheme.InkDim, false, false, TextAnchor.MiddleLeft, true), 7f, TextAnchor.MiddleLeft);
-
-        float titleY = ty + CrtTheme.Px(40f);
+        float titleY = ty + CrtTheme.Px(30f);
         CrtTheme.Tracked(new Rect(mx - CrtTheme.Px(2f), titleY, leftW, CrtTheme.Px(88f)), "THRESHOLD",
-            CrtTheme.Style(78, CrtTheme.Ink, false, false, TextAnchor.MiddleLeft, true), 2f, TextAnchor.MiddleLeft);
+            CrtTheme.Style(86, CrtTheme.Ink, false, false, TextAnchor.MiddleLeft, true, true), 0.5f, TextAnchor.MiddleLeft, true);
 
-        float subY = titleY + CrtTheme.Px(92f);
+        float subY = titleY + CrtTheme.Px(96f);
         CrtTheme.Tracked(new Rect(mx, subY, leftW, CrtTheme.Px(16f)), "THE BEYOND",
-            CrtTheme.Style(11, CrtTheme.Done, false, true, TextAnchor.MiddleLeft), 6f, TextAnchor.MiddleLeft);
+            CrtTheme.Style(12, CrtTheme.Done, false, false, TextAnchor.MiddleLeft, true, true), 4.5f, TextAnchor.MiddleLeft, true);
         CrtTheme.Fill(new Rect(mx, subY + CrtTheme.Px(24f), CrtTheme.Px(56f), CrtTheme.Px(2f)), CrtTheme.Done);
 
-        // 左下角氛围两行，与菜单同一列起排（不靠右）
-        float footY = sh - CrtTheme.Px(100f);
-        GUI.Label(new Rect(mx, footY, leftW, CrtTheme.Px(40f)),
-            "A DOOR OPENS INTO A PLACE WITHOUT LOGIC.\nRETURN BEFORE THE WAY BACK SEALS.",
-            CrtTheme.Style(10, CrtTheme.InkFaint, true, true, TextAnchor.LowerLeft));
+        // 左下角：一行手写便签（人留下的痕迹）+ 一行打字机操作提示
+        float footY = sh - CrtTheme.Px(104f);
+        GUI.Label(new Rect(mx, footY, leftW, CrtTheme.Px(44f)),
+            "A door opens into a place without logic.\nReturn before the way back seals.",
+            CrtTheme.NoteStyle(16, CrtTheme.InkDim, TextAnchor.LowerLeft));
         GUI.Label(new Rect(mx, sh - CrtTheme.Px(46f), leftW, CrtTheme.Px(18f)),
-            "SELECT WITH MOUSE · ESC TO QUIT",
-            CrtTheme.Style(9, CrtTheme.InkFaint, false, true, TextAnchor.MiddleLeft));
+            "SELECT · RIGHT-CLICK TO DELETE · ESC",
+            CrtTheme.DataStyle(9, CrtTheme.InkFaint, TextAnchor.MiddleLeft));
 
         // 模态子页（设置 / 删除存档 / 覆盖确认）居中弹出
         if (page == Page.Settings)
@@ -101,7 +104,7 @@ public class MainMenu : MonoBehaviour
             GUI.Label(new Rect(px, py, pw, CrtTheme.Px(80f)),
                 "Slot " + pendingSlot + " restarts from the laboratory and clears gear and points back to the\n"
                 + "starting loadout. The save in this slot (" + SaveSystem.SavedAtText(pendingSlot) + ") will be overwritten.",
-                CrtTheme.Style(12, CrtTheme.Ink, true, true, TextAnchor.UpperCenter));
+                CrtTheme.DataStyle(11, CrtTheme.Ink, TextAnchor.UpperCenter, true));
             py = panel.yMax - CrtTheme.Px(60f);
             float bw = (pw - CrtTheme.Px(12f)) * 0.5f;
             float pairW = Mathf.Max(MenuUi.FitWidth("CONFIRM", "OVERWRITE SLOT " + pendingSlot, CrtTheme.Px(MenuUi.RowH), bw),
@@ -114,6 +117,36 @@ public class MainMenu : MonoBehaviour
             }
             if (MenuUi.Button(new Rect(px + bw + CrtTheme.Px(12f), py, bw, CrtTheme.Px(MenuUi.RowH)),
                     "CANCEL", "KEEP EXISTING", true, pairW))
+                confirm = Confirm.None;
+            return;
+        }
+
+        if (confirm == Confirm.Delete)
+        {
+            MenuUi.Dim(0.72f);
+            var panel = MenuUi.Centered(440f, 236f);
+            CrtTheme.LightPanel(panel, "DELETE SAVE");
+            float px = panel.x + CrtTheme.Px(24f);
+            float pw = panel.width - CrtTheme.Px(48f);
+            float py = panel.y + CrtTheme.Px(48f);
+            string when = SaveSystem.SavedAtText(pendingSlot);
+            GUI.Label(new Rect(px, py, pw, CrtTheme.Px(76f)),
+                "Slot " + pendingSlot + (string.IsNullOrEmpty(when) ? " is empty." : " · " + when) + "\n"
+                + "This save will be permanently deleted. It cannot be recovered.",
+                CrtTheme.DataStyle(11, CrtTheme.Ink, TextAnchor.UpperCenter, true));
+            py = panel.yMax - CrtTheme.Px(60f);
+            float bw = (pw - CrtTheme.Px(12f)) * 0.5f;
+            float pairW = Mathf.Max(MenuUi.FitWidth("DELETE", "SLOT " + pendingSlot, CrtTheme.Px(MenuUi.RowH), bw),
+                MenuUi.FitWidth("KEEP", "DO NOTHING", CrtTheme.Px(MenuUi.RowH), bw));
+            if (MenuUi.Button(new Rect(px, py, bw, CrtTheme.Px(MenuUi.RowH)), "DELETE",
+                    "SLOT " + pendingSlot, true, pairW))
+            {
+                SaveSystem.Delete(pendingSlot);
+                GameFlow.SetStatus("SLOT " + pendingSlot + " DELETED", 3f);
+                confirm = Confirm.None;
+            }
+            if (MenuUi.Button(new Rect(px + bw + CrtTheme.Px(12f), py, bw, CrtTheme.Px(MenuUi.RowH)),
+                    "KEEP", "DO NOTHING", true, pairW))
                 confirm = Confirm.None;
             return;
         }
@@ -140,11 +173,15 @@ public class MainMenu : MonoBehaviour
                 int s = slot;
                 bool has = SaveSystem.GetSummary(s).exists;
                 any |= has;
-                if (MenuUi.Button(new Rect(px, py, pw, CrtTheme.Px(MenuUi.RowH)), "DELETE SLOT " + s,
-                    has ? SaveSystem.SavedAtText(s) : "EMPTY", has, groupW))
+                bool right;
+                bool left = MenuUi.Button(new Rect(px, py, pw, CrtTheme.Px(MenuUi.RowH)), "DELETE SLOT " + s,
+                    has ? SaveSystem.SavedAtText(s) : "EMPTY", has, groupW, out right);
+                // 删除只有一条路径：先弹确认框，确认之后才真的删（左键、右键都走这里）
+                if (left || right)
                 {
-                    SaveSystem.Delete(s);
-                    GameFlow.SetStatus("SLOT " + s + " DELETED", 3f);
+                    pendingSlot = s;
+                    confirm = Confirm.Delete;
+                    return;
                 }
                 py += pStep;
             }
@@ -165,7 +202,7 @@ public class MainMenu : MonoBehaviour
         {
             GUI.Label(new Rect(mx, y, w, CrtTheme.Px(24f)),
                 "ENTERING THE LABORATORY" + (CrtTheme.Blink() ? " _" : ""),
-                CrtTheme.Style(12, CrtTheme.Done, false, true, TextAnchor.MiddleLeft));
+                CrtTheme.DataStyle(12, CrtTheme.Done, TextAnchor.MiddleLeft));
             return;
         }
 
@@ -183,15 +220,33 @@ public class MainMenu : MonoBehaviour
             int s = slot;
             bool has = SaveSystem.GetSummary(s).exists;
             string sub = "SLOT " + s + " · " + (has ? SaveSystem.SavedAtText(s) : "EMPTY");
-            if (MenuUi.Button(new Rect(mx, y, w, CrtTheme.Px(MenuUi.RowH)),
-                    has ? "CONTINUE" : "NEW GAME", sub, true, slotW))
+            // 左侧档位序号：给三行档位一条不对称的起点，避免整屏全是"居中块"的死板节奏
+            GUI.Label(new Rect(mx, y, CrtTheme.Px(26f), CrtTheme.Px(MenuUi.RowH)),
+                "0" + s, CrtTheme.Style(11, has ? CrtTheme.InkDim : CrtTheme.InkFaint,
+                    false, false, TextAnchor.MiddleLeft, true));
+            bool right;
+            bool left = MenuUi.Button(new Rect(mx, y, w, CrtTheme.Px(MenuUi.RowH)),
+                has ? "CONTINUE" : "NEW GAME", sub, true, slotW, out right);
+            if (left)
             {
                 if (has) GameFlow.LoadSavedGame(s);
                 else GameFlow.StartNewGame(s);
                 return;
             }
+            // 右键 = 删这个档（有档才响应；空档行本身不可点）
+            if (right && has)
+            {
+                pendingSlot = s;
+                confirm = Confirm.Delete;
+                return;
+            }
             y += step;
         }
+
+        // 右键删档的入口提示：不做成按钮，只交代操作方式，避免再加一行可点项
+        GUI.Label(new Rect(mx, y - CrtTheme.Px(2f), w, CrtTheme.Px(14f)),
+            "RIGHT-CLICK A SLOT TO DELETE ITS SAVE",
+            CrtTheme.Style(9, CrtTheme.InkFaint, false, true, TextAnchor.MiddleCenter));
 
         y += CrtTheme.Px(20f);
         int link = MenuUi.LinkRow(new Rect(mx, y, w, CrtTheme.Px(20f)),
@@ -211,7 +266,7 @@ public class MainMenu : MonoBehaviour
         string status = GameFlow.Status;
         if (!string.IsNullOrEmpty(status))
             GUI.Label(new Rect(mx, y + CrtTheme.Px(26f), w, CrtTheme.Px(20f)), status,
-                CrtTheme.Style(10, CrtTheme.Warn, false, true, TextAnchor.MiddleLeft));
+                CrtTheme.DataStyle(10, CrtTheme.Warn, TextAnchor.MiddleLeft));
     }
 
     // ─────────────────────────────────────────────────────────────

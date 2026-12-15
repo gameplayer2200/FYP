@@ -144,10 +144,7 @@ public class ThresholdLoadScreen : MonoBehaviour
             float rt = Time.unscaledTime - revealAt;
             float k = Mathf.Clamp01(rt / revealSeconds);
             float ease = k * k * (3f - 2f * k);          // smoothstep：起落都不生硬
-            float cover = 1f - ease;
-            // 开头 0.6 秒叠一点 CRT 上电闪烁：亮起来的过程有"通电"的质感，而不是纯线性淡出
-            if (rt < 0.6f) cover = Mathf.Clamp01(cover - 0.07f * Mathf.Abs(Mathf.Sin(rt * 53f)));
-            DrawCover(cover, w, h);
+            DrawCover(1f - ease, w, h);                  // 单调节奏的平滑亮起（不做亮度抖动）
             return;
         }
 
@@ -177,7 +174,7 @@ public class ThresholdLoadScreen : MonoBehaviour
 
         // 顶：启动序列标签
         CrtTheme.Tracked(new Rect(x, y, colW, CrtTheme.Px(14f)), "视觉系统 · 启动序列",
-            CrtTheme.Style(10, CrtTheme.InkDim, false, false, TextAnchor.MiddleCenter), 3f, TextAnchor.MiddleCenter);
+            CrtTheme.Style(10, CrtTheme.InkDim, false, false, TextAnchor.MiddleCenter), 1.2f, TextAnchor.MiddleCenter);
 
         // 光学环
         float cx = Mathf.Round(w * 0.5f);
@@ -188,7 +185,7 @@ public class ThresholdLoadScreen : MonoBehaviour
         string title = deploymentMode ? "开局部署" : "门阈校准";
         float ty = cy + CrtTheme.Px(74f);
         CrtTheme.Tracked(new Rect(x, ty, colW, CrtTheme.Px(34f)), title,
-            CrtTheme.Style(24, CrtTheme.Ink, false, false, TextAnchor.MiddleCenter), 3f, TextAnchor.MiddleCenter);
+            CrtTheme.Style(26, CrtTheme.Ink, false, false, TextAnchor.MiddleCenter), 0.6f, TextAnchor.MiddleCenter);
 
         // 开机自检：逐行打出，当前行亮、旧行暗
         string[] lines = { "电源链路 接通", "视觉子系统 上线", "眼机标定 完成" };

@@ -42,6 +42,14 @@ public class PortalWindow : MonoBehaviour
     [SerializeField] private string pairPartnerScene;
     [SerializeField] private string pairPartnerDoor;
 
+    /// <summary>
+    /// 运行时自愈出来的真实目标世界：门名推导给出的场景里找不到对面那扇门时，
+    /// 在其它已装载世界里按门名找到它，并把它的场景记在这里（优先级低于显式配对、高于门名推导）。
+    /// 修掉的正是"链式世界的副门推不出主门在哪"——例如 `anywhere-door-Flooded-Grounds-A`
+    /// 默认会兜底回实验室，实际它在工厂；没有这个字段，那扇门永远是"配对已失效"。
+    /// </summary>
+    private string runtimePartnerScene;
+
     [Header("取景参数（Link 为空时的兜底值）")]
     [SerializeField] private int rtHeight = 720;
     [SerializeField] private float farClip = 200f;
@@ -114,18 +122,23 @@ public class PortalWindow : MonoBehaviour
     [SerializeField] private float crossPlaneTolerance = 1.5f;
     [Tooltip("提前触发量（米）：玩家离门根平面还有这么远、且朝门里走时就传送。\n" +
              "投影屏面板贴着门根平面往前约 5cm，贴到 5cm 内会被相机近裁剪切掉，看起来像穿模；\n" +
-             "提前量要盖住它再加一帧的移动步长。落点会做反向补偿，出场位置不受影响。")]
-    [SerializeField] private float crossPlaneLead = 0.25f;
+             "提前量还要盖住门框/墙体的厚度——落点比触发面再退 2cm，所以提前量直接决定落点。\n" +
+             "0.40 = 落点 0.42m，与早期稳定值 0.45 接近，门外净空足够，不会落在门框里。")]
+    [SerializeField] private float crossPlaneLead = 0.40f;
 
     /// <summary>
-    /// 落点补偿（米）= 提前触发量，下限 0.18。
+    /// 落点补偿（米）= 提前触发量 + 2cm，下限 0.18。
     ///
-    /// 门洞取景的虚拟相机摆在「玩家眼位的镜像点」上，也就是门前 crossPlaneLead 米处；
-    /// 落点必须落在同一个距离，穿门前后才是同一个机位（否则画面会在落地一帧"切一截"）。
-    /// 下限 0.18 避免落进主相机近裁剪面（0.1m）或门板厚度里；现役门 crossPlaneLead = 0.25。
+    /// 两个约束同时成立才不返工：
+    ///   ① **必须比 crossPlaneLead 略大**（绝不能相等）：落点正好压在触发面上时，落地后的
+    ///      prevDot 贴着触发面，「跨过触发面」永远不成立——从对面走回来时门不响应（实测 bug）。
+    ///      2cm 余量的视觉代价只有 2cm + 一帧步长，肉眼几乎看不出。
+    ///   ② **必须够远**：落点就是玩家在对面世界的站位，门框/墙是有厚度的，太近会落在门框里
+    ///      （角色被顶住、镜头贴墙）。0.45m 是长期验证过的安全值，所以触发量提到 0.40，
+    ///      落点 = 0.42，两边都满足。
     /// 预热渲染（门洞视角 / 穿门视角）也用它——预热的那一帧必须就是玩家真正会看到的那一帧。
     /// </summary>
-    private float ExitAdvanceMeters { get { return Mathf.Max(0.18f, crossPlaneLead); } }
+    private float ExitAdvanceMeters { get { return Mathf.Max(0.18f, crossPlaneLead + 0.02f); } }
 
     [Header("调试")]
     [Tooltip("显示屏幕底部的调试信息（定稿后设 false）")]
@@ -183,6 +196,8 @@ public class PortalWindow : MonoBehaviour
     /// </summary>
     private const float CloseBypassSqr = 2.5f * 2.5f;
     private float prevDot;               // 上一帧玩家在门平面法线上的带符号距离（穿行判定基准）
+    private float lastRejectLog;          // 穿门被否日志的限频时间戳（每秒最多一条）
+    private static int dumpFrame = -1;    // F9 诊断的帧闸（多扇门同时按 F9 只打一份）
     private float cooldown;              // 穿行冷却
 
     // ── 照片模式（远距离静态帧）──
@@ -278,6 +293,7 @@ public class PortalWindow : MonoBehaviour
         {
             if (!autoPair) return link != null ? link.WorldSceneName : null;
             if (HasExplicitPair) return pairPartnerScene;
+            if (!string.IsNullOrEmpty(runtimePartnerScene)) return runtimePartnerScene;
             return DerivePartnerScene();
         }
     }
@@ -306,6 +322,11 @@ public class PortalWindow : MonoBehaviour
     // ─────────────────────────────────────────────────────────────
     private void Update()
     {
+        if (Input.GetKeyDown(KeyCode.F9) && dumpFrame != Time.frameCount)
+        {
+            dumpFrame = Time.frameCount;
+            DumpAll();
+        }
         if (srcFrame == null) return;
         if (!autoPair && link == null) return;
         if (!PlayerRef.IsReady) return;
@@ -355,36 +376,41 @@ public class PortalWindow : MonoBehaviour
     private void OnWorldLoaded(AsyncOperation op)
     {
         if (ready) return;   // 幂等：只初始化一次，避免重复创建相机/取景屏
-        var scene = SceneManager.GetSceneByName(ResolvedWorldSceneName);
-        if (!scene.isLoaded) { Debug.LogError("[PortalWindow] 目标场景未加载：" + ResolvedWorldSceneName, this); return; }
 
-        // 自配对护栏：门名（或用错配置的 WorldLink）把"目标世界"指到了本门自己所在的世界，
-        // 于是配对门被找成它自己 —— 穿行时落点会落在**门背面 0.02m**，也就是挂门的那堵墙里，
-        // 表现为"穿模 / 被墙挤出去 / 掉出世界"，而且这扇门永远回不到对面世界。
-        // 典型的起错名：世界 X 场景里放了 `anywhere-door-X-A`（约定里 `-A` = 不在 X 里、通往 X 的门）。
-        // 这里直接判为配置错误停用，不再"静默地把自己当对面"。
-        if (scene == gameObject.scene)
+        // 找门时按候选名列表逐个试（见 DerivePartnerDoorCandidates）：对面名字差一点也能连上。
+        var partnerCandidates = DerivePartnerDoorCandidates(gameObject.name, gameObject.scene.name);
+        var scene = SceneManager.GetSceneByName(ResolvedWorldSceneName);
+        destFrame = scene.isLoaded ? FindDoor(scene, partnerCandidates) : null;
+
+        // 跨场景自愈：名字推导对**链式世界的副门**是失灵的——`anywhere-door-X-A` 只能推出"X"
+        // 这个名字，推不出主门摆在哪，于是兜底回实验室。实验室里当然没有这扇门，配对直接停用，
+        // 表现就是"从工厂夜/水淹区回不去"。
+        // 解法：推导出的世界里找不到，就在其它已装载世界按门名再找一次；找到了就把真实场景
+        // 记进 runtimePartnerScene（ResolvedWorldSceneName 优先用它），流送器与穿行都跟着修正。
+        if (destFrame == null)
         {
-            Debug.LogError("[PortalWindow] 门名推导出的目标世界就是本门自己所在的世界（" + ResolvedWorldSceneName
-                           + "）——配对成了自己。世界侧的门应叫 `anywhere-door-X`（不带 -A），"
-                           + "`-A` 只用于实验室等「外面」的门。本门停用。", this);
+            destFrame = FindDoorAcrossLoadedScenes(partnerCandidates, out scene);
+            if (destFrame != null) runtimePartnerScene = scene.name;
+        }
+
+        if (destFrame == null)
+        {
+            Debug.LogError("[PortalWindow] 目标世界里找不到门：" + ResolvedWorldDoorName
+                           + "（" + ResolvedWorldSceneName + (scene.isLoaded ? "" : "，场景未加载")
+                           + "）。已尝试的名字：" + string.Join(" / ", partnerCandidates.ToArray())
+                           + "。配对已失效，本门停用。请用 FYP/门配对/一键配对并配齐 修复。", this);
             failed = true;
             return;
         }
 
-        // 找不到配对门 / 门洞平面属于**配置错误**（对面那扇门被删了或挪走了），
-        // 不是暂时的：置 failed 彻底放弃，否则 ready 永远为 false，Update 会每帧重试刷屏。
-        // 修好配对后重进 Play 即可（或点菜单 FYP/门配对/一键配对并配齐）。
-        // 找门时按候选名列表逐个试（见 DerivePartnerDoorCandidates）：对面名字差一点也能连上。
-        var partnerCandidates = DerivePartnerDoorCandidates(gameObject.name, gameObject.scene.name);
-        destFrame = FindDoor(scene, partnerCandidates);
-        if (destFrame == null)
+        // 自配对护栏：门名（或用错配置的 WorldLink）把"目标世界"指到了本门自己所在的世界，
+        // 于是配对门被找成它自己 —— 穿行时落点会落在**门背面 0.02m**，也就是挂门的那堵墙里，
+        // 表现为"穿模 / 被墙挤出去 / 掉出世界"，而且这扇门永远回不到对面世界。
+        if (scene == gameObject.scene)
         {
-            Debug.LogError("[PortalWindow] 目标世界里找不到门：" + ResolvedWorldDoorName
-                           + "（" + ResolvedWorldSceneName + "）。已尝试的名字："
-                           + string.Join(" / ", partnerCandidates.ToArray())
-                           + "。配对已失效，本门停用。"
-                           + "请用 FYP/门配对/一键配对并配齐 修复。", this);
+            Debug.LogError("[PortalWindow] 配对门落在本门自己所在的世界（" + scene.name
+                           + "）——配对成了自己。世界侧的门应叫 `anywhere-door-X`（不带 -A）。本门停用。", this);
+            destFrame = null;
             failed = true;
             return;
         }
@@ -484,6 +510,8 @@ public class PortalWindow : MonoBehaviour
             if (string.IsNullOrEmpty(name)) continue;
             foreach (var root in roots)
             {
+                // 门自己就摆在场景根上（现役门几乎都是这样）：先比根名，再比它的直接子物体
+                if (string.Equals(root.name, name, System.StringComparison.OrdinalIgnoreCase)) return root.transform;
                 var f = root.transform.Find(name);
                 if (f != null) return f;
             }
@@ -493,6 +521,7 @@ public class PortalWindow : MonoBehaviour
             {
                 foreach (var root in roots)
                 {
+                    if (string.Equals(root.name, swapped, System.StringComparison.OrdinalIgnoreCase)) return root.transform;
                     var f = root.transform.Find(swapped);
                     if (f != null) return f;
                 }
@@ -515,9 +544,52 @@ public class PortalWindow : MonoBehaviour
         return null;
     }
 
-    // ─────────────────────────────────────────────────────────────
-    // 穿行：玩家真的从门洞走过去 → 瞬移到对面门
-    // ─────────────────────────────────────────────────────────────
+    /// <summary>
+    /// 在**其它已装载场景**里按候选名找配对门（推导出的目标世界找不到时的自愈路径）。
+    /// 只排除本门所在场景：配对门不可能在同一场景里（那就是自配对）。
+    /// </summary>
+    private Transform FindDoorAcrossLoadedScenes(List<string> candidates, out Scene foundScene)
+    {
+        foundScene = default;
+        for (int i = 0; i < SceneManager.sceneCount; i++)
+        {
+            var s = SceneManager.GetSceneAt(i);
+            if (!s.isLoaded || s == gameObject.scene) continue;
+            var t = FindDoor(s, candidates);
+            if (t == null) continue;
+            foundScene = s;
+            return t;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// F9 诊断：把场内每扇门的配对状态打进控制台（目标世界 / 配对门 / 取景是否就绪）。
+    /// 排查"某个方向传不过去"时先按一次 F9——配对错、场景没加载、门洞平面缺失都会直接写出来。
+    /// </summary>
+    public static void DumpAll()
+    {
+        var all = FindObjectsOfType<PortalWindow>(true);
+        System.Text.StringBuilder sb = new System.Text.StringBuilder(512);
+        sb.Append("[Portal] 共 ").Append(all.Length).Append(" 扇门：");
+        for (int i = 0; i < all.Length; i++)
+        {
+            var w = all[i];
+            if (w == null) continue;
+            sb.Append("\n  · ").Append(w.gameObject.name)
+              .Append(" @").Append(w.gameObject.scene.name)
+              .Append(" → 目标=").Append(w.ResolvedWorldSceneName ?? "null")
+              .Append(" 配对门=").Append(w.ResolvedWorldDoorName ?? "null")
+              .Append(" 就绪=").Append(w.ready)
+              .Append(" 失败=").Append(w.failed)
+              .Append(" 对面=").Append(w.destFrame != null ? w.destFrame.name : "无")
+              .Append(" 门开=").Append(w.door != null && w.door.IsOpen)
+              .Append(" 提前量=").Append(w.crossPlaneLead.ToString("F2"))
+              .Append(" 显式配对=").Append(w.HasExplicitPair)
+              .Append(" 自愈场景=").Append(string.IsNullOrEmpty(w.runtimePartnerScene) ? "无" : w.runtimePartnerScene);
+        }
+        Debug.Log(sb.ToString());
+    }
     /// <summary>
     /// 穿行判定：记录玩家在门平面法线上的带符号投影（米），跨过**提前触发面**即传送。
     /// 触发面在门根平面往接近侧偏 crossPlaneLead 米——面板贴着根平面，玩家贴太近时
@@ -546,13 +618,43 @@ public class PortalWindow : MonoBehaviour
                        && Mathf.Sign(dotNow - trigger) != Mathf.Sign(prevDot - trigger) // 跨过触发面
                        && Mathf.Abs(dotNow - trigger) < crossPlaneTolerance    // 且确实在门洞附近（防远处误传送）
                        && inward;
+
+        // 兜底 ①：跨过门根平面本身也一定算穿门。
+        bool crossedPlane = prevDot != 0f
+                            && (prevDot < 0f ? dotNow >= 0f : dotNow <= 0f)
+                            && Mathf.Abs(dotNow) < crossPlaneLead
+                            && inward;
+
+        // 兜底 ②（最重要）：**状态判定**，不是事件。
+        // 上面两条都是"跨过某个面"的上升沿事件——只要那一下被否掉（门正好关着 / 人还在门洞侧边），
+        // 事件就被吞了，玩家站在触发面外侧再也等不到第二次，表现为"走进门洞什么都不发生"。
+        // 而门洞的投影面板是实体，人最多只能走到门前约 0.35m（被面板挡住），于是永远进不去。
+        // 这一条改成看状态：门开着 + 人在门洞里 + 在门前触发带内 + 正在往门里走 → 就传。
+        // 状态丢了下一帧还会重新成立，所以这条路不可能被"吞掉"。
+        bool inZone = prevDot != 0f
+                      && inward
+                      && Mathf.Abs(delta) > 0.012f                            // 真在走（≥0.6m/s），原地抖动不算
+                      && dotNow < 0f
+                      && dotNow > -(crossPlaneLead + 0.02f);
+        bool reachable = inZone && (door == null || door.IsOpen) && IsInsideOpening(PlayerRef.Root.position);
+
         prevDot = dotNow;
-        if (!crossed) return;
+        if (!crossed && !crossedPlane && !reachable) return;
 
         // 门关着不许穿（物理上门板碰撞体也该挡住，这里是判定层兜底）
         if (door != null && !door.IsOpen) return;
         // 必须从门洞里穿过去，不能贴着门框旁边蹭过去
-        if (!IsInsideOpening(PlayerRef.Root.position)) return;
+        if (!IsInsideOpening(PlayerRef.Root.position))
+        {
+            // 被否掉的穿门会吞掉这一次上升沿；把日志留在控制台，排查"走过去没反应"时先看这里
+            if (Time.unscaledTime - lastRejectLog > 1f)
+            {
+                lastRejectLog = Time.unscaledTime;
+                Debug.Log("[PortalWindow] 穿门被否（不在门洞内）：" + srcFrame.name
+                          + " raw=" + dotNow.ToString("F2") + " 门宽内=" + IsInsideOpening(PlayerRef.Root.position), this);
+            }
+            return;
+        }
 
         Vector3 local = srcFrame.InverseTransformPoint(PlayerRef.Root.position);
         Vector3 target = destFrame.TransformPoint(MapLocalPoint(local));
@@ -595,22 +697,32 @@ public class PortalWindow : MonoBehaviour
                   + "（提前量 " + crossPlaneLead.ToString("F2") + " · 落点 raw " + landedRaw.ToString("F2") + "）", this);
     }
 
+    /// <summary>玩家脚底到躯干中点的距离（米）：CharacterController 高 2m、中心在 1m 处。</summary>
+    private const float BodyMidHeight = 1f;
+
     /// <summary>
     /// 玩家是否落在门洞范围内。用门洞四角现算，不写死尺寸——换一扇尺寸不同的门不用改代码。
     ///
-    /// 余量故意收紧到 5cm（曾为 20% 门宽）：只有人确实在门洞里才允许传，
-    /// 否则会从门框边"擦"过去——那一刻门洞并没铺满屏幕，一落地旁边那块来路世界就整片消失，
-    /// 看起来就是画面被切掉一条。宁可这次不传（下一帧走得更里面还会判到），也不要切成这样。
+    /// 余量 12cm（曾为 20% 门宽，后收紧到 5cm）：5cm 太窄——人贴着一侧门框正常走进门洞时，
+    /// 躯干会被判在门洞外，于是**门不响应**（回程尤其容易被卡在这个判定上）。12cm 仍然要求
+    /// 人确实站在门洞里（门宽 1.22m），既不会从门框外侧擦过去传走，也不会挡住正常的穿行。
+    ///
+    /// 高度必须用躯干中点，不能用脚底：worldPos 是玩家根节点（脚底），而门洞底边比门根
+    /// 高约 0.37m（门框/门槛厚度），现役门的地面又基本与门根齐平——脚底永远落在门洞下方，
+    /// 被 12cm 的竖向余量整条拒掉。实测只有实验室地铁门能过（那扇门前地面恰好垫高 0.18m），
+    /// 其余方向全被误判成「不在门洞内」，表现为「只有去地铁成功」。
+    /// 水平方向 root 与躯干中点相同（同一 x/z），加 y 不影响宽度判定。
     /// </summary>
     private bool IsInsideOpening(Vector3 worldPos)
     {
         Vector3 u = srcCorners[1] - srcCorners[0];
         Vector3 v = srcCorners[3] - srcCorners[0];
         if (u.sqrMagnitude < 0.0001f || v.sqrMagnitude < 0.0001f) return true; // 四角没算出来就不拦
-        Vector3 d = worldPos - srcCorners[0];
+
+        Vector3 d = worldPos + Vector3.up * BodyMidHeight - srcCorners[0];
         float a = Vector3.Dot(d, u) / Vector3.Dot(u, u);
         float b = Vector3.Dot(d, v) / Vector3.Dot(v, v);
-        const float margin = 0.05f;
+        const float margin = 0.12f;
         return a > -margin && a < 1f + margin && b > -margin && b < 1f + margin;
     }
 
@@ -1456,6 +1568,7 @@ public class PortalWindow : MonoBehaviour
     /// </summary>
     public void SetExplicitPairing(string sourceKey, string partnerScene, string partnerDoor)
     {
+        runtimePartnerScene = null;   // 显式配对优先，清掉运行时自愈的结果
         pairKey = string.IsNullOrEmpty(partnerScene) ? null : sourceKey;
         pairPartnerScene = string.IsNullOrEmpty(partnerScene) ? null : partnerScene;
         pairPartnerDoor = string.IsNullOrEmpty(partnerScene) ? null : partnerDoor;

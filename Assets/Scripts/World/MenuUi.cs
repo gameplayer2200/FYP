@@ -51,25 +51,29 @@ public static class MenuUi
         return Mathf.Max(CrtTheme.Px(120f), Mathf.Min(maxW, textW + padX));
     }
 
-    /// <summary>中文标签字距（全角字本来就宽，只需一点点）；英文标题用宽字距。</summary>
-    private const float CjkTracking = 1.3f;
-    private const float LatinTracking = 2.4f;
-    private const float CjkSubTracking = 1.2f;
-    private const float LatinSubTracking = 1.4f;
+    /// <summary>中文标签字距：中文方块字本就有内建间距，再加字距会变得机械（原 1.3 太"排版软件默认"）。</summary>
+    private const float CjkTracking = 0.4f;
+    private const float LatinTracking = 1.2f;
+    private const float CjkSubTracking = 0.4f;
+    private const float LatinSubTracking = 0.6f;
 
-    /// <summary>主标签样式：中文走 Noto，英文走 BebasNeue（艺术字标题）。</summary>
+    /// <summary>主标签样式：中文走 Noto（不加字距）；英文回到 BebasNeue 压缩大字（艺术字），但字距收紧。</summary>
     private static GUIStyle BigStyle(bool cjk, float rowH, Color c)
     {
         int size = cjk
-            ? (rowH >= CrtTheme.Px(44f) ? 16 : 14)
-            : (rowH >= CrtTheme.Px(44f) ? 20 : 15);
-        return CrtTheme.Style(size, c, false, !cjk, TextAnchor.MiddleCenter, !cjk);
+            ? (rowH >= CrtTheme.Px(44f) ? 15 : 13)
+            : (rowH >= CrtTheme.Px(44f) ? 21 : 16);
+        return cjk
+            ? CrtTheme.Style(size, c, false, false, TextAnchor.MiddleCenter, false, true)
+            : CrtTheme.Style(size, c, false, false, TextAnchor.MiddleCenter, true, true);
     }
 
-    /// <summary>副行样式：中文走 Noto，英文走 ShareTechMono 等宽。</summary>
+    /// <summary>副行样式：中文 Noto；英文用打字机衬线（时间戳 / 档位号读起来像记录在纸上）。</summary>
     private static GUIStyle SmallStyle(bool cjk, Color c)
     {
-        return CrtTheme.Style(10, c, false, !cjk, TextAnchor.MiddleCenter);
+        return cjk
+            ? CrtTheme.Style(10, c, false, false, TextAnchor.MiddleCenter)
+            : CrtTheme.DataStyle(10, c, TextAnchor.MiddleCenter);
     }
 
     /// <summary>
@@ -81,6 +85,17 @@ public static class MenuUi
     /// </summary>
     public static bool Button(Rect r, string label, string sub = null, bool enabled = true, float plateW = -1f)
     {
+        bool rightDown;
+        return Button(r, label, sub, enabled, plateW, out rightDown);
+    }
+
+    /// <summary>
+    /// 同上，但额外回报「右键按下」——档位行用它做删除入口（右键 = 删档并弹确认，见 MainMenu）。
+    /// 左键照旧是点击；两个键都在热区内、都调 ev.Use()，不会互相穿透。
+    /// </summary>
+    public static bool Button(Rect r, string label, string sub, bool enabled, float plateW, out bool rightDown)
+    {
+        rightDown = false;
         var ev = Event.current;
         bool twoLine = !string.IsNullOrEmpty(sub);
         bool cjk = CrtTheme.HasCjk(label) || CrtTheme.HasCjk(sub);
@@ -95,36 +110,34 @@ public static class MenuUi
 
         bool hover = enabled && r.Contains(ev.mousePosition);
 
+        // 悬停：一层极淡的切角柔光 + 描边（只画一次；早先 fill 与 edge 分两次画，
+        // 等于把同一块板子叠了两遍，边缘发死）
         if (hover)
         {
             CrtTheme.ChamferPlate(body, CrtTheme.Px(9f),
-                new Color(CrtTheme.Done.r, CrtTheme.Done.g, CrtTheme.Done.b, 0.07f), Color.clear);
+                new Color(CrtTheme.Done.r, CrtTheme.Done.g, CrtTheme.Done.b, 0.055f),
+                new Color(CrtTheme.Done.r, CrtTheme.Done.g, CrtTheme.Done.b, 0.60f));
         }
 
-        // 战术式悬停：切角细框 + 极淡琥珀填充（不做实心底板）
-        if (hover)
-        {
-            CrtTheme.ChamferPlate(body, CrtTheme.Px(9f),
-                new Color(CrtTheme.Done.r, CrtTheme.Done.g, CrtTheme.Done.b, 0.10f),
-                new Color(CrtTheme.Done.r, CrtTheme.Done.g, CrtTheme.Done.b, 0.85f));
-        }
-
-        // 分隔细线：常态几乎不可见，只界定行；悬停时由上面的切角框代劳
+        // 分隔：短、两端渐隐的细线（常态 30% 宽，悬停 62%）——不再用贯穿整行的实线
         float lineH = Mathf.Max(1f, Mathf.Round(CrtTheme.Scale));
-        if (!hover)
-        {
-            CrtTheme.Fill(new Rect(body.x, body.yMax - lineH, body.width, lineH),
-                new Color(CrtTheme.Ink.r, CrtTheme.Ink.g, CrtTheme.Ink.b, enabled ? 0.12f : 0.05f));
-        }
+        float lineW = body.width * (hover ? 0.62f : 0.30f);
+        CrtTheme.Rule(new Rect(body.x + (body.width - lineW) * 0.5f, body.yMax - lineH, lineW, lineH),
+            hover
+                ? new Color(CrtTheme.Done.r, CrtTheme.Done.g, CrtTheme.Done.b, 0.85f)
+                : new Color(CrtTheme.Ink.r, CrtTheme.Ink.g, CrtTheme.Ink.b, enabled ? 0.20f : 0.07f));
 
-        var textRect = new Rect(body.x, body.y, body.width, body.height - lineH);
+        // 悬停时文字整体右移 2px（细微的"被点到"反馈），不做额外的引导符——行宽最窄时引导符会压到字
+        float shift = hover ? CrtTheme.Px(2f) : 0f;
+
+        var textRect = new Rect(body.x + shift, body.y, body.width, body.height - lineH);
         Color c = !enabled ? CrtTheme.InkFaint : (hover ? Color.white : CrtTheme.Ink);
         var bigDraw = BigStyle(cjk, r.height, c);
         if (twoLine)
         {
             CrtTheme.Tracked(new Rect(textRect.x, textRect.y + textRect.height * 0.08f,
                     textRect.width, textRect.height * 0.54f),
-                label, bigDraw, cjk ? CjkTracking : LatinTracking);
+                label, bigDraw, cjk ? CjkTracking : LatinTracking, TextAnchor.MiddleCenter, true);
 
             bool subCjk = CrtTheme.HasCjk(sub);
             Color sc = !enabled ? CrtTheme.InkFaint : (hover ? CrtTheme.Done : CrtTheme.InkDim);
@@ -135,13 +148,21 @@ public static class MenuUi
         }
         else
         {
-            CrtTheme.Tracked(textRect, label, bigDraw, cjk ? CjkTracking : LatinTracking);
+            CrtTheme.Tracked(textRect, label, bigDraw, cjk ? CjkTracking : LatinTracking, TextAnchor.MiddleCenter, true);
         }
 
-        if (hover && ev.type == EventType.MouseDown && ev.button == 0)
+        if (hover && ev.type == EventType.MouseDown)
         {
-            ev.Use();
-            return true;
+            if (ev.button == 0)
+            {
+                ev.Use();
+                return true;
+            }
+            if (ev.button == 1)
+            {
+                ev.Use();
+                rightDown = true;
+            }
         }
         return false;
     }

@@ -132,7 +132,12 @@ public class ArchiveReader : MonoBehaviour
         float y = panel.y + CrtTheme.Px(30f);
         float w = panel.width - pad * 2f;
 
-        GUI.Label(new Rect(x, y, w, CrtTheme.Px(22f)), entry.title, CrtTheme.Style(15, CrtTheme.Ink, false, true));
+        // 标题按内容选字体：中文走 Noto（ShareTechMono 没有 CJK 字形，旧写法会让中文标题整行消失），
+        // 英文走打字机衬线
+        GUI.Label(new Rect(x, y, w, CrtTheme.Px(22f)), entry.title,
+            CrtTheme.HasCjk(entry.title)
+                ? CrtTheme.Style(16, CrtTheme.Ink, false, false)
+                : CrtTheme.DataStyle(17, CrtTheme.Ink));
         y += CrtTheme.Px(26f);
 
         if (!string.IsNullOrEmpty(entry.signer))
@@ -141,7 +146,8 @@ public class ArchiveReader : MonoBehaviour
             y += CrtTheme.Px(20f);
         }
 
-        CrtTheme.Fill(new Rect(x, y, w, Mathf.Max(1f, Mathf.Round(CrtTheme.Scale))), new Color(CrtTheme.Ink.r, CrtTheme.Ink.g, CrtTheme.Ink.b, 0.22f));
+        CrtTheme.Rule(new Rect(x, y, w * 0.9f, Mathf.Max(1f, Mathf.Round(CrtTheme.Scale))),
+            new Color(CrtTheme.Ink.r, CrtTheme.Ink.g, CrtTheme.Ink.b, 0.26f));
         y += CrtTheme.Px(10f);
 
         // 正文区（可滚动）

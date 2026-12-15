@@ -190,7 +190,7 @@ public class SalvageShop : MonoBehaviour, IInteractable
 
         // 顶行：机构代号（左）+ 可用点数（右）
         CrtTheme.Tracked(new Rect(x, y, colW, CrtTheme.Px(14f)), "FYP // 装备申领",
-            CrtTheme.Style(10, CrtTheme.Done, false, false, TextAnchor.MiddleLeft), 2.2f, TextAnchor.MiddleLeft);
+            CrtTheme.DataStyle(10, CrtTheme.Done, TextAnchor.MiddleLeft), 1.2f, TextAnchor.MiddleLeft);
         GUI.Label(new Rect(x, y, colW, CrtTheme.Px(14f)),
             "回收点数  <color=#" + ColorUtility.ToHtmlStringRGB(CrtTheme.Done) + ">" + SalvageLedger.Points + "</color>",
             CrtTheme.Style(11, CrtTheme.InkDim, false, false, TextAnchor.MiddleRight));
@@ -198,10 +198,10 @@ public class SalvageShop : MonoBehaviour, IInteractable
         // 标题
         y += CrtTheme.Px(28f);
         CrtTheme.Tracked(new Rect(x, y, colW, CrtTheme.Px(40f)), "回收商店",
-            CrtTheme.Style(30, CrtTheme.Ink, false, false, TextAnchor.MiddleLeft), 2f, TextAnchor.MiddleLeft);
+            CrtTheme.Style(28, CrtTheme.Ink, false, false, TextAnchor.MiddleLeft), 0.6f, TextAnchor.MiddleLeft);
         y += CrtTheme.Px(46f);
-        CrtTheme.Fill(new Rect(x, y, colW, lineH),
-            new Color(CrtTheme.InkDim.r, CrtTheme.InkDim.g, CrtTheme.InkDim.b, 0.32f));
+        CrtTheme.Rule(new Rect(x, y, colW * 0.86f, lineH),
+            new Color(CrtTheme.InkDim.r, CrtTheme.InkDim.g, CrtTheme.InkDim.b, 0.34f));
         y += CrtTheme.Px(12f);
 
         float rowH = CrtTheme.Px(64f);
@@ -245,8 +245,8 @@ public class SalvageShop : MonoBehaviour, IInteractable
             float priceW = CrtTheme.Px(104f);
             float textW = row.xMax - tx - priceW - CrtTheme.Px(8f);
             CrtTheme.Tracked(new Rect(tx, row.y + CrtTheme.Px(9f), textW, CrtTheme.Px(24f)), good.name,
-                CrtTheme.Style(18, owned ? CrtTheme.InkDim : (hover ? Color.white : CrtTheme.Ink),
-                    false, false, TextAnchor.MiddleLeft), 1.4f, TextAnchor.MiddleLeft);
+                CrtTheme.Style(17, owned ? CrtTheme.InkDim : (hover ? Color.white : CrtTheme.Ink),
+                    false, false, TextAnchor.MiddleLeft), 0.4f, TextAnchor.MiddleLeft);
             GUI.Label(new Rect(tx, row.y + CrtTheme.Px(35f), textW, CrtTheme.Px(18f)), good.desc,
                 CrtTheme.Style(10, owned ? CrtTheme.InkFaint : CrtTheme.InkDim, false, false, TextAnchor.MiddleLeft));
 
