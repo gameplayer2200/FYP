@@ -75,6 +75,8 @@ Metro 站是一座时间停摆在「末班车永远不来」瞬间的地下车�
 - **归途锚点**：`DoorBeaconLight` 常亮暖黄点光（不入任何熄灭灯组），全站视线回望即见归途方向。
 - **解谜引导**：上层副闸立于万用表东侧 1.6m 开阔处（`(-6.4, 109.8, 160.2)`），红灯常亮待合、合闸变磷光绿；地面 6 枚程序粉笔箭头沿隧道 A 指向南死端配电室；配电室常亮暖白工作灯在全暗中成为远处路标。
 - **异常预警**：暗影换位引发最近灯组短暂闪动 + 3D 金属拖擦音；幽灵进站先有 9 秒风压渐强 + 微震再骤停死寂；归途敲击以门后 3D 三连敲声提示风险窗口。
+- **EXIT 灯箱与箭头牌柱**：归途门正上方挂一块 EXIT 灯箱（取图集里的绿色 EXIT 牌，微发光），从站台 / 隧道 A 回望即可定位；隧道 A 在 z≈108 与 z≈64 各立一块「往南」箭头灯柱（青底 + 白色箭头，牌面朝西对着走道，箭头指向配电室方向）。
+- **登上检修平台**：死端被原生碎石三面包住（实测只有平台东南侧是空的），平台的步行入口是**东南角的陡梯**（7 级、每级 0.279m，低于玩家 stepOffset 0.30；起点 `(x -42.7, z 29.9)`，正对走廊）。玩家从隧道 A 走到 z≈30 处向西拐即可看见黄扶手钢梯；上到平台后站在东南角 `(-45.0, 95.98, 30.4)` 就能测线 / 合闸（到三色线 1.5m、到主电闸 1.0m，均在 2.5m 交互范围内）。平台中北部有原生碎石探出的檐口挡视线，属于场景原有几何。
 
 ---
 
@@ -126,23 +128,39 @@ Metro 站是一座时间停摆在「末班车永远不来」瞬间的地下车�
 
 ---
 
-## 7. 视觉指导与 Blender MCP 建模待办（阶段 3 施工清单）
+## 7. 视觉指导与自制模型（已落地，2026-12-15）
 
-> 风格锚定：`PixelDrift Metro`（`PAEA01_*`）复古低多边形工业地铁风。硬朗倒角剪影、锈蚀钢板/警示黄黑/深绿搪瓷质感，Built-in RP `Standard` 材质 + 自发光通道，贴图全部 ≤1K，导出 `.glb` 至 `Assets/Art/Props/MetroCustom/`。
+> **材质与场景同源**：所有自制模型直接采样场景包的像素图集 `Assets/Art/Worlds/Metro/Textures/PixelArt---EA01-Metro_Diff_clean.png`（2048²，Point 采样，与 `PAEA01_*` 原生物件用的是同一张图），每个材质 = 图集里的一个瓦片（钢板 / 深藏青墙砖 / 木箱 / 警示带 / 站内广告牌 / EXIT 牌 / LOGO 牌 / 维修图标…），纹素密度按场景实测（37~72 纹素/米）取 ≈1.2cm。Built-in RP `Standard` 材质，自发光走 `_EmissionColor` / `_EmissionMap`，零新增实时灯。
+> 模型由 Blender MCP 程序化建模（`production/levels/metro/blender/`），导出 11 个 GLB 到 `Assets/Art/Props/MetroCustom/`，材质由同目录 `metro_materials.json` 生成到 `Assets/Material/MetroCustom/`，场景装配走 `MetroSceneDev.Stage8_Run`（幂等，可反复重跑）。**灰盒的脚本宿主与碰撞体原地保留**，只关渲染、挂视觉。
 
-| 优先级 | 场景替换目标 | 现有占位 | Blender 建模规格与脚本保活接口 | 面数预算 |
+| 模型（GLB） | 替换掉的占位 | 内容 | 脚本保活接口 | 面数 |
 |---|---|---|---|---|
-| **P0** | `MetroGameplay/尾节车厢` | 12 个纯黑 Unity Cube | 复古废弃地铁车厢（拱顶+空调+侧窗框+底部转向架+内部长椅扶手+2 货箱）+ **独立可动端门**；保留 `端门_铰链` 上的 `PowerLockedDoor`、`InteractionLabel` 与碰撞体接线 | ≤ 8,000 tris |
-| **P0** | `MetroGameplay/Items/充电桩_Metro` | `Alien_Cyclops` 外星模型 + Cube 底座 | 工业应急电池补给终端（防撞钢座+斜面 CRT 屏+卷绕电缆+百叶散热）；将屏幕网格赋给 `RequiresPower.statusIndicator` 实现断电红→复明绿自动切换 | ≤ 3,000 tris |
-| **P1** | `MetroGameplay/配电室`（含 `上层副闸`） | 悬空 Cube 平台+3 圆柱线+2 Cube 闸刀 | 防滑格栅检修平台+黄色护栏+钢梯；带金属卡箍与自然垂弧的三色高压线+独立指示灯珠（接 `PowerWire.statusLed`）；重型拉闸箱+陶瓷手柄闸刀（接 `BreakerSwitch.lever` / `MetroSubBreaker.lever`） | ≤ 4,500 tris |
-| **P1** | `Specimen_软盘1` & `Specimen_软盘2` | 3 个薄 Cube 叠放 | 倒角 3.5 寸异常磁软盘+凹槽金属滑片+微发光故障标签；保留根上 `SpecimenPickup` / `InteractionLabel` / `ScanTarget` | ≤ 800 tris/件 |
-| **P2** | `异常/对面的灯` + `异常/轨道暗影/轮廓本体` + 站台导视牌 | 球+Cube / 胶囊+球 | 防爆铁笼壁灯罩（接 `UnreachableLightAnomaly.glowRenderer`）；细长铁道大衣剪影轮廓（替换 `轮廓本体` 子网格）；2~3 块站台方向灯箱指示牌 | ≤ 2,000 tris |
+| `metro_carriage` | 尾节车厢的 12 个黑 Cube + 门板 | 脱轮沉轨的尾节车厢：蓝灰钢板车壳、拱顶 + 空调机、带框车窗（真实开口）、青 / 黄灯带、三张站内广告、车尾钢门 + 红色 EXIT 牌 + 双尾灯、车内长椅 / 立杆 / 吊杆 / 顶灯、两只木箱货箱、门口枕木踏板 + 脱轨轮对；**独立门板节点** | 门板网格挂回 `端门_门板`（`PowerLockedDoor` 继续旋转它）；车厢顶灯接 `PoweredLight.glowRenderer`（复明后才亮）；门洞碰撞体按新模型居中、补踏板与长椅碰撞体 | 3,524 |
+| `metro_charge_station` | `Alien_Cyclops` 外星模型 + Cube 底座 | 工业应急电池补给终端：钢板柱身、维修图标、百叶、斜面 CRT 屏、顶灯、电缆卷盘 + 插头 | 屏幕接 `RequiresPower.statusIndicator`（断电红 → 复明绿）；只改 Metro 实例，预制件与实验室实例不动 | 2,710 |
+| `metro_service_platform` | 悬空 Cube 平台 + 两根方柱腿 | 格栅检修平台 + 黄护栏 + 东南角陡梯（7 级） | 台面碰撞体沿用；梯步 / 侧挡碰撞体由 Stage8 生成 | 1,728 |
+| `metro_breaker_cabinet` | 克隆的墙面小电箱 | 主配电柜：双开门通风板、警示三角、维修图标、站内 LOGO 橙牌、顶部电缆箱 + 三路接头 | 柜体 MeshCollider / `PowerCabinet` 原地 | 554 |
+| `metro_cable_terminal` ×3 | 3 根圆柱「线」 | 陶瓷绝缘子 + 色环 + 黄铜接线柱 + 垂弧缆线（红 / 黄 / 蓝按实例换材质）+ 指示灯 | `PowerWire.statusLed` ← 指示灯；宿主非均匀缩放归一、胶囊碰撞体重设 | 618 / 件 |
+| `metro_main_breaker` / `metro_sub_breaker` | 2 个 Cube 闸刀 | 立柱式拉闸箱：钢板、通风板、警示带、黄铜拉杆 + 红胶木球把 | 拉杆节点挂回 `闸刀` / `副闸_拉杆`（随 `BreakerSwitch` / `MetroSubBreaker` 一起转）；副闸指示灯接 `statusLed` | 328 / 592 |
+| `metro_floppy` ×2 | 3 个薄 Cube 叠放 | 倒角软盘 + 金属滑片 + 标签 + 青色发光条 | `SpecimenPickup` / `ScanTarget` 原地；软盘 #2 挪到车尾木箱顶上（原先埋在箱里看不见） | 236 / 件 |
+| `metro_cage_lamp` | 球 + Cube「对面的灯」 | 信号灯柱：青绿灯罩 + 防爆铁笼 + 灯泡 + 立柱（隧道净高 17m，吊挂够不到顶，改立柱式） | 灯泡接 `UnreachableLightAnomaly.glowRenderer` | 1,388 |
+| `metro_shadow_figure` | 胶囊 + 球的「轮廓本体」 | 2.6m 细长铁道大衣剪影：帽檐、撕破的下摆、过长的手臂，纯黑剪影 | `MetroShadowStalker.visualRoot` 原地 | 682 |
+| `metro_sign` | —（新增） | EXIT 灯箱（门上方）+ 左 / 右两种箭头灯柱 | 无脚本；牌柱带碰撞体 | 528 |
 
 ---
 
 ## 8. 技术预算与验证记录
 
-- **当前实测预算（`Metro.unity`）**：活跃网格约 ~65,000 tris（阶段 3 替换后控制在 < 80,000 tris）；活跃实时灯 65/66 盏（本轮新增零实时灯，全部靠自发光材质实现可读性）；Missing Scripts = **0**；MetroGameplay 非预期空引用 = **0**；控制台 Error = **0**。
+- **当前实测预算（`Metro.unity`，2026-12-15）**：`MetroGameplay` 可见渲染体 154 个、约 91,000 tris——其中自制模型合计约 **13,500 tris**（含实例），其余主要是阶段 2 放进去的 6 件 Poly Haven 废料模型（约 77,000 tris，后续可减面）；活跃实时灯 65/66 盏（两个阶段都**零新增实时灯**，全部靠自发光材质实现可读性）；Missing Scripts = **0**；MetroGameplay 非预期空引用 = **0**；控制台 Error = **0**。
 - **已通过验收（2026-12-13）**：
   1. `SpecimenLab` → `Metro` 门洞 `PortalWindow.SelfTest`：**PASS**（四角 NDC = `±1.0000`，`|u|=|v|=1.0000`，`dot=+1.0000`）；
   2. `Metro.unity` Play 模式全链断言：撤离计时器自动绑定 `anywhere-door-Metro-A/Cube` 并武装 ✓ · 灯光仲裁零竞态串灯 ✓ · 上层副闸门控主配电箱 ✓ · 误接死线电弧扣 10 电 ✓ · 合对带电线复明 + 车厢开门 + 充电桩解锁并改文案为「充电桩」 ✓ · 末班车冲刺压缩撤离窗口至 150s ✓ · 3 残档 / 6 废料全部有效且实测贴地 ✓ · 控制台 **0 Error**。
+  3. 模型替换（2026-12-15）：`Stage8_Run` 幂等重跑通过；glTFast 残留材质 = 0；全部接线（充电桩屏幕 / 三色线指示灯 / 主副闸拉杆 / 车厢门板与顶灯 / 对面的灯灯泡 / 暗影剪影）断言为真；贴花文字（EXIT / LOGO / 维修图标）在 Unity 里方向正确不镜像；**陡梯 7 级逐级胶囊体检查无原生碎石碰撞**，平台东南角站位到三色线 1.49m / 主电闸 1.02m（交互范围 2.5m）；车厢内站立空间与踏板碰撞体检查通过；替换后 Play 回归：副闸 → 误接扣电 → 复明级联全链通过，控制台 0 Error。
+
+## 9. Blender 工具链（可重复生成）
+
+| 文件（`production/levels/metro/blender/`） | 作用 |
+|---|---|
+| `metro_kit.py` | 建模工具库：所有接口用 Unity 坐标，内部预镜像 X 轴抵消 glTFast 的手性转换；材质表直接引用场景图集瓦片（planar 平铺 / face 贴花两种 UV）；按材质合并网格控制 draw call |
+| `build_p0.py` / `build_p1.py` / `build_p2.py` / `build_all.py` | P0 车厢与充电桩 / P1 平台、配电柜、接线端子、闸刀、软盘 / P2 灯柱、剪影、导视牌 / 一键构建 + 导出 |
+
+改模型的流程：在 Blender 里经 MCP 执行 `build_all.main(True)` → GLB 与 `metro_materials.json` 覆盖到 `Assets/Art/Props/MetroCustom/` → Unity 里 `refresh_unity(scope: all)` → `MetroSceneDev.Stage8_Run()`（先按 JSON 刷新材质，再删旧 `MC_*` 物体重建）。若改了模型尺寸，同步改 `MetroSceneDev.Stage8.cs` 里的踏步常量（`Steps / Rise / Tread / StairZ`）与 `build_p1.build_platform` 的参数。
