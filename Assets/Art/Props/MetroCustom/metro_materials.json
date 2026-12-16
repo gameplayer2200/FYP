@@ -48,6 +48,33 @@
   "mode": "face"
  },
  {
+  "name": "MC_ArcadeMarquee",
+  "color": "FFFFFF",
+  "metallic": 0.0,
+  "roughness": 0.7,
+  "emit": "tex",
+  "strength": 0.6,
+  "atlas": "PixelArt---EA01-Metro_Diff_clean",
+  "tile": [
+   1576,
+   240,
+   304,
+   165
+  ],
+  "mode": "face"
+ },
+ {
+  "name": "MC_ArcadeScreen",
+  "color": "05070A",
+  "metallic": 0.0,
+  "roughness": 0.35,
+  "emit": "#39F2C8",
+  "strength": 0.6,
+  "atlas": null,
+  "tile": null,
+  "mode": "flat"
+ },
+ {
   "name": "MC_BodyPanel",
   "color": "FFFFFF",
   "metallic": 0.0,

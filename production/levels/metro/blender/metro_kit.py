@@ -539,6 +539,8 @@ def palette():
         'MC_CyanFace': P('MC_CyanFace', tile=T['cyan'], uv='face', emit='tex', strength=0.8),
         'MC_BrickFace': P('MC_BrickFace', tile=T['bricks'], tm=6.0),
         'MC_Clock': P('MC_Clock', tile=T['clock'], uv='face', emit='tex', strength=0.8),   # 站钟钟面（微发光）
+        'MC_ArcadeScreen': P('MC_ArcadeScreen', '#05070A', 0.0, 0.35, emit='#39F2C8', strength=0.6),  # 街机屏幕（运行时换自发光贴图）
+        'MC_ArcadeMarquee': P('MC_ArcadeMarquee', tile=T['ad_t'], uv='face', emit='tex', strength=0.6),  # 街机灯箱（Unity 里换成生成的标题图）
         # —— 纯色（对齐图集调色板）——
         'MC_Steel': P('MC_Steel', '#1B202A', 0.5, 0.6),
         'MC_SteelMid': P('MC_SteelMid', '#4A5566', 0.55, 0.5),

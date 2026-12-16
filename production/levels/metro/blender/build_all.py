@@ -11,7 +11,8 @@ import build_p0
 import build_p1
 import build_p2
 import build_p3
-for m in (metro_kit, build_p0, build_p1, build_p2, build_p3):
+import build_p4
+for m in (metro_kit, build_p0, build_p1, build_p2, build_p3, build_p4):
     importlib.reload(m)
 
 EXPORT_DIR = r'E:\Github\FYP\Assets\Art\Props\MetroCustom'
@@ -20,7 +21,7 @@ EXPORT_DIR = r'E:\Github\FYP\Assets\Art\Props\MetroCustom'
 def main(do_export=False):
     metro_kit._ALL_MATS.clear()
     lines, roots = [], []
-    for mod in (build_p0, build_p1, build_p2, build_p3):
+    for mod in (build_p0, build_p1, build_p2, build_p3, build_p4):
         out, rs = mod.build(do_export)
         lines += out
         roots += rs
