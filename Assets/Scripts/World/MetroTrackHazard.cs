@@ -1,0 +1,221 @@
+using System.Collections;
+using UnityEngine;
+
+/// <summary>
+/// Metro「轨道规则」（World）：把隧道地表分成三类——轨排、过轨板 / 绝缘检修区、其余（安全岛 / 走道 / 站台）。
+/// 三条规则共用同一套脚点判定（矩形区域，不用触发体，省物理开销也方便测试）：
+///   1. <b>黄线规则</b>（复明前）：幽灵进站的峰值那几秒站在轨排上会被风压掀退，第一次只掀不罚；
+///   2. <b>复电轨排</b>（复明后）：轨排带电，踩上去扣电并弹回，过轨板与绝缘检修区安全；
+///   3. <b>末班进站</b>（冲刺段）：轨排伤害加倍，过轨板与检修区一起失效。
+/// 伤害 = <see cref="BatterySystem.Drain"/> + 镜头震动 + 张力，冷却内不重复；
+/// 掀退沿用归途敲击的做法：用 CharacterController 分帧推移，不碰速度、不碰传送门。
+/// 区域数据（世界坐标 XZ 矩形）由编辑器工具 MetroSceneDev.Stage9 写入。
+/// </summary>
+[DefaultExecutionOrder(20)]
+public class MetroTrackHazard : MonoBehaviour
+{
+    /// <summary>一块 XZ 平面矩形区域（忽略高度：整条隧道的床面是同一块平面碰撞）。</summary>
+    [System.Serializable]
+    public class Zone
+    {
+        public string name;
+        public float xMin, xMax, zMin, zMax;
+        /// <summary>轨排专用的两个安全道中心 x（被掀退时朝更近的那个方向推）。</summary>
+        public float safeXLeft, safeXRight;
+
+        public bool Contains(Vector3 p)
+        {
+            return p.x >= xMin && p.x <= xMax && p.z >= zMin && p.z <= zMax;
+        }
+    }
+
+    [Header("引用")]
+    [SerializeField] private MetroBlackout blackout;
+    [SerializeField] private GhostArrivalEvent ghost;
+    [SerializeField] private AudioSource sfxSource;
+    [SerializeField] private AudioClip zapClip;
+
+    [Header("区域（世界坐标）")]
+    [Tooltip("轨排：两条轨道各自的区段（钢轨外侧各放 0.3m 余量）")]
+    public Zone[] tracks;
+    [Tooltip("过轨板与绝缘检修区：复电后踩在这里不算踩轨排")]
+    public Zone[] pads;
+
+    [Header("黄线规则（幽灵进站峰值）")]
+    [SerializeField] private float arrivalDrain = 25f;
+    [SerializeField] private float arrivalPush = 3f;
+    [SerializeField] private string arrivalTeachText = "风压把你从轨排上掀开——有车要进站时，别站在轨道上。";
+    [SerializeField] private string arrivalHitText = "风压把你掀翻在轨道上。（电量 -25）";
+
+    [Header("复电轨排")]
+    [SerializeField] private float railDrain = 15f;
+    [SerializeField] private float railPush = 1.2f;
+    [SerializeField] private float railCooldown = 2f;
+    [SerializeField] private string railText = "轨排带电！（电量 -15）过轨要走板子。";
+
+    [Header("末班进站")]
+    [SerializeField] private float surgeDrain = 40f;
+    [SerializeField] private float surgePush = 3f;
+    [SerializeField] private float surgeCooldown = 3f;
+    [SerializeField] private string surgeText = "轨道在尖啸——快离开轨排！（电量 -40）";
+
+    private float cooldown;
+    private bool pushing;
+    private bool taughtThisPeak;
+
+    /// <summary>复电后轨排是否带电。</summary>
+    public bool IsLive { get; private set; }
+    /// <summary>幽灵进站是否处在峰值判定阶段（由 GhostArrivalEvent 的峰值事件驱动）。</summary>
+    public bool IsArrivalPeak { get; private set; }
+    /// <summary>末班进站演出是否进行中（由 MetroLastArrival 驱动）。</summary>
+    public bool IsSurging { get; private set; }
+    /// <summary>黄线规则是否已经教过一次（之后开始扣电）。</summary>
+    public bool TaughtArrival { get; private set; }
+    /// <summary>本局累计扣电次数（Play 测试读它）。</summary>
+    public int Hits { get; private set; }
+    /// <summary>最近一次判定的名字（teach / arrival / rail / surge，Play 测试读它）。</summary>
+    public string LastEvent { get; private set; } = "";
+
+    private void OnEnable()
+    {
+        MetroBlackout.OnPowerRestored += HandleRestored;
+        if (MetroBlackout.PowerRestored) IsLive = true;
+        if (ghost != null)
+        {
+            ghost.OnPeakBegin += HandlePeakBegin;
+            ghost.OnPeakEnd += HandlePeakEnd;
+        }
+    }
+
+    private void OnDisable()
+    {
+        MetroBlackout.OnPowerRestored -= HandleRestored;
+        if (ghost != null)
+        {
+            ghost.OnPeakBegin -= HandlePeakBegin;
+            ghost.OnPeakEnd -= HandlePeakEnd;
+        }
+        IsArrivalPeak = false;
+    }
+
+    private void HandleRestored() { IsLive = true; }
+    private void HandlePeakBegin() { IsArrivalPeak = true; taughtThisPeak = false; }
+    private void HandlePeakEnd() { IsArrivalPeak = false; }
+
+    public bool OnTrack(Vector3 p)
+    {
+        if (tracks == null) return false;
+        for (int i = 0; i < tracks.Length; i++) if (tracks[i] != null && tracks[i].Contains(p)) return true;
+        return false;
+    }
+
+    public bool OnPad(Vector3 p)
+    {
+        if (pads == null) return false;
+        for (int i = 0; i < pads.Length; i++) if (pads[i] != null && pads[i].Contains(p)) return true;
+        return false;
+    }
+
+    /// <summary>此刻站在这里会不会挨打：末班进站时过轨板失效，否则过轨板与检修区算安全。</summary>
+    public bool InDanger(Vector3 p)
+    {
+        if (!OnTrack(p)) return false;
+        if (IsSurging) return true;
+        return !OnPad(p);
+    }
+
+    /// <summary>末班进站演出期间调用：轨排加倍、过轨板失效。</summary>
+    public void SetSurging(bool on) { IsSurging = on; }
+
+    /// <summary>测试驱动：直接进入 / 退出幽灵进站峰值。</summary>
+    public void DebugSetArrivalPeak(bool on) { if (on) HandlePeakBegin(); else HandlePeakEnd(); }
+
+    /// <summary>测试驱动：无视复明流程直接给轨排送 / 断电。</summary>
+    public void DebugSetLive(bool on) { IsLive = on; }
+
+    private void Update()
+    {
+        if (GamePause.Paused) return;
+        if (cooldown > 0f) cooldown -= Time.deltaTime;
+        if (pushing) return;
+        var root = PlayerRef.Root;
+        if (root == null || blackout == null || !blackout.PlayerInZone) return;
+
+        Vector3 p = root.position;
+        if (!InDanger(p) || cooldown > 0f) return;
+
+        if (IsSurging)
+        {
+            Hit(surgeDrain, surgePush, surgeCooldown, surgeText, 0.22f, "surge");
+            return;
+        }
+
+        if (IsArrivalPeak)
+        {
+            // 教学节拍：第一次只掀不罚，并且这一轮峰值里都不再罚（被箱子挡住没掀出去也不补刀）
+            if (!TaughtArrival || taughtThisPeak)
+            {
+                if (!TaughtArrival)
+                {
+                    TaughtArrival = true;
+                    TensionMeter.Add(0.06f);
+                    HintToast.Show(arrivalTeachText, 4.5f);
+                }
+                taughtThisPeak = true;
+                LastEvent = "teach";
+                cooldown = 1.5f;
+                StartCoroutine(PushRoutine(p, arrivalPush));
+                return;
+            }
+            Hit(arrivalDrain, arrivalPush, 1.5f, arrivalHitText, 0.14f, "arrival");
+            return;
+        }
+
+        if (IsLive) Hit(railDrain, railPush, railCooldown, railText, 0.10f, "rail");
+    }
+
+    private void Hit(float drain, float push, float cd, string text, float tension, string ev)
+    {
+        if (BatterySystem.Instance != null) BatterySystem.Instance.Drain(drain);
+        CameraShake.Impulse(0.10f, 0.55f, 20f);
+        TensionMeter.Add(tension);
+        HintToast.Show(text, 3.2f);
+        if (sfxSource != null && zapClip != null) sfxSource.PlayOneShot(zapClip, 0.9f);
+        Hits++;
+        LastEvent = ev;
+        cooldown = cd;
+        StartCoroutine(PushRoutine(PlayerRef.Root.position, push));
+    }
+
+    /// <summary>朝离脚下更近的那条安全道水平推移（只用 CharacterController.Move，碰墙自然停）。</summary>
+    private IEnumerator PushRoutine(Vector3 from, float dist)
+    {
+        pushing = true;
+        yield return null; // 等一帧稳定，避免和玩家自己的 Move 抢同一帧
+        var cc = PlayerRef.Controller;
+        var root = PlayerRef.Root;
+        if (cc != null && root != null && cc.enabled)
+        {
+            Vector3 dir = SafeDirection(root.position);
+            const float dur = 0.3f;
+            float e = 0f;
+            while (e < dur)
+            {
+                float dt = Time.deltaTime;
+                e += dt;
+                if (cc != null && cc.enabled) cc.Move(dir * (dist / dur) * dt);
+                yield return null;
+            }
+        }
+        pushing = false;
+    }
+
+    private Vector3 SafeDirection(Vector3 p)
+    {
+        Zone z = null;
+        if (tracks != null) for (int i = 0; i < tracks.Length; i++) if (tracks[i].Contains(p)) { z = tracks[i]; break; }
+        float left = z != null ? z.safeXLeft : -47.5f;
+        float right = z != null ? z.safeXRight : -39.0f;
+        return Mathf.Abs(p.x - left) <= Mathf.Abs(p.x - right) ? Vector3.left : Vector3.right;
+    }
+}

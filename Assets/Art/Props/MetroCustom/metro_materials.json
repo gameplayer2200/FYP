@@ -140,6 +140,22 @@
   "mode": "flat"
  },
  {
+  "name": "MC_Clock",
+  "color": "FFFFFF",
+  "metallic": 0.0,
+  "roughness": 0.7,
+  "emit": "tex",
+  "strength": 0.8,
+  "atlas": "PixelArt---EA01-Metro_Diff_clean",
+  "tile": [
+   1212,
+   1746,
+   164,
+   86
+  ],
+  "mode": "face"
+ },
+ {
   "name": "MC_Copper",
   "color": "B87333",
   "metallic": 0.9,

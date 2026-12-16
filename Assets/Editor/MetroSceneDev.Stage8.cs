@@ -49,8 +49,24 @@ public static partial class MetroSceneDev
             car.Find("门框_右柱").position = new Vector3(-40.45f, 95.5f, 170.0f);
             car.Find("门框_楣").position = new Vector3(-41.5f, 96.65f, 170.0f);
             hinge.position = new Vector3(-42.45f, 95.45f, 170.0f);
+            var leaf = hinge.Find("端门_门板");
+            if (leaf != null)
+            {
+                // 2026-12-16 修复“车厢有两扇门”：门板宿主是灰盒立方体，带着 (1.9, 2.5, 0.1) 的缩放，
+                // 模型网格挂上去被拉成 3.6 × 5.4m 竖在车厢边上（就是截图里那个带窗的紫色大方块），
+                // 而且它的渲染器之前没被关掉（Find 只找直接子物体）。现在：缩放归一、枢轴挪到铰链轴、
+                // 碰撞体尺寸改写进 BoxCollider，再关掉灰盒渲染。
+                var lbc = leaf.GetComponent<BoxCollider>();
+                Vector3 sizeW = Vector3.Scale(leaf.lossyScale, lbc != null ? lbc.size : Vector3.one);
+                Vector3 centerW = leaf.TransformPoint(lbc != null ? lbc.center : Vector3.zero);
+                leaf.localScale = Vector3.one;
+                leaf.position = hinge.position;
+                leaf.rotation = hinge.rotation;
+                if (lbc != null) { lbc.center = leaf.InverseTransformPoint(centerW); lbc.size = sizeW; }
+                HideRenderers(leaf.gameObject);
+            }
             foreach (var n in new[] { "车厢_地板", "车厢_左墙", "车厢_右墙", "车厢_顶", "车厢_尾墙", "门框_左柱", "门框_右柱",
-                                      "门框_楣", "端门_门板", "战利品_木箱1", "战利品_木箱2" })
+                                      "门框_楣", "战利品_木箱1", "战利品_木箱2" })
             {
                 var t = car.Find(n);
                 if (t != null) HideRenderers(t.gameObject);
@@ -64,8 +80,8 @@ public static partial class MetroSceneDev
                 vis.name = "MC_车厢模型";
                 vis.isStatic = false;
                 // 门板网格挂到铰链下（PowerLockedDoor 旋转的是 端门_门板 的 localRotation）
-                var leaf = car.Find("端门_铰链").Find("端门_门板");
-                AttachNodeMeshes(leaf, vis, "DoorLeaf", Vector3.zero, Quaternion.identity, "MC_门板");
+                // 模型门板的节点原点就在铰链轴上（世界 -42.45, 95.45, 170），顶点相对于它，枢轴归位后直接挂
+                if (leaf != null) AttachNodeMeshes(leaf, vis, "DoorLeaf", Vector3.zero, Quaternion.identity, "MC_门板");
                 // 车厢灯的自发光灯管：复明后才亮
                 var powered = car.GetComponentInChildren<PoweredLight>(true);
                 var lampRenderer = FindRendererBySuffix(vis, "MC_LampWarm");
@@ -158,21 +174,26 @@ public static partial class MetroSceneDev
             {
                 vis.name = "MC_检修平台模型";
                 var colRoot = Child(pr, "MC_钢梯碰撞");
-                const int Steps = 7;
-                const float Rise = 1.95f / Steps, Tread = 0.20f, StairZ = 29.9f;   // 与 build_p1.build_platform 保持一致
-                for (int i = 1; i <= Steps; i++)
+                // 2026-12-16 实测修正：东南角那条陡梯所在的轨排便道被原生碎石悬檐挡死（z≈34 / z≈39），
+                // 真正走得到的是西侧——安全岛 → 碎石堆顶（y 94.92）→ 北沿短梯 → 台面。
+                // 两段梯的踏步与侧挡都按 build_p1._flight 的几何生成（最低一级在 +Z，往 -Z 升）。
+                System.Action<string, float, float, float, int, float, float> flight = (prefix, sx, zFar, baseY, n, rise, tread) =>
                 {
-                    float x = -44.1f + (Steps - i) * Tread + Tread * 0.5f;
-                    float top = 94.03f + i * Rise;
-                    AddBox("MC_踏步" + i, colRoot, new Vector3(x, (top + 94.03f) * 0.5f, StairZ), new Vector3(Tread, top - 94.03f, 0.9f), Quaternion.identity);
-                }
-                float run = Steps * Tread;
-                Quaternion slope = Quaternion.Euler(0f, 0f, -Mathf.Atan2(1.95f, run) * Mathf.Rad2Deg);
-                float len = Mathf.Sqrt(run * run + 1.95f * 1.95f);
-                // 侧挡只覆盖梯段本身（到平台东沿为止），不伸进平台站位
-                AddBox("MC_梯侧挡_北", colRoot, new Vector3(-44.1f + len * 0.5f, 94.03f + 1.95f * 0.5f + 0.50f, StairZ + 0.46f), new Vector3(len, 0.80f, 0.05f), slope);
-                AddBox("MC_梯侧挡_南", colRoot, new Vector3(-44.1f + len * 0.5f, 94.03f + 1.95f * 0.5f + 0.50f, StairZ - 0.46f), new Vector3(len, 0.80f, 0.05f), slope);
-                sb.AppendLine("platform model + stair colliders placed");
+                    for (int i = 1; i <= n; i++)
+                    {
+                        float top = baseY + i * rise;
+                        AddBox(prefix + "_踏步" + i, colRoot, new Vector3(sx, (top + baseY) * 0.5f, zFar - (i - 0.5f) * tread), new Vector3(0.9f, top - baseY, tread), Quaternion.identity);
+                    }
+                    float run = n * tread, drop = n * rise;
+                    Quaternion slope = Quaternion.Euler(Mathf.Atan2(drop, run) * Mathf.Rad2Deg, 0f, 0f);   // 绕 X 转：+Z（远端）低
+                    float len = Mathf.Sqrt(run * run + drop * drop);
+                    foreach (int s in new[] { -1, 1 })
+                        AddBox(prefix + "_梯侧挡" + (s < 0 ? "西" : "东"), colRoot,
+                            new Vector3(sx + s * 0.47f, baseY + drop * 0.5f + 0.55f, zFar - run * 0.5f), new Vector3(0.05f, 0.80f, len + 0.10f), slope);
+                };
+                flight("MC_北梯", -46.1f, 34.4f, 94.92f, 5, 0.212f, 0.26f);     // 碎石堆顶 → 台面
+                flight("MC_堆梯", -47.0f, 39.66f, 94.03f, 4, 0.2225f, 0.28f);   // 安全岛地面 → 碎石堆顶
+                sb.AppendLine("platform model + stair colliders placed (north stair + mound stair)");
             }
         }
 

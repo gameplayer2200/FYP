@@ -47,6 +47,16 @@ public class MetroShadowStalker : MonoBehaviour
     [SerializeField] private float dangerRadius = 3.2f;
     [SerializeField] private float caughtCooldown = 35f;
 
+    [Header("堵路（v2）")]
+    [Tooltip("堵路锚点：熄灯够多以后，它会站到这些回头路上，面朝玩家拦在道中。仍是只看不追——从它身边 3.2m 内经过时背对它才算掠袭")]
+    [SerializeField] private Transform[] blockingAnchors;
+    [Tooltip("至少熄灭多少组灯之后才开始堵路")]
+    [SerializeField] private int minKilledGroupsForBlock = 3;
+    [Tooltip("单次堵路最长多少秒，之后自行让开（绝不把人永久堵死）")]
+    [SerializeField] private float blockMaxSeconds = 25f;
+    [Tooltip("掠袭之后手电被吹灭多少秒")]
+    [SerializeField] private float flashlightBlackoutSeconds = 10f;
+
     [Header("音效")]
     [SerializeField] private AudioSource fxSource;
     [SerializeField] private AudioClip shiftClip;
@@ -59,10 +69,16 @@ public class MetroShadowStalker : MonoBehaviour
     private float beamExposure;
     private float hideTimer;
     private bool manifest;
+    private float blockUntil;
+    private bool blockHintShown;
 
     public bool IsManifest { get { return manifest; } }
     public bool IsObserved { get; private set; }
     public bool IsIlluminated { get; private set; }
+    /// <summary>此刻是否正站在堵路锚点上（测试读它）。</summary>
+    public bool IsBlocking { get { return manifest && blockUntil > 0f; } }
+    /// <summary>手电被吹灭到什么时刻（Time.time；测试读它）。</summary>
+    public float FlashlightOutUntil { get; private set; }
 
     private void Awake()
     {
@@ -116,6 +132,14 @@ public class MetroShadowStalker : MonoBehaviour
         toPlayer.y = 0f;
         if (toPlayer.sqrMagnitude > 0.01f)
             transform.rotation = Quaternion.LookRotation(toPlayer.normalized, Vector3.up);
+
+        // 堵路有上限：到点自己让开
+        if (blockUntil > 0f && Time.time > blockUntil)
+        {
+            HintToast.Show("黑暗里的轮廓让开了。", 2.2f);
+            Banish(repelCooldown * 0.5f);
+            return;
+        }
 
         // 判定直视与手电照射
         IsObserved = CheckInCone(cam, observeAngle, observeDistance);
@@ -179,18 +203,26 @@ public class MetroShadowStalker : MonoBehaviour
         float curDist = manifest ? Vector3.Distance(player.position, transform.position) : float.MaxValue;
         var candidates = new List<int>();
         var ctrl = blackout != null ? blackout.LightController : null;
+        bool canBlock = blockingAnchors != null && blockingAnchors.Length > 0
+            && lastTrainRush != null && !lastTrainRush.IsRushing
+            && blackout.KilledGroups >= minKilledGroupsForBlock;
 
-        for (int i = 0; i < anchors.Length; i++)
+        for (int i = 0; i < AnchorCount; i++)
         {
-            if (i == currentAnchor || anchors[i] == null) continue;
-            Vector3 p = anchors[i].position;
+            Transform a = AnchorAt(i);
+            if (i == currentAnchor || a == null) continue;
+            bool isBlock = i >= anchors.Length;
+            if (isBlock && !canBlock) continue;
+            Vector3 p = a.position;
             float d = Vector3.Distance(player.position, p);
             if (d < minJumpDistToPlayer || d > maxJumpDistToPlayer) continue;
+            if (isBlock && (d < 7f || d > 22f)) continue; // 堵路只挑回头路上不远不近的点
             if (preferCloser && d >= curDist - 1.5f && curDist < 16f) continue;
 
-            // 绝不在玩家正眼皮底下凭空出现
+            // 绝不在玩家正眼皮底下凭空出现（堵路点放宽到 12m 外 / 40° 外：要的就是“它在前面”）
             Vector3 toAnchor = (p + Vector3.up * chestHeight) - cam.transform.position;
-            if (Vector3.Angle(cam.transform.forward, toAnchor) < 52f) continue;
+            float ang = Vector3.Angle(cam.transform.forward, toAnchor);
+            if (isBlock ? (ang < 40f && d < 12f) : ang < 52f) continue;
 
             // 优先挑已熄灯区段的锚点；如果全暗或冲刺段则全部允许
             int gIdx = ctrl != null ? ctrl.FindNearestGroupIndex(p) : -1;
@@ -208,15 +240,35 @@ public class MetroShadowStalker : MonoBehaviour
         int pick = candidates[Random.Range(0, Mathf.Min(2, candidates.Count))];
 
         currentAnchor = pick;
-        transform.position = anchors[pick].position;
+        transform.position = AnchorAt(pick).position;
         manifest = true;
         beamExposure = 0f;
         unseenTimer = 0f;
         SetVisible(true);
 
+        bool nowBlock = pick >= anchors.Length;
+        blockUntil = nowBlock ? Time.time + blockMaxSeconds : 0f;
+        if (nowBlock && !blockHintShown)
+        {
+            blockHintShown = true;
+            HintToast.Show("它站在路中间——别背对它，也别关灯。", 3.5f);
+        }
+
         if (fxSource != null && shiftClip != null) fxSource.PlayOneShot(shiftClip, 0.7f);
         StartCoroutine(PulseNearestLightRoutine(transform.position));
         return true;
+    }
+
+    private int AnchorCount
+    {
+        get { return anchors.Length + (blockingAnchors != null ? blockingAnchors.Length : 0); }
+    }
+
+    private Transform AnchorAt(int i)
+    {
+        if (i < anchors.Length) return anchors[i];
+        int j = i - anchors.Length;
+        return blockingAnchors != null && j < blockingAnchors.Length ? blockingAnchors[j] : null;
     }
 
     private void TriggerAmbush()
@@ -225,9 +277,28 @@ public class MetroShadowStalker : MonoBehaviour
         CameraShake.Impulse(0.14f, 0.6f, 24f);
         TensionMeter.Add(0.25f);
         if (fxSource != null && ambushClip != null) fxSource.PlayOneShot(ambushClip, 0.95f);
-        HintToast.Show("黑暗里有东西掠过了你的后背——开灯或盯住它！", 3.5f);
+        HintToast.Show("黑暗里有东西掠过了你的后背——盯住它，别跑！", 3.5f);
+        StartCoroutine(FlashlightBlackoutRoutine());
         StartCoroutine(AmbushBlinkRoutine());
         Banish(caughtCooldown);
+    }
+
+    /// <summary>掠袭把灯吹灭：关灯 + 暂时禁掉手电组件，到点才允许重新点亮。</summary>
+    private IEnumerator FlashlightBlackoutRoutine()
+    {
+        var cam = PlayerRef.Camera;
+        var fl = PlayerRef.Root != null ? PlayerRef.Root.GetComponentInChildren<Flashlight>(true) : null;
+        bool wasOn = PlayerGear.FlashlightOn;
+        PlayerGear.SetFlashlight(false);
+        if (fl != null) fl.enabled = false;
+        // 手电的两盏灯挂在相机下（手电锥 / 手电近场），组件禁用不会顺手关灯，这里手动关
+        if (cam != null)
+            foreach (var l in cam.GetComponentsInChildren<Light>(true))
+                if (l.name.StartsWith("手电")) l.enabled = false;
+        FlashlightOutUntil = Time.time + flashlightBlackoutSeconds;
+        if (wasOn) HintToast.Show("手电筒被吹灭了——" + Mathf.RoundToInt(flashlightBlackoutSeconds) + " 秒后才能重新点亮", 3f);
+        yield return new WaitForSeconds(flashlightBlackoutSeconds);
+        if (fl != null) fl.enabled = true;
     }
 
     private IEnumerator PulseNearestLightRoutine(Vector3 pos)
@@ -260,6 +331,7 @@ public class MetroShadowStalker : MonoBehaviour
         IsIlluminated = false;
         beamExposure = 0f;
         currentAnchor = -1;
+        blockUntil = 0f;
         hideTimer = cooldown;
         if (visualRoot != null) visualRoot.transform.localPosition = Vector3.zero;
         SetVisible(false);

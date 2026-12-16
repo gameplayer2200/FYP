@@ -29,9 +29,16 @@ public class GhostArrivalEvent : MonoBehaviour
     private float nextIn;
     private bool running;
 
+    /// <summary>峰值（判定）阶段开始——「黄线规则」（MetroTrackHazard）订阅。</summary>
+    public event System.Action OnPeakBegin;
+    /// <summary>峰值阶段结束（含中途被打断 / 组件下线）。</summary>
+    public event System.Action OnPeakEnd;
+    private bool peakActive;
+
     private void OnDisable()
     {
         StopAllCoroutines();
+        EndPeak();
         var ctrl = blackout != null ? blackout.LightController : null;
         if (ctrl != null)
         {
@@ -40,6 +47,20 @@ public class GhostArrivalEvent : MonoBehaviour
         }
         if (roar != null) roar.Stop();
         running = false;
+    }
+
+    private void BeginPeak()
+    {
+        if (peakActive) return;
+        peakActive = true;
+        if (OnPeakBegin != null) OnPeakBegin();
+    }
+
+    private void EndPeak()
+    {
+        if (!peakActive) return;
+        peakActive = false;
+        if (OnPeakEnd != null) OnPeakEnd();
     }
 
     private void Update()
@@ -95,6 +116,7 @@ public class GhostArrivalEvent : MonoBehaviour
 
         // 阶段二：最响——高频乱闪
         t = 0f;
+        BeginPeak();
         while (t < holdTime)
         {
             if (blackout != null && blackout.IsRestored) break;
@@ -108,6 +130,7 @@ public class GhostArrivalEvent : MonoBehaviour
             yield return new WaitForSeconds(0.08f);
             t += 0.08f;
         }
+        EndPeak();
 
         // 阶段三：骤停——声音瞬间消失，灯全灭，死寂
         if (roar != null) roar.Stop();
