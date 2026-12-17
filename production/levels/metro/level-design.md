@@ -145,7 +145,7 @@ Metro 站是一座时间停摆在「末班车永远不来」瞬间的地下车�
 | `metro_cage_lamp` | 球 + Cube「对面的灯」 | 信号灯柱：青绿灯罩 + 防爆铁笼 + 灯泡 + 立柱（隧道净高 17m，吊挂够不到顶，改立柱式） | 灯泡接 `UnreachableLightAnomaly.glowRenderer` | 1,388 |
 | `metro_shadow_figure` | 胶囊 + 球的「轮廓本体」 | 2.6m 细长铁道大衣剪影：帽檐、撕破的下摆、过长的手臂，纯黑剪影 | `MetroShadowStalker.visualRoot` 原地 | 682 |
 | `metro_sign` | —（新增） | EXIT 灯箱（门上方）+ 左 / 右两种箭头灯柱 | 无脚本；牌柱带碰撞体 | 528 |
-| `metro_arcade_cabinet` | —（新增，上层大厅 L1 东墙前） | 「LINE SNAKE」立式街机：侧板剪影、灯箱、后仰屏幕（独立节点 `Screen`）、双摇杆 + 六按钮、投币门、侧面图集海报、电源线；屏幕与灯箱是程序生成的像素画（3×5 点阵字 + 隔行扫描线） | **暂无脚本**（游戏逻辑待拍板，见 `tech-report-snake-arcade.md`）；带碰撞体 | 1,324 |
+| `metro_arcade_cabinet` | —（新增，上层大厅 L1 东墙前） | 「LINE SNAKE」立式街机：侧板剪影、灯箱、后仰屏幕（独立节点 `Screen`）、双摇杆 + 六按钮、投币门、侧面图集海报、电源线；屏幕与灯箱是程序生成的像素画（3×5 点阵字 + 隔行扫描线） | `MetroArcadeSnake`（IInteractable）：按 E 玩终端风贪吃蛇，WASD / 方向键转向，游玩时 `PlayerInputGate` 冻结移动；**复电后才能玩；80 分每次进站吐一枚「游戏代币」废料（15 点）**；带碰撞体 | 1,324 |
 
 ---
 

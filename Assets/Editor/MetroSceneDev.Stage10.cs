@@ -119,7 +119,9 @@ public static partial class MetroSceneDev
         return SavePixelTexture("Assets/Art/Props/MetroCustom/metro_arcade_marquee.png", px, w, h);
     }
 
-    /// <summary>把生成的像素图接到材质的固有色 + 自发光上（不再用图集瓦片）。</summary>
+    /// <summary>把生成的像素图接到材质的固有色 + 自发光上（不再用图集瓦片）。
+    /// ST 固定 (1,1,0,0)：实测屏幕这一格从正面看，材质与运行时画布用默认 ST 都能正向读字；
+    /// 试图用负的 u 缩放“翻回来”反而会镜像或整屏空掉，别再改。</summary>
     private static void ApplyPixelTexture(Material mat, Texture2D tex, float emission)
     {
         mat.SetTexture("_MainTex", tex);
