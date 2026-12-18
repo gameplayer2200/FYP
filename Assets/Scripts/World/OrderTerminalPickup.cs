@@ -10,7 +10,7 @@ using UnityEngine;
 /// </summary>
 public class OrderTerminalPickup : MonoBehaviour, IInteractable
 {
-    [SerializeField] private string acquireHint = "获得任务提示板——滚轮选到它，按 F 查看订单（耗电）";
+    [SerializeField] private string acquireHint = "获得任务提示板——滚轮选到它，按 F 查看委托（耗电）";
     [Tooltip("缓慢自转（已按需求默认关闭：所有拾取物都不做旋转提示）")]
     [SerializeField] private bool spin = false;
 

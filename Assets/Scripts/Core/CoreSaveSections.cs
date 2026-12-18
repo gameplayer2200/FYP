@@ -14,6 +14,7 @@ public static class CoreSaveSections
         public PlayerGear.Snapshot gear;
         public int points;
         public int recycled;
+        public ContractSystem.Snapshot contracts;
     }
 
     private class Section : SaveSystem.ISaveSection
@@ -26,7 +27,8 @@ public static class CoreSaveSections
             {
                 gear = PlayerGear.Capture(),
                 points = SalvageLedger.Points,
-                recycled = SalvageLedger.Recycled
+                recycled = SalvageLedger.Recycled,
+                contracts = ContractSystem.Capture()
             });
         }
 
@@ -41,12 +43,14 @@ public static class CoreSaveSections
             JsonUtility.FromJsonOverwrite(json, p);
             PlayerGear.Restore(p.gear);
             SalvageLedger.Restore(p.points, p.recycled);
+            ContractSystem.Restore(p.contracts);
         }
 
         public void Reset()
         {
             PlayerGear.ResetAll();
             SalvageLedger.Restore(0, 0);
+            ContractSystem.Restore(null);
         }
     }
 

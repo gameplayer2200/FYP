@@ -66,6 +66,7 @@ public class FloodedDoorLock : MonoBehaviour
         SetLocked(false);
         // 解锁后把门恢复成可交互（退化路径下必须显式打开）
         door.SetRespondToKey(true);
+        ContractSystem.NotifyFact(ContractWorldFact.FloodedDoor);
     }
 
     private static void PrepareReflection()

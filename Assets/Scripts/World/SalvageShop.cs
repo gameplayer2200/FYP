@@ -25,7 +25,7 @@ public class SalvageShop : MonoBehaviour, IInteractable
     {
         new Good { name = "手电筒", desc = "F 键开关 · 黑暗中唯一的光", icon = "flashlight", cost = 15 },
         new Good { name = "扫描器", desc = "让异常显形 · 换来的是电量", icon = "emf", cost = 25 },
-        new Good { name = "任务面板", desc = "订单与随身装备清单", icon = "orderterminal", cost = 20 },
+        new Good { name = "任务面板", desc = "委托与随身装备清单", icon = "orderterminal", cost = 20 },
     };
 
     [Tooltip("交互距离（米）")]
