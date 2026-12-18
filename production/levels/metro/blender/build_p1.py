@@ -7,10 +7,34 @@ from metro_kit import Kit, Mat, collection, make_root, tris, export, palette, un
 EXPORT_DIR = r'E:\Github\FYP\Assets\Art\Props\MetroCustom'
 
 
-def build_platform(col, ground=-1.95, stair_z=-1.6, n_steps=7, rise=1.95 / 7.0, tread=0.20):
+def _flight(K, mats, sx, z_far, base, n, rise, tread, width):
+    """一段实心踏步梯（沿 Z 方向）：最低一级在 +Z（z_far 是它的外沿），往 -Z 一级级升到 base + n*rise。
+    mats = (STEEL, BODY, YEL, STEEL2)。侧梁 / 扶手在两侧 x = sx ± (width/2 + 0.02)。"""
+    STEEL, BODY, YEL, STEEL2 = mats
+    run = n * tread
+    drop = n * rise
+    for i in range(1, n + 1):
+        zc = z_far - (i - 0.5) * tread
+        top = base + i * rise
+        K.box(STEEL, (sx, (top + base) / 2.0, zc), (width, top - base, tread))
+        K.box(BODY, (sx, top - 0.006, zc), (width - 0.02, 0.012, tread - 0.01))
+        K.box(YEL, (sx, top + 0.004, zc + tread / 2.0 - 0.015), (width, 0.012, 0.03))
+    length = math.sqrt(run * run + drop * drop)
+    ang = math.degrees(math.atan2(drop, run))
+    for s in (-1, 1):
+        xx = sx + s * (width / 2.0 + 0.02)
+        K.box(STEEL2, (xx, base + drop / 2.0 - 0.04, z_far - run / 2.0), (0.05, 0.22, length + 0.10), rot=(ang, 0, 0))
+        K.cyl(YEL, (xx, base + 0.50, z_far - 0.03), 0.025, 1.00, seg=8)
+        K.tube(YEL, (xx, base + 1.00, z_far), (xx, base + drop + 1.00, z_far - run), 0.022, seg=8)
+        K.tube(YEL, (xx, base + 0.55, z_far), (xx, base + drop + 0.55, z_far - run), 0.022, seg=8)
+
+
+def build_platform(col, floor=-1.95, mound=-1.06):
     """原点 = 平台顶面中心 (x -45.8, y 95.98, z 31.5)。
-    钢梯在东南角（实测只有平台东南侧的碎石是空的）：沿 +X 方向下到地面 ground，陡梯 7 级、
-    每级 0.279m（低于玩家 stepOffset 0.30），梯宽 1.0m。"""
+    2026-12-16 实测修正：原先放在东南角的陡梯，所在的轨排便道被原生碎石的两处悬檐挡死（z≈34 / z≈39）；
+    真正能走到平台的是西侧——安全岛 → 碎石堆顶（y 94.92）→ 北沿短梯 → 台面。
+    所以钢梯改到北沿（从碎石堆顶上 5 级到台面，梯中心 x -0.3），另加独立节点 MoundStair
+    （从安全岛地面上 4 级到碎石堆顶；节点原点 = 梯脚中心，世界 (x -47.0, y 94.03, z 39.1)）。"""
     p = palette()
     K = Kit('MetroServicePlatform')
     STEEL, STEEL2, YEL, RUST, BODY = p['MC_Steel'], p['MC_SteelMid'], p['MC_Yellow'], p['MC_Rust'], p['MC_BodyPanel']
@@ -19,23 +43,26 @@ def build_platform(col, ground=-1.95, stair_z=-1.6, n_steps=7, rise=1.95 / 7.0, 
     K.box(BODY, (0, -0.016, 0), (3.36, 0.016, 3.16))
     for i in range(21):
         K.box(STEEL2, (0, -0.008, -1.5 + i * 0.15), (3.30, 0.016, 0.05))
-    # 踢脚挡板（警示黄）
+    # 踢脚挡板（警示黄）：北沿给钢梯留口（梯中心 x -0.3，宽 1.0）
     K.box(YEL, (-1.685, 0.05, 0), (0.03, 0.10, 3.20))
-    K.box(YEL, (1.685, 0.05, 0.25), (0.03, 0.10, 2.70))                        # 东侧踢脚板让出钢梯口
-    K.box(YEL, (0.285, 0.05, -1.585), (2.83, 0.10, 0.03))                    # 南侧踢脚板让出东南角
-    K.box(YEL, (0, 0.05, 1.585), (3.40, 0.10, 0.03))
-    # 护栏：立柱 + 上下两道横杆（东侧留给钢梯的开口）
-    posts = [(-1.68, z) for z in (-1.58, 0.0, 1.58)] + [(1.68, z) for z in (-0.55, 0.55, 1.58)] \
-        + [(x, -1.58) for x in (0.0, 1.15)] + [(x, 1.58) for x in (0.0, 1.68)]
+    K.box(YEL, (1.685, 0.05, 0), (0.03, 0.10, 3.20))
+    K.box(YEL, (0, 0.05, -1.585), (3.40, 0.10, 0.03))
+    K.box(YEL, (-1.24, 0.05, 1.585), (0.88, 0.10, 0.03))
+    K.box(YEL, (0.94, 0.05, 1.585), (1.48, 0.10, 0.03))
+    # 护栏：立柱 + 上下两道横杆（北沿给钢梯留口）
+    posts = [(-1.68, z) for z in (-1.58, 0.0, 1.58)] + [(1.68, z) for z in (-1.58, 0.0, 1.58)] \
+        + [(0.0, -1.58)] + [(x, 1.58) for x in (-0.8, 0.2)]
     for (x, z) in posts:
         K.cyl(YEL, (x, 0.50, z), 0.025, 1.00, seg=8)
         K.cyl(STEEL, (x, 0.01, z), 0.05, 0.02, seg=8)
     for h in (1.00, 0.55):
         K.cyl(YEL, (-1.68, h, 0), 0.022, 3.16, seg=8, axis='Z')
-        K.cyl(YEL, (-0.275, h, -1.58), 0.022, 2.79, seg=8, axis='X')
-        K.cyl(YEL, (0, h, 1.58), 0.022, 3.36, seg=8, axis='X')
-        K.cyl(YEL, (1.68, h, 0.515), 0.022, 2.13, seg=8, axis='Z')
-    # 支腿 + 脚板 + 交叉撑
+        K.cyl(YEL, (1.68, h, 0), 0.022, 3.16, seg=8, axis='Z')
+        K.cyl(YEL, (0, h, -1.58), 0.022, 3.36, seg=8, axis='X')
+        K.cyl(YEL, (-1.24, h, 1.58), 0.022, 0.88, seg=8, axis='X')
+        K.cyl(YEL, (0.94, h, 1.58), 0.022, 1.48, seg=8, axis='X')
+    # 支腿 + 脚板 + 交叉撑（北腿藏在碎石堆里，照常落到地面）
+    ground = floor
     leg_h = -0.18 - ground
     for sx in (-1, 1):
         for sz in (-1, 1):
@@ -44,26 +71,14 @@ def build_platform(col, ground=-1.95, stair_z=-1.6, n_steps=7, rise=1.95 / 7.0, 
     for (a, b) in (((-1.45, ground + 0.10, -1.35), (-1.45, -0.35, 1.35)), ((-1.45, ground + 0.10, 1.35), (-1.45, -0.35, -1.35)),
                    ((-1.45, ground + 0.10, -1.35), (1.45, -0.35, -1.35)), ((1.45, ground + 0.10, -1.35), (-1.45, -0.35, -1.35))):
         K.tube(RUST, a, b, 0.02, seg=6)
-    # 钢梯：实心踏步 + 钢板踏面 + 防滑黄边
-    run = n_steps * tread
-    for i in range(1, n_steps + 1):
-        x = 1.70 + (n_steps - i) * tread + tread / 2.0
-        top = ground + i * rise
-        K.box(STEEL, (x, (top + ground) / 2.0, stair_z), (tread, top - ground, 1.00))
-        K.box(BODY, (x, top - 0.006, stair_z), (tread - 0.01, 0.012, 0.98))
-        K.box(YEL, (x + tread / 2.0 - 0.015, top + 0.004, stair_z), (0.03, 0.012, 1.00))
-    # 侧梁斜梁 + 梯子扶手
-    drop = -ground
-    length = math.sqrt(run * run + drop * drop)
-    ang = math.degrees(math.atan2(drop, run))
-    for sz in (-1, 1):
-        zz = stair_z + sz * 0.52
-        K.box(STEEL2, (1.70 + run / 2.0, ground + drop / 2.0 - 0.04, zz), (length + 0.10, 0.22, 0.05), rot=(0, 0, -ang))
-        K.cyl(YEL, (1.70 + run - 0.03, ground + 0.50, zz), 0.025, 1.00, seg=8)
-        K.tube(YEL, (1.70 + run, ground + 1.00, zz), (1.70, 1.00, zz), 0.022, seg=8)
-        K.tube(YEL, (1.70 + run, ground + 0.55, zz), (1.70, 0.55, zz), 0.022, seg=8)
+    mats = (STEEL, BODY, YEL, STEEL2)
+    # 北沿钢梯：从碎石堆顶 mound 上 5 级（每级 0.212m）到台面
+    _flight(K, mats, -0.3, 1.60 + 5 * 0.26, mound, 5, -mound / 5.0, 0.26, 1.00)
+    # 碎石堆短梯（独立节点）：从安全岛地面 floor 上 4 级到碎石堆顶 mound
+    M = Kit('MetroServicePlatform', node='MoundStair', origin=(-1.2, floor, 7.6))
+    _flight(M, mats, 0.0, 2.0 * 0.28, 0.0, 4, (mound - floor) / 4.0, 0.28, 1.00)
     root = make_root('MetroServicePlatform', col)
-    return root, K.finish(col, root)
+    return root, K.finish(col, root) + M.finish(col, root)
 
 
 def build_cabinet(col):

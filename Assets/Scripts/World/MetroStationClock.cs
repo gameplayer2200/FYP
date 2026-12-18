@@ -1,0 +1,63 @@
+using UnityEngine;
+
+/// <summary>
+/// Metro 站钟（World）：平时死停在 03:15 前一点——这座站的时钟停在“末班车永远不来”的那一刻。
+/// 末班进站演出开始时由 <see cref="MetroLastArrival"/> 调 <see cref="BeginCountdown"/>，
+/// 指针在指定秒数里走到 03:15，并在那一刻停住。模型来自 Blender（metro_station_clock.glb），
+/// 时针 / 分针是两个独立节点，枢轴在钟面中心。
+/// </summary>
+public class MetroStationClock : MonoBehaviour
+{
+    [SerializeField] private Transform hourHand;
+    [SerializeField] private Transform minuteHand;
+    [Tooltip("死停时刻（小时，小数表示分钟）")]
+    [SerializeField] private float frozenHours = 3f + 12f / 60f;
+    [Tooltip("走到的时刻")]
+    [SerializeField] private float finalHours = 3f + 15f / 60f;
+
+    /// <summary>指针此刻指的小时数（测试读它）。</summary>
+    public float Hours { get; private set; }
+    /// <summary>是否正在走。</summary>
+    public bool Ticking { get; private set; }
+
+    private float fromHours;
+    private float elapsed;
+    private float duration;
+
+    private void OnEnable()
+    {
+        if (!Ticking) SetTime(frozenHours);
+    }
+
+    /// <summary>让指针在 seconds 秒内从死停时刻走到 03:15。</summary>
+    public void BeginCountdown(float seconds)
+    {
+        fromHours = frozenHours;
+        elapsed = 0f;
+        duration = Mathf.Max(0.1f, seconds);
+        Ticking = true;
+    }
+
+    /// <summary>测试 / 调试：直接把指针拨到某个时刻。</summary>
+    public void SetTime(float hours)
+    {
+        Hours = Mathf.Repeat(hours, 12f);
+        ApplyHands();
+    }
+
+    private void Update()
+    {
+        if (!Ticking || GamePause.Paused) return;
+        elapsed += Time.deltaTime;
+        float k = Mathf.Clamp01(elapsed / duration);
+        SetTime(Mathf.Lerp(fromHours, finalHours, k));
+        if (k >= 1f) Ticking = false;
+    }
+
+    private void ApplyHands()
+    {
+        float minutes = Hours * 60f;
+        if (hourHand != null) hourHand.localRotation = Quaternion.Euler(0f, 0f, -(Hours / 12f) * 360f);
+        if (minuteHand != null) minuteHand.localRotation = Quaternion.Euler(0f, 0f, -(minutes % 60f) / 60f * 360f);
+    }
+}

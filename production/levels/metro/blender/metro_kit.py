@@ -330,10 +330,21 @@ class Kit(object):
         uvl = bm.loops.layers.uv.verify()
         for l in f.loops:
             l[uvl].uv = uv_of[l.vert]
+        # 记下「这张贴花该朝哪边」：finish() 里的 recalc_face_normals 对孤立单面会乱翻，
+        # 用两个辅助 UV 层把目标法线编码进去（x,y 存 'kn'，z 存 'knz'；非贴花的面保持 (0,0)）
+        kn = bm.loops.layers.uv.get('kn') or bm.loops.layers.uv.new('kn')
+        kz = bm.loops.layers.uv.get('knz') or bm.loops.layers.uv.new('knz')
+        wn = want.normalized()
+        for l in f.loops:
+            l[kn].uv = (wn.x * 0.5 + 0.5, wn.y * 0.5 + 0.5)
+            l[kz].uv = (wn.z * 0.5 + 0.5, 1.0)
         if both:
             f2 = bm.faces.new(list(reversed(vs)))
             for l in f2.loops:
                 l[uvl].uv = uv_of[l.vert]
+            for l in f2.loops:
+                l[kn].uv = (-wn.x * 0.5 + 0.5, -wn.y * 0.5 + 0.5)
+                l[kz].uv = (-wn.z * 0.5 + 0.5, 1.0)
         self._commit(mat, bm)
 
     def prism(self, mat, poly, plane='XY', t0=0.0, t1=0.1, c=(0, 0, 0), rot=(0, 0, 0)):
@@ -396,6 +407,18 @@ class Kit(object):
         for mname in list(self.groups.keys()):
             mat, bm = self.groups[mname]
             bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+            # 贴花面（quad() 写了目标法线的）按记录的方向摆正，不被 recalc 带偏
+            kn = bm.loops.layers.uv.get('kn')
+            kz = bm.loops.layers.uv.get('knz')
+            if kn is not None and kz is not None:
+                for f in bm.faces:
+                    l0 = f.loops[0]
+                    u, v = l0[kn].uv
+                    if abs(u) < 1e-6 and abs(v) < 1e-6:
+                        continue
+                    want = Vector((u * 2.0 - 1.0, v * 2.0 - 1.0, l0[kz].uv[0] * 2.0 - 1.0))
+                    if f.normal.dot(want) < 0.0:
+                        f.normal_flip()
             me = bpy.data.meshes.new('%s_%s_%s' % (self.name, self.node or 'Body', mname))
             bm.to_mesh(me)
             bm.free()
@@ -515,6 +538,9 @@ def palette():
         'MC_Oicon': P('MC_Oicon', tile=T['oicon'], uv='face', emit='tex', strength=0.4),
         'MC_CyanFace': P('MC_CyanFace', tile=T['cyan'], uv='face', emit='tex', strength=0.8),
         'MC_BrickFace': P('MC_BrickFace', tile=T['bricks'], tm=6.0),
+        'MC_Clock': P('MC_Clock', tile=T['clock'], uv='face', emit='tex', strength=0.8),   # 站钟钟面（微发光）
+        'MC_ArcadeScreen': P('MC_ArcadeScreen', '#05070A', 0.0, 0.35, emit='#39F2C8', strength=0.6),  # 街机屏幕（运行时换自发光贴图）
+        'MC_ArcadeMarquee': P('MC_ArcadeMarquee', tile=T['ad_t'], uv='face', emit='tex', strength=0.6),  # 街机灯箱（Unity 里换成生成的标题图）
         # —— 纯色（对齐图集调色板）——
         'MC_Steel': P('MC_Steel', '#1B202A', 0.5, 0.6),
         'MC_SteelMid': P('MC_SteelMid', '#4A5566', 0.55, 0.5),

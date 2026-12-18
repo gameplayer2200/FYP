@@ -223,6 +223,9 @@ return ok + " :: " + (string)args[0];
 | 死代码审计（已核查，无可删项） | `Docs/DEADCODE-AUDIT.md` |
 | 大文件清单与拆分建议 | `Docs/FILE-SIZE-AUDIT.md` |
 | MCP for Unity 从零接入步骤 | `Docs/MCP-UNITY-SETUP.md` |
+| 《原神》式卡通渲染 / VFX 调研（技法拆解，来源待核对） | `Docs/RESEARCH-TOON-VFX-GENSHIN.md` |
+| 风格化着色器与 VFX 路线（Built-in 可行性、分档、shader 骨架；**未实施**） | `Docs/TECH-STYLIZED-VFX-ROADMAP.md` |
+| Metro v2「轨道规则三段式」设计与验收 / 贪吃蛇街机技术报告 | `production/levels/metro/gameplay-v2.md` · `production/levels/metro/tech-report-snake-arcade.md` |
 
 **提交约束**：`.git/hooks/pre-commit` 的「`.cs` 超 20 KB 拦截」已按用户要求停用（2026-12-13）。
 钩子原文保留在 `.git/hooks/pre-commit.disabled`，需要恢复就把文件名改回 `pre-commit`。
