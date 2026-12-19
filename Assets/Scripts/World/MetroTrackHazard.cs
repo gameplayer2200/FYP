@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -59,12 +60,24 @@ public class MetroTrackHazard : MonoBehaviour
     [SerializeField] private float surgeCooldown = 3f;
     [SerializeField] private string surgeText = "轨道在尖啸——快离开轨排！（电量 -40）";
 
+    private struct GroundZone
+    {
+        public Vector3 center;
+        public float radiusSqr;
+        public float expireAt;
+        public bool warnedSoon;
+    }
+
+    private readonly List<GroundZone> activeGroundZones = new List<GroundZone>(4);
+
     private float cooldown;
     private bool pushing;
     private bool taughtThisPeak;
 
     /// <summary>复电后轨排是否带电。</summary>
     public bool IsLive { get; private set; }
+    /// <summary>当前生效的临时接地回路数量（MetroSignalRelay 驱动）。</summary>
+    public int ActiveGroundCount { get { return activeGroundZones.Count; } }
     /// <summary>幽灵进站是否处在峰值判定阶段（由 GhostArrivalEvent 的峰值事件驱动）。</summary>
     public bool IsArrivalPeak { get; private set; }
     /// <summary>末班进站演出是否进行中（由 MetroLastArrival 驱动）。</summary>
@@ -116,12 +129,57 @@ public class MetroTrackHazard : MonoBehaviour
         return false;
     }
 
-    /// <summary>此刻站在这里会不会挨打：末班进站时过轨板失效，否则过轨板与检修区算安全。</summary>
+    /// <summary>该点此刻是否处在临时接地短路保护区内（过轨免罚，末班进站期间仍无效）。</summary>
+    public bool IsGroundedAt(Vector3 p)
+    {
+        for (int i = 0; i < activeGroundZones.Count; i++)
+        {
+            Vector3 d = p - activeGroundZones[i].center;
+            d.y = 0f;
+            if (d.sqrMagnitude <= activeGroundZones[i].radiusSqr) return true;
+        }
+        return false;
+    }
+
+    /// <summary>信号继电柱调用：把 center 周围 radius 米内的轨排临时接地 seconds 秒（期间直接跨轨安全）。</summary>
+    public void RegisterGroundZone(Vector3 center, float radius, float seconds)
+    {
+        activeGroundZones.Add(new GroundZone
+        {
+            center = center,
+            radiusSqr = radius * radius,
+            expireAt = Time.time + Mathf.Max(1f, seconds),
+            warnedSoon = false
+        });
+    }
+
+    private void TickGroundZones()
+    {
+        float now = Time.time;
+        for (int i = activeGroundZones.Count - 1; i >= 0; i--)
+        {
+            var gz = activeGroundZones[i];
+            if (!gz.warnedSoon && now >= gz.expireAt - 3f)
+            {
+                gz.warnedSoon = true;
+                activeGroundZones[i] = gz;
+                HintToast.Show("接地回路即将重合——3 秒后轨排恢复带电！", 2.5f);
+            }
+            if (now >= gz.expireAt)
+            {
+                activeGroundZones.RemoveAt(i);
+                HintToast.Show("接地结束——轨排恢复带电，过轨请走板子。", 2.8f);
+            }
+        }
+    }
+
+    /// <summary>此刻站在这里会不会挨打：末班进站时过轨板与接地均失效，否则过轨板 / 检修区 / 接地保护区算安全。</summary>
     public bool InDanger(Vector3 p)
     {
         if (!OnTrack(p)) return false;
         if (IsSurging) return true;
-        return !OnPad(p);
+        if (OnPad(p)) return false;
+        return !IsGroundedAt(p);
     }
 
     /// <summary>末班进站演出期间调用：轨排加倍、过轨板失效。</summary>
@@ -136,6 +194,7 @@ public class MetroTrackHazard : MonoBehaviour
     private void Update()
     {
         if (GamePause.Paused) return;
+        if (activeGroundZones.Count > 0) TickGroundZones();
         if (cooldown > 0f) cooldown -= Time.deltaTime;
         if (pushing) return;
         var root = PlayerRef.Root;

@@ -83,9 +83,11 @@ public static partial class MetroSceneDev
         if (inst == null) return "MC_街机模型不存在——先跑 Stage10_Run";
 
         var snake = EnsureComp<MetroArcadeSnake>(host.gameObject);
-        {   // 场景里存着旧文案时顺手更新
+        {   // 场景里存着旧文案时顺手更新（双游戏终端选单 + 推箱子）
             var soSnake = new SerializedObject(snake);
-            soSnake.FindProperty("playingLabel").stringValue = "WASD / 方向键转向 · 按 E 离开游戏机";
+            soSnake.FindProperty("idleLabel").stringValue = "按 E 启动街机终端（贪吃蛇 / 推箱子 · 可兑游戏代币）";
+            soSnake.FindProperty("idleLabelRewarded").stringValue = "按 E 启动街机终端（本次代币已兑完）";
+            soSnake.FindProperty("playingLabel").stringValue = "WASD / 方向键转向 · R 重开 · 按 E 离开游戏机";
             soSnake.ApplyModifiedPropertiesWithoutUndo();
         }
         var screen = FindRendererBySuffix(inst.gameObject, "MC_ArcadeScreen");
@@ -114,7 +116,7 @@ public static partial class MetroSceneDev
         SetPrivate(snake, "sfx", src);
 
         var lbl = EnsureComp<InteractionLabel>(host.gameObject);
-        SetText(lbl, "text", "按 E 玩《轨道贪吃蛇》");
+        SetText(lbl, "text", "按 E 启动街机终端（贪吃蛇 / 推箱子）");
         SetPrivate(snake, "label", lbl);
 
         EditorUtility.SetDirty(snake);
@@ -171,12 +173,14 @@ public static partial class MetroSceneDev
         }
         else sb.AppendLine("  (已复电，跳过没电分支)");
 
-        // 1) 开玩：进入倒计时并冻结移动
+        // 1) 开玩：按 E 进入 METRO-OS 选单并冻结移动 → 选 1 进入贪吃蛇倒计时
         s.Interact(player.gameObject);
-        check(s.StateName == "Countdown" && PlayerInputGate.Locked, "按 E 开玩 → " + s.StateName + "，移动被冻结");
+        check(s.StateName == "Menu" && PlayerInputGate.Locked, "按 E 进入 METRO-OS 选单 → " + s.StateName + "，移动被冻结");
         var ft = typeof(MetroArcadeSnake);
         var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
         check((int)ft.GetField("ignoreExitFrames", flags).GetValue(s) == 2, "开玩帧起两帧不读退出键（同一个 E 不会既开又关）");
+        typeof(MetroArcadeSnake).GetMethod("StartGame", flags).Invoke(s, null);
+        check(s.StateName == "Countdown", "启动 LINE SNAKE → Countdown");
         s.DebugSkipCountdown();
         check(s.StateName == "Playing", "倒计时结束 → Playing");
 
@@ -210,7 +214,7 @@ public static partial class MetroSceneDev
         check(tokensAfter == tokensBefore + 1 && s.LastReward != null && s.RewardedThisVisit, "吐出一枚游戏代币（场上 " + tokensBefore + " → " + tokensAfter + "）");
         var scrap = s.LastReward != null ? s.LastReward.GetComponent<ScrapPickup>() : null;
         check(scrap != null && s.LastReward.GetComponent<InteractionLabel>() != null, "代币可拾取：ScrapPickup + InteractionLabel");
-        check(s.DebugState().Contains("label=WASD / 方向键转向 · 按 E 离开游戏机"), "标签切到「WASD / 方向键转向 · 按 E 离开游戏机」");
+        check(s.DebugState().Contains("R 重开"), "标签切到贪吃蛇操作提示");
 
         // 6) 退出 → 解锁、屏幕还原
         s.Interact(player.gameObject);
@@ -221,12 +225,14 @@ public static partial class MetroSceneDev
         var blk = new MaterialPropertyBlock();
         if (screen != null) screen.GetPropertyBlock(blk);
         var idleTex = blk.GetTexture("_MainTex");
-        check(idleTex != null && idleTex.name == "arcade_snake_canvas", "屏幕还原为屏保（block 贴图=" + (idleTex != null ? idleTex.name : "null") + "）");
+        check(idleTex != null && idleTex.name == "arcade_terminal_canvas", "屏幕还原为屏保（block 贴图=" + (idleTex != null ? idleTex.name : "null") + "）");
         check(s.DebugState().Contains("本次代币已兑完"), "标签变为「本次代币已兑完」");
         ft.GetField("interactBlockUntil", flags).SetValue(s, -1f);   // 测试是同步跑的，Time.time 不走：手动把 0.25s 守卫拨过去
 
         // 7) 二次游玩：同样达标，不再吐币
-        s.Interact(player.gameObject); s.DebugSkipCountdown();
+        s.Interact(player.gameObject);
+        typeof(MetroArcadeSnake).GetMethod("StartGame", flags).Invoke(s, null);
+        s.DebugSkipCountdown();
         s.DebugSetScore(80);
         s.DebugSetSnake(21, 6, 3, 1, 0);
         GameObject token = s.LastReward;
@@ -236,7 +242,9 @@ public static partial class MetroSceneDev
         ft.GetField("interactBlockUntil", flags).SetValue(s, -1f);
 
         // 8) 离屏自动退出：人被瘫倒 / 传走时不该带着锁
-        s.Interact(player.gameObject); s.DebugSkipCountdown();
+        s.Interact(player.gameObject);
+        typeof(MetroArcadeSnake).GetMethod("StartGame", flags).Invoke(s, null);
+        s.DebugSkipCountdown();
         check(s.StateName == "Playing" && PlayerInputGate.Locked, "第三次开玩 → Playing，移动冻结");
         var restorePos = player.position;
         PlayerRef.Teleport(restorePos + Vector3.right * 6f, player.rotation);
