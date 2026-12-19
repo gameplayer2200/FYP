@@ -14,8 +14,8 @@ using UnityEngine;
 /// </summary>
 public class ShiftWatchPickup : MonoBehaviour, IInteractable
 {
-    [SerializeField] private string takenHint = "表芯到手——钟面暗了下去。滚轮切到怀表，F 自己拨班";
-    [SerializeField] private string alreadyHint = "口袋里已经有怀表了";
+    [SerializeField] private string takenHint = "换班怀表已登记。按 Q 切换班次";
+    [SerializeField] private string alreadyHint = "已持有怀表";
 
     public float InteractionRange { get { return 1.8f; } }
 

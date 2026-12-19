@@ -66,8 +66,8 @@ public static class ContractCatalog
         new ContractDefinition
         {
             id = "TH-003", title = "17:59 交接", issuer = "工厂值班室", world = "工厂·昼 / 夜",
-            summary = "夜班深区被火海封死。白班穿过火海、换回夜班抵达深区，把停在 17:59 的考勤卡带回来。",
-            fieldHint = "白班路被塌方堵死——换夜班绕过；夜班火海过不去——换白班穿过，再在门边换回夜班。",
+            summary = "深区里有一张停在 17:59 的考勤卡。把它带回来。",
+            fieldHint = "深区在厂房最里头。最近那边路不太平。",
             reward = 60, bonus = 20, bonusText = "无瘫倒完成",
             requiredSpecimen = "停在 17:59 的考勤卡",
             requiredFacts = ContractWorldFact.FactorySolved,

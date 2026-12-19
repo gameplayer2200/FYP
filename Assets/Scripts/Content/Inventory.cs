@@ -29,7 +29,7 @@ public partial class Inventory : MonoBehaviour
         public float charge;
         /// <summary>重量（kg）：越重移速越慢（2026-12-16 第 2 批，照致命公司废料属性）。</summary>
         public float weight;
-        /// <summary>双手件：占 1 格但 HANDS FULL——不能切格、不能捡东西，先丢下（2026-12-16 第 2 批）。</summary>
+        /// <summary>双手件：占 1 格但 HANDS FULL——选中时不能捡东西（切格与丢下正常，2026-12-16 第 2 批）。</summary>
         public bool twoHanded;
     }
 
@@ -104,7 +104,7 @@ public partial class Inventory : MonoBehaviour
         {
             var e = scrap[i];
             ReturnToWorld(e.source, dropPoint + ScatterOffset(i) + Vector3.up * 0.15f,
-                Quaternion.identity, ScatterVelocity(i));
+                Quaternion.identity, ScatterVelocity(i), e.weight);
         }
         scrap.Clear();
         if (OnScrapChanged != null) OnScrapChanged(scrap.Count);
@@ -262,7 +262,9 @@ public partial class Inventory : MonoBehaviour
 
     private void Update()
     {
-        CarryLoad.Report(CarriedWeight, SelectedTwoHanded);   // 第 2 批：负重 / 双手状态
+        // 双手机制暂缓（2026-12-19 用户要求）：负重照常生效，HandsFull 一律不上报，
+        // 桶/气罐等不再卡「不能捡东西」；字段与场景数据保留，恢复时改回 SelectedTwoHanded 即可。
+        CarryLoad.Report(CarriedWeight, false);
         UpdateSpray();   // 灭火器喷雾（Inventory.Spray.cs）
         UpdateDrop();    // 长按右键丢出
     }
@@ -354,16 +356,28 @@ public partial class Inventory : MonoBehaviour
         if (forward.sqrMagnitude < 0.0001f) forward = Vector3.forward;
         forward.Normalize();
 
+        // 从镜头/胸口高度往前丢，而不是从脚底刷出来；重物前抛速度更小、更沉。
         Vector3 pos = root.position + forward * dropForward + Vector3.up * dropUp;
-        Vector3 vel = forward * dropSpeed + Vector3.up * 0.6f;
+        if (PlayerRef.Camera != null)
+        {
+            Transform cam = PlayerRef.Camera.transform;
+            Vector3 camF = cam.forward;
+            camF.y = 0f;
+            if (camF.sqrMagnitude < 0.0001f) camF = forward;
+            camF.Normalize();
+            pos = cam.position + camF * dropForward - Vector3.up * dropUp;
+        }
         Quaternion rot = Quaternion.LookRotation(forward, Vector3.up);
 
         if (local < scrap.Count)
         {
             var e = scrap[local];
+            float heavy = Mathf.Clamp01(e.weight / 20f);
+            Vector3 vel = forward * Mathf.Lerp(dropSpeed, dropSpeed * 0.6f, heavy)
+                + Vector3.up * Mathf.Lerp(0.6f, 0.15f, heavy);
             scrap.RemoveAt(local);
             if (OnScrapChanged != null) OnScrapChanged(scrap.Count);
-            ReturnToWorld(e.source, pos, rot, vel);
+            ReturnToWorld(e.source, pos, rot, vel, e.weight);
             HintToast.Show("丢下「" + e.name + "」");
             return true;
         }
@@ -373,6 +387,7 @@ public partial class Inventory : MonoBehaviour
         {
             var arch = pending[local];
             GameObject src = local < pendingSources.Count ? pendingSources[local] : null;
+            Vector3 vel = forward * dropSpeed + Vector3.up * 0.6f;
             pending.RemoveAt(local);
             if (local < pendingSources.Count) pendingSources.RemoveAt(local);
             SpecimenCount = pending.Count;
@@ -386,7 +401,7 @@ public partial class Inventory : MonoBehaviour
     }
 
     /// <summary>把物件放回世界（物理可拾，与 HeldItem.Drop 同一套路数）。</summary>
-    private static void ReturnToWorld(GameObject go, Vector3 pos, Quaternion rot, Vector3 velocity)
+    private static void ReturnToWorld(GameObject go, Vector3 pos, Quaternion rot, Vector3 velocity, float weight = 0f)
     {
         if (go == null) return;
         go.transform.position = pos;
@@ -400,12 +415,21 @@ public partial class Inventory : MonoBehaviour
             box.size = new Vector3(0.3f, 0.3f, 0.3f);
         }
 
+        var scrapPickup = go.GetComponent<ScrapPickup>();
+        if (scrapPickup != null) scrapPickup.NotifyReturnedToWorld();
+
         var body = go.GetComponent<Rigidbody>();
         if (body == null) body = go.AddComponent<Rigidbody>();
+        float heavy = Mathf.Clamp01(weight / 20f);
         body.isKinematic = false;
+        body.mass = Mathf.Max(1f, weight);
+        body.drag = 0.05f;
+        body.angularDrag = 0.7f;
+        body.useGravity = true;
         body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         body.velocity = velocity;
-        body.angularVelocity = Random.insideUnitSphere * 2f;
+        body.angularVelocity = Random.insideUnitSphere * (1.4f + heavy * 2.2f);
+        body.WakeUp();
     }
 
     /// <summary>

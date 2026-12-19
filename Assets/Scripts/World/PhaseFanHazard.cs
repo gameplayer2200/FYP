@@ -126,7 +126,7 @@ public class PhaseFanHazard : MonoBehaviour
         if (Time.time >= nextHint)
         {
             nextHint = Time.time + hintCooldown;
-            HintToast.Show("火海硬闯不过去——切到白班走过火场，再切回夜班（或拿灭火器喷灭）", 4f);
+            HintToast.Show("火势过大，无法通过。", 4f);
         }
     }
 
@@ -150,7 +150,7 @@ public class PhaseFanHazard : MonoBehaviour
         fireLevel = Mathf.Max(0f, fireLevel - amountPerSecond * dt);
         ApplyFireVisual();
         if (fireLevel <= 0f)
-            HintToast.Show("火海浇灭了——换到白班再换回来会复燃", 3.5f);
+            HintToast.Show("火势已减弱。", 3.5f);
         return true;
     }
 

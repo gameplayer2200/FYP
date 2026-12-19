@@ -29,36 +29,36 @@ public class ShiftWatch : MonoBehaviour
     {
         if (!PlayerGear.HasShiftWatch)
         {
-            HintToast.Show("没有换班怀表——工厂值班室找找");
+            HintToast.Show("未持有怀表");
             return;
         }
 
         if (FactoryShift.LockedPhase.HasValue)
         {
-            HintToast.Show("排班钟已停——已锁定的班次不能再翻");
+            HintToast.Show("怀表已停");
             return;
         }
 
         if (FactoryShift.ClockReversing)
         {
-            HintToast.Show("挂钟在倒着走——怀表拨不动，等钟停下", 2.5f);
+            HintToast.Show("怀表无响应", 2.5f);
             return;
         }
 
         if (FactoryShift.ManualFlipCooldownLeft > 0.05f)
         {
-            HintToast.Show(string.Format("怀表还在回摆——{0:F0} 秒", Mathf.Ceil(FactoryShift.ManualFlipCooldownLeft)));
+            HintToast.Show("怀表回摆中");
             return;
         }
 
         if (!FactoryShift.ForceFlip())
         {
-            HintToast.Show("怀表没有反应……");
+            HintToast.Show("拨表失败");
             return;
         }
 
         HintToast.Show(FactoryShift.Current == FactoryShift.Phase.Day
-            ? "怀表一响——天亮了"
-            : "怀表一响——入夜了");
+            ? "班次切换：白班"
+            : "班次切换：夜班");
     }
 }

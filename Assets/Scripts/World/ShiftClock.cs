@@ -78,7 +78,6 @@ public class ShiftClock : MonoBehaviour
     {
         if (controller == null || !controller.PlayerInZone) return; // 只提示玩家所在的世界
         if (chime != null) chime.Play();
-        HintToast.Show(FactoryShift.Current == FactoryShift.Phase.Day ? flipToDayHint : flipToNightHint, 3.5f);
     }
 
     private void HandleLockChanged()

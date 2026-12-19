@@ -15,8 +15,8 @@ public class ReverseClockAnomaly : MonoBehaviour
     [SerializeField] private float maxInterval = 180f;
     [Tooltip("挂钟倒走持续秒数（= 怀表失灵时长）")]
     [SerializeField] private float duration = 6f;
-    [SerializeField] private string startHint = "挂钟在倒着走——这阵子怀表拨不动";
-    [SerializeField] private string endHint = "钟摆回来了——怀表恢复";
+    [SerializeField] private string startHint = "异常：挂钟逆行";
+    [SerializeField] private string endHint = "异常解除：挂钟恢复";
 
     private float nextIn;
     private bool running;

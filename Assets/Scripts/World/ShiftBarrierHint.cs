@@ -10,7 +10,7 @@ using UnityEngine;
 public class ShiftBarrierHint : MonoBehaviour
 {
     [Tooltip("提示文案")]
-    [SerializeField] private string hint = "夜班这道闸门锁死了——换到白班，从敞开的另一侧绕过去";
+    [SerializeField] private string hint = "通道阻塞：前方塌方。";
     [Tooltip("玩家走到多近时提示（米）")]
     [SerializeField] private float triggerRadius = 4f;
     [Tooltip("同一提示的最短重复间隔（秒）")]

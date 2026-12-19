@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 /// <summary>
@@ -26,11 +27,25 @@ public class ScrapPickup : MonoBehaviour, IInteractable
     [Tooltip("重量（kg）：越重移速越慢（CarryLoad；满 30kg 移速 0.55 倍）")]
     [SerializeField] private float weight = 5f;
 
-    [Tooltip("双手件：占 1 格但 HANDS FULL——不能切格、不能捡东西，先丢下")]
+    [Tooltip("双手件：占 1 格但 HANDS FULL——选中时不能捡东西（切格与丢下正常）")]
     [SerializeField] private bool twoHanded = false;
 
     [Tooltip("拾取提示（留空用默认文案）")]
     [SerializeField] private string pickupHint = "";
+
+    [Header("物理拾取 / 丢弃")]
+    [Tooltip("拾取音效（空 = 不播）")]
+    [SerializeField] private AudioClip pickupClip;
+    [Tooltip("落地碰撞音效（空 = 不播）")]
+    [SerializeField] private AudioClip impactClip;
+    [Tooltip("拾取时物件飞向镜头的时间（秒）")]
+    [SerializeField] private float pickupFlyTime = 0.2f;
+    [Tooltip("丢下后多久才能再次捡起（秒）")]
+    [SerializeField] private float dropInteractDelay = 0.35f;
+
+    private bool picking;
+    private float nextInteractAt;
+    private bool impactArmed;
 
     // 杂物散落在厂房里，比精致道具更需要宽容的触及范围：1.6m 要贴脸且低头瞄，
     // 实机几乎捡不到（2026-12-09）。放宽到 2.6m（仍受 InteractionRunner 全局上限 3.2m 约束）。
@@ -40,6 +55,7 @@ public class ScrapPickup : MonoBehaviour, IInteractable
 
     public void Interact(GameObject player)
     {
+        if (picking || Time.time < nextInteractAt) return;
         var inv = Inventory.Instance;
         if (inv == null) return;
 
@@ -73,10 +89,90 @@ public class ScrapPickup : MonoBehaviour, IInteractable
             : pickupHint;
         HintToast.Show(baseHint + " · 价值 " + pointValue + " 点 · 重量 " + weight.ToString("0.#") + "kg"
             + (twoHanded ? " · 双手" : ""));
-        // 不销毁：隐藏并记进物品栏，长按右键丢出时原样放回世界（拾取物物理化）。
+
+        // 物理拾取：先退出交互、关掉碰撞，把物件平滑吸到镜头前再隐藏。
+        picking = true;
+        InteractionRegistry.Unregister(this);
+        foreach (var col in GetComponentsInChildren<Collider>(true))
+            if (col != null) col.enabled = false;
+        var rb = GetComponent<Rigidbody>();
+        if (rb != null) { rb.velocity = Vector3.zero; rb.angularVelocity = Vector3.zero; rb.isKinematic = true; }
+
+        PlayClip(pickupClip != null ? pickupClip : impactClip, transform.position, 0.55f, 1.15f + Random.Range(-0.05f, 0.05f));
+        NoiseBus.Emit(transform.position, Mathf.Clamp01(0.25f + weight * 0.02f));
+        StartCoroutine(PickupFly(player));
+    }
+
+    private IEnumerator PickupFly(GameObject player)
+    {
+        Transform cam = PlayerRef.Camera != null ? PlayerRef.Camera.transform
+            : (player != null ? player.transform : null);
+        Vector3 startPos = transform.position;
+        Quaternion startRot = transform.rotation;
+        Vector3 targetPos = startPos;
+        Quaternion targetRot = startRot;
+        if (cam != null)
+        {
+            targetPos = cam.position + cam.forward * 0.55f - cam.up * 0.12f;
+            targetRot = cam.rotation;
+        }
+
+        float t = 0f;
+        float dur = Mathf.Max(0.01f, pickupFlyTime);
+        while (t < 1f)
+        {
+            t += Time.deltaTime / dur;
+            float e = Mathf.Clamp01(t);
+            e = e * e;   // 先慢后快的吸入感
+            transform.position = Vector3.Lerp(startPos, targetPos, e);
+            transform.rotation = Quaternion.Slerp(startRot, targetRot, e);
+            yield return null;
+        }
         gameObject.SetActive(false);
     }
 
-    private void OnEnable() { InteractionRegistry.Register(this); }
-    private void OnDisable() { InteractionRegistry.Unregister(this); }
+    /// <summary>由 Inventory.ReturnToWorld 在丢回世界后调用：复位拾取中途状态并重新登记交互。</summary>
+    public void NotifyReturnedToWorld()
+    {
+        StopAllCoroutines();
+        picking = false;
+        nextInteractAt = Time.time + dropInteractDelay;
+        impactArmed = true;
+        foreach (var col in GetComponentsInChildren<Collider>(true))
+            if (col != null) col.enabled = true;
+        InteractionRegistry.Register(this);
+    }
+
+    private void OnCollisionEnter(Collision collision)
+    {
+        if (!impactArmed) return;
+        float speed = collision.relativeVelocity.magnitude;
+        if (speed < 1.2f) return;
+        impactArmed = false;
+
+        Vector3 at = collision.contactCount > 0 ? collision.GetContact(0).point : transform.position;
+        float loud = Mathf.Clamp01(0.35f + weight * 0.035f);
+        PlayClip(impactClip, at, Mathf.Lerp(0.45f, 0.85f, loud), 0.9f + Random.Range(-0.08f, 0.08f));
+        NoiseBus.Emit(at, loud);
+    }
+
+    private static void PlayClip(AudioClip clip, Vector3 pos, float volume, float pitch)
+    {
+        if (clip == null) return;
+        var go = new GameObject("ScrapSfx");
+        go.transform.position = pos;
+        var src = go.AddComponent<AudioSource>();
+        src.clip = clip;
+        src.spatialBlend = 1f;
+        src.rolloffMode = AudioRolloffMode.Linear;
+        src.minDistance = 1.5f;
+        src.maxDistance = 24f;
+        src.volume = volume;
+        src.pitch = pitch;
+        src.Play();
+        Destroy(go, clip.length / Mathf.Max(0.1f, Mathf.Abs(pitch)) + 0.1f);
+    }
+
+    private void OnEnable() { if (!picking) InteractionRegistry.Register(this); }
+    private void OnDisable() { picking = false; InteractionRegistry.Unregister(this); }
 }

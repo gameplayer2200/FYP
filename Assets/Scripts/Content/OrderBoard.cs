@@ -260,12 +260,11 @@ public class OrderBoard : MonoBehaviour
             string text;
             if (FactoryShift.ClockReversing)
             {
-                text = "  挂钟在倒走——怀表暂时拨不动";
+                text = "  挂钟逆行";
             }
             else
             {
-                text = "  当前 " + (FactoryShift.Current == FactoryShift.Phase.Day ? "白班" : "夜班")
-                    + " · 按 Q 用怀表换班";
+                text = "  当前班次 " + (FactoryShift.Current == FactoryShift.Phase.Day ? "白班" : "夜班");
             }
             GUI.Label(new Rect(x, y, w, CrtTheme.Px(18f)), Scramble(text),
                 CrtTheme.Style(12, CrtTheme.Warn, false));

@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// 「巡检灯」（工厂夜班异常）：深区走廊里一道规律扫动的手电光束——像有人在巡检，
-/// 走近却永远找不到人。光束扫过玩家时 HUD 乱码一瞬（EmfStorm 短脉冲）+ 刺点声 + 提示。
+/// 走近却永远找不到人。光束扫过玩家时 HUD 乱码一瞬（EmfStorm 短脉冲）。
 /// 无伤害：夜班不掉电，耗的是 nerves。只在夜班显形期活动（锁夜 = 平息）。
 /// </summary>
 public class PatrolBeam : MonoBehaviour
@@ -27,8 +27,6 @@ public class PatrolBeam : MonoBehaviour
     [SerializeField] private float retriggerCooldown = 8f;
     [Tooltip("命中时的 HUD 乱码秒数")]
     [SerializeField] private float scrambleTime = 1.2f;
-    [SerializeField] private AudioSource sting;
-    [SerializeField] private string sweepHint = "有光扫过你——像在找人";
 
     private float phase;
     private float nextHitAt;
@@ -53,8 +51,6 @@ public class PatrolBeam : MonoBehaviour
         if (Time.time < nextHitAt) return;
 
         nextHitAt = Time.time + retriggerCooldown;
-        if (sting != null) sting.Play();
-        HintToast.Show(sweepHint);
         if (pulse != null) StopCoroutine(pulse);
         pulse = StartCoroutine(ScrambleRoutine());
     }

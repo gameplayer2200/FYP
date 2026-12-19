@@ -8,7 +8,7 @@ using UnityEngine;
 public class FactoryDeepZone : MonoBehaviour
 {
     [SerializeField] private Vector3 halfExtents = new Vector3(6.5f, 3f, 3.5f);
-    [SerializeField] private string hint = "深区到了——火海挡不住会换班的人";
+    [SerializeField] private string hint = "已进入深区。";
     private bool fired;
 
     private void Update()

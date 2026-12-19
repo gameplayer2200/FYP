@@ -206,8 +206,8 @@ public static class PlayerGear
     public static void CycleSelection(int dir)
     {
         if (dir == 0) return;
-        // 双手件占着（HANDS FULL）：切不了格，必须先丢下（2026-12-16 第 2 批，照致命公司）。
-        if (CarryLoad.HandsFull) return;
+        // 双手件不阻止切格：滚轮切到双手件后若锁死选格，玩家会被卡在桶上切不回道具
+        // （2026-12-19 实测缺陷）。双手件只保留「选中时不能捡东西」。
         int n = Mathf.Max(1, SlotCount);
         int next = ((SelectedIndex + (dir > 0 ? 1 : -1)) % n + n) % n;
         if (next == SelectedIndex) return;

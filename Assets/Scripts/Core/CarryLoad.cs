@@ -4,8 +4,8 @@ using UnityEngine;
 /// 负重与双手状态（Core 静态桥，2026-12-16 第 2 批：废料重量 / 双手件）。
 ///
 /// 谁能写：Inventory（Content）每帧 Report(kg, handsFull)——随身物变化自动反映。
-/// 谁读：PlayerMovement（移速按负重打折）、PlayerGear.CycleSelection（双手占着不能切格）、
-/// 拾取物（双手占着不能捡）。
+/// 谁读：PlayerMovement（移速按负重打折）、拾取物（双手占着不能捡）。
+/// 注意：不再卡切格——否则滚轮切到双手件后会被锁死在那一格（2026-12-19 修复）。
 /// </summary>
 public static class CarryLoad
 {
@@ -17,7 +17,7 @@ public static class CarryLoad
     /// <summary>随身负重（kg，只算废料）。</summary>
     public static float Kilograms { get; private set; }
 
-    /// <summary>手里是双手件（致命公司 HANDS FULL）：不能切格、不能捡东西。</summary>
+    /// <summary>手里是双手件（致命公司 HANDS FULL）：不能捡东西（切格不受限）。</summary>
     public static bool HandsFull { get; private set; }
 
     /// <summary>当前移速倍率（1 = 空手；随负重线性降到 MinFactor）。</summary>
