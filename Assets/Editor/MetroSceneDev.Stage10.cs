@@ -8,7 +8,9 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Metro 异世界开发工具（分部 6）：阶段 10 —— 上层大厅 L1 东墙前的「LINE SNAKE」街机。
+/// Metro 异世界开发工具（分部 6）：阶段 10 —— 归途门西侧安全岛上的「LINE SNAKE」街机。
+/// 2026-12-19 总监：原先摆在上层大厅 L1 东墙前 (0.55, 100.80, 196)，但那位置被原生 Tunnel_Nexus 墙件封死、
+/// 而且 L1 整层从 L2 走不下去——玩家看不见也走不到。改到门边，出门转头即见。
 /// 本次只建柜子、贴屏幕静态画面、摆进场景、加碰撞；**不含游戏逻辑**（设计见 tech-report-snake-arcade.md）。
 /// 幂等，可反复重跑。
 /// </summary>
@@ -156,9 +158,10 @@ public static partial class MetroSceneDev
 
         var old = root.Find("街机");
         if (old != null) UnityEngine.Object.DestroyImmediate(old.gameObject);
-        // 上层大厅 L1 东墙前（地面 y 100.80），背面朝墙、屏幕朝西对着大厅
-        var pos = new Vector3(0.55f, 100.80f, 196.0f);
-        var rot = Quaternion.Euler(0f, -90f, 0f);
+        // 归途门 (−46.24, 94.03, 133.87) 西侧 3.3m、与出生点齐平：安全岛西缘黄线 (x −50.15) 内 20cm，屏幕朝东对着安全岛。
+        // 复电前按 E 得「游戏机没电」——出门第一分钟就埋下「回头再来」的钩子。
+        var pos = new Vector3(-49.45f, 94.03f, 139.5f);
+        var rot = Quaternion.Euler(0f, 90f, 0f);
         var host = Child(root, "街机");
         var inst = InstantiateModel("metro_arcade_cabinet.glb", host, pos, rot);
         if (inst == null) return sb + "ERROR: metro_arcade_cabinet.glb missing";
@@ -167,7 +170,7 @@ public static partial class MetroSceneDev
         AddBox("MC_街机碰撞", inst.transform, pos + rot * new Vector3(0f, 0.88f, 0.07f), new Vector3(0.70f, 1.76f, 0.94f), rot);
         var screen = FindRendererBySuffix(inst, "MC_ArcadeScreen");
         var marquee = FindRendererBySuffix(inst, "MC_ArcadeMarquee");
-        sb.AppendLine("arcade placed @ " + pos.ToString("F2") + " yaw -90 | renderers=" + inst.GetComponentsInChildren<Renderer>(true).Length
+        sb.AppendLine("arcade placed @ " + pos.ToString("F2") + " yaw 90 | renderers=" + inst.GetComponentsInChildren<Renderer>(true).Length
             + " | screen=" + (screen != null) + " marquee=" + (marquee != null));
         EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
         sb.AppendLine(SaveAll());

@@ -250,8 +250,10 @@ public static partial class MetroSceneDev
         {
             ("废料_灭火器_上层西", "Assets/Resources/Sourced/Models/korean_fire_extinguisher_01.fbx", "废旧灭火器", "extinguisher", 10, new Vector3(-15.0f, 108.83f, 157.5f), 0.52f, 35f),
             ("废料_喇叭_上层东",   "Assets/Resources/Sourced/Models/Megaphone_01.fbx", "损毁的站台喇叭", "scrap", 8, new Vector3(-5.5f, 109.05f, 175.0f), 0.38f, 145f),
-            ("废料_探头_上层L1",   "Assets/Resources/Sourced/Models/security_camera_01.fbx", "坠落的监控探头", "scrap", 10, new Vector3(-9.0f, 101.02f, 195.0f), 0.36f, -60f),
-            ("废料_挂钟_隧道A",    "Assets/Resources/Sourced/Models/wall_clock.fbx", "停摆的站台挂钟", "scrap", 12, new Vector3(-44.0f, 94.18f, 85.0f), 0.42f, 20f),
+            // 2026-12-19 总监：探头原在 L1 (−9,101,195)——L1 整层从 L2 走不下去（舱口被 Seal_Floor_Hall 盖死），从 v1 起就拿不到；
+            // 挪到 L2 西北角（离楼梯 58m，比面具还深，实测 2m 内无遮挡）。挂钟原站在轨排 A 上，复电后踩轨才能拿，挪到安全岛上。
+            ("废料_探头_上层L2西北", "Assets/Resources/Sourced/Models/security_camera_01.fbx", "坠落的监控探头", "scrap", 10, new Vector3(-21.0f, 108.83f, 194.0f), 0.36f, -60f),
+            ("废料_挂钟_隧道A",    "Assets/Resources/Sourced/Models/wall_clock.fbx", "停摆的站台挂钟", "scrap", 12, new Vector3(-45.3f, 94.06f, 85.0f), 0.42f, 20f),
             ("废料_防毒面具_隧道B", "Assets/Resources/Sourced/Models/old_gas_mask.fbx", "废弃检修面具", "scrap", 12, new Vector3(-54.5f, 94.52f, 112.0f), 0.38f, 110f),
             ("废料_收音机_车厢内",  "Assets/Resources/Sourced/Models/boombox.fbx", "损坏的值班收音机", "scrap", 15, new Vector3(-40.9f, 95.06f, 176.8f), 0.50f, -25f),
         };

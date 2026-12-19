@@ -145,6 +145,10 @@ public static partial class MetroSceneDev
             Z("过轨板N", -45.15f, -43.55f, 167.6f, 171.6f),
             Z("门前地垫", -43.6f, -41.0f, 166.2f, 169.9f),
             Z("平台东沿", -44.8f, -44.0f, 29.9f, 33.1f),
+            // 2026-12-19 总监：复电后站厅 / 西走道整块被带电轨排切断（充电桩、楼梯口、复明显形物全够不着）——补三块宽板
+            Z("过轨板_站厅", -45.0f, -40.1f, 130.0f, 134.0f),
+            Z("过轨板_西走道南段", -55.0f, -50.1f, 48.5f, 52.5f),
+            Z("过轨板_西走道北段", -55.0f, -50.1f, 158.0f, 162.0f),
         };
         SetPrivate(hz, "blackout", blackout);
         SetPrivate(hz, "ghost", ghost);
@@ -172,7 +176,13 @@ public static partial class MetroSceneDev
         plate("过轨板N", "metro_crossing_plate.glb", new Vector3(-44.35f, FloorY, 169.6f), 1.6f, 4.0f);
         // 车厢门朝南开在 z≈170 的端墙上（门洞 x -42.45 ~ -40.55）：地垫铺在门正南，西沿接到过轨板东坡道脚
         plate("门前地垫", "metro_rubber_mat.glb", new Vector3(-42.3f, FloorY, 168.05f), 2.6f, 3.7f);
-        sb.AppendLine("plates placed: 2");
+        // 2026-12-19 总监：同一块模型 x 向拉 3 倍（4.8m）跨整条轨排。站厅那块正对充电桩 (−39.2,131) / 楼梯口 (−36,128~134) /
+        // 复明显形物 (−38.1,128.6)(−38.8,127.6)；西走道两块分别给绝缘子 (−56.3,50) / 末班记录 (−56,50.7) 和末班残页 (−55,160)。
+        // 白盒阶段先用缩放，纹素会被横向拉伸；定稿后 build_p3.py 加一个 width 参数重导。
+        plate("过轨板_站厅", "metro_crossing_plate.glb", new Vector3(-42.55f, FloorY, 132.0f), 4.8f, 4.0f);
+        plate("过轨板_西走道南段", "metro_crossing_plate.glb", new Vector3(-52.55f, FloorY, 50.5f), 4.8f, 4.0f);
+        plate("过轨板_西走道北段", "metro_crossing_plate.glb", new Vector3(-52.55f, FloorY, 160.0f), 4.8f, 4.0f);
+        sb.AppendLine("plates placed: 5");
 
         // 3) 黄线（站台两缘 + 安全岛两缘）：黄线之内是安全的
         var marks = Child(root, "黄线与地胶");
@@ -198,7 +208,10 @@ public static partial class MetroSceneDev
         };
         sign("高压警示牌_车厢过轨口", new Vector3(-45.1f, FloorY, 173.2f), 0f);
         sign("高压警示牌_配电平台", new Vector3(-44.4f, 95.98f, 32.9f), 180f);
-        sb.AppendLine("rail signs placed: 2");
+        // 2026-12-19 总监：新板子各立一块，站在门口 / 从隧道南下就能看见——1:00 踩板上楼时就埋下「轨排会带电」
+        sign("高压警示牌_站厅过轨口", new Vector3(-45.4f, FloorY, 129.3f), 180f);
+        sign("高压警示牌_西走道南段", new Vector3(-49.9f, FloorY, 53.1f), 180f);
+        sb.AppendLine("rail signs placed: 4");
 
         // 5) 站钟 ×2（站厅南北口，牌面各朝来路）
         var clocksRoot = Child(root, "站钟");
@@ -385,6 +398,17 @@ public static partial class MetroSceneDev
         if (inst == null) { Debug.LogWarning("station clock model missing"); return null; }
         inst.name = name;
         StripColliders(inst);
+        // 2026-12-19 总监：模型自带 3m 吊杆是按「挂顶」设计的，可这站隧道净高 17m，钟悬在 3.7m 半空什么都没挂着。
+        // 和「对面的灯」改立柱式是同一个理由——把吊杆绕 X 翻 180° 朝下，再按 (97.75−94.03)/3.25 拉长 1.15 倍落地成柱，
+        // 柱身 0.14m，不挡安全岛主道；补一根细碰撞体。
+        // （FindNodes 按 "_名字_" 匹配、要求后面还有一段；这个节点以 MC_SteelMid 结尾，按后缀找）
+        foreach (var rod in inst.GetComponentsInChildren<Transform>(true))
+        {
+            if (rod == inst.transform || !rod.name.EndsWith("MC_SteelMid", StringComparison.Ordinal)) continue;
+            rod.localRotation = Quaternion.Euler(180f, 0f, 0f);
+            rod.localScale = new Vector3(1f, 1.15f, 1f);
+        }
+        AddBox("MC_钟柱碰撞", inst.transform, new Vector3(pos.x, (pos.y + FloorY) * 0.5f, pos.z), new Vector3(0.14f, pos.y - FloorY, 0.14f), Quaternion.identity);
         // 指针网格的顶点本来就在「指针钟面中心」的局部坐标里：各归到一个摆在钟面中心的空节点下，脚本只转节点
         // （模型是预镜像导出的： authored 原点 = Unity 局部坐标，钟面中心 x -0.17、z 0.05）
         Transform Hand(string node)
@@ -584,6 +608,15 @@ public static partial class MetroSceneDev
         sb.AppendLine("6 on crossing plate N: " + bat(b5) + " ev=" + hz.LastEvent + " (expect no change)");
         tele(-44.4f, 31.5f); float b6 = bs.Battery; step();
         sb.AppendLine("7 on platform east-edge pad: " + bat(b6) + " (expect no change)");
+        // 2026-12-19 新增三块宽板（站厅 / 西走道南北）：复电后站上去都不该扣
+        tele(-42.55f, 132f); float b6b = bs.Battery; step();
+        sb.AppendLine("7b on hall plate: " + bat(b6b) + " ev=" + hz.LastEvent + " (expect no change)");
+        tele(-52.55f, 50.5f); float b6c = bs.Battery; step();
+        sb.AppendLine("7c on west-south plate: " + bat(b6c) + " ev=" + hz.LastEvent + " (expect no change)");
+        tele(-52.55f, 160f); float b6d = bs.Battery; step();
+        sb.AppendLine("7d on west-north plate: " + bat(b6d) + " ev=" + hz.LastEvent + " (expect no change)");
+        tele(-52.0f, 100f); float b6e = bs.Battery; step();
+        sb.AppendLine("7e live rail B off-plate: " + bat(b6e) + " ev=" + hz.LastEvent + " (expect -15, ev=rail)");
 
         hz.SetSurging(true);
         typeof(BatterySystem).GetProperty("Battery").SetValue(bs, 100f, null);
