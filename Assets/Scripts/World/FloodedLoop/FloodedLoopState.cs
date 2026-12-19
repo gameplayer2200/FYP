@@ -71,6 +71,7 @@ public static class FloodedLoopState
         HasFuel = false;
         HasKey = false;
         SafeOpened = false;
+        FloodedPumpState.ResetAll();
         Raised();
     }
 
