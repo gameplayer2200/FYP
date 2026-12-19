@@ -157,7 +157,7 @@ public static partial class MetroSceneDev
         if (s == null || player == null) return "arcade/player missing";
         var mb = UnityEngine.Object.FindObjectOfType<MetroBlackout>(true);
         UnityEngine.Physics.SyncTransforms();
-        PlayerRef.Teleport(new Vector3(-0.3f, 100.8f, 196f), Quaternion.Euler(0f, -90f, 0f));   // 站在机器前，面朝屏幕
+        PlayerRef.Teleport(new Vector3(-48.6f, 94.03f, 139.5f), Quaternion.Euler(0f, -90f, 0f));   // 站在机器前（柜子在 −49.45 朝东），面朝屏幕
         typeof(MetroBlackout).GetProperty("PlayerInZone").SetValue(mb, true, null);
         int pass = 0, fail = 0;
         Action<bool, string> check = (ok, what) => { if (ok) { pass++; sb.AppendLine("  ✓ " + what); } else { fail++; sb.AppendLine("  ✗ " + what + "  << " + s.DebugState()); } };
