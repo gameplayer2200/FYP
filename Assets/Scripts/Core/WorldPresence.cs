@@ -28,6 +28,7 @@ public static class WorldPresence
         Home = world;
         if (Current == null) Current = world;
         if (OnChanged != null) OnChanged();
+        ContractSystem.NotifyWorldChanged();
     }
 
     public static void SetCurrent(string world)
@@ -35,5 +36,6 @@ public static class WorldPresence
         if (string.IsNullOrEmpty(world) || Current == world) return;
         Current = world;
         if (OnChanged != null) OnChanged();
+        ContractSystem.NotifyWorldChanged();
     }
 }

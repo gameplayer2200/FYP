@@ -1,9 +1,9 @@
 using UnityEngine;
 
 /// <summary>
-/// 任务提示板（AI 数据扫描仪）：F 开关右上角订单 HUD，开着持续耗电。
+/// 任务提示板（AI 数据扫描仪）：F 开关右上角委托 HUD，开着持续耗电。
 ///
-/// 为什么是"道具 + 电费"而不是"常驻 UI"：订单信息（值班订单、收容进度、撤离倒计时）
+/// 为什么是"道具 + 电费"而不是"常驻 UI"：委托信息（目标进度、收容进度、撤离倒计时）
 /// 是玩家判断下一步该往哪走的唯一依据，白给等于把探索压力拿掉。做成手持终端后，
 /// 想看得先把 F 按下去、并且每秒付电费——和手电筒"照亮但费电"是同一套代价逻辑。
 /// 组件由 OrderTerminalPickup 在拾取时挂到玩家根上，无需场景预摆。
@@ -57,7 +57,7 @@ public class OrderTerminal : MonoBehaviour
             BatterySystem.Instance.SetTerminalDrain(PlayerGear.OrderTerminalOn ? drainPerSecond : 0f);
 
         HintToast.Show(PlayerGear.OrderTerminalOn
-            ? "任务提示板：开（右上角显示订单，耗电中）"
+            ? "任务提示板：开（右上角显示委托，耗电中）"
             : "任务提示板：关");
     }
 

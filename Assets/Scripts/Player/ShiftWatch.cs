@@ -39,6 +39,12 @@ public class ShiftWatch : MonoBehaviour
             return;
         }
 
+        if (FactoryShift.ClockReversing)
+        {
+            HintToast.Show("挂钟在倒着走——怀表拨不动，等钟停下", 2.5f);
+            return;
+        }
+
         if (FactoryShift.ManualFlipCooldownLeft > 0.05f)
         {
             HintToast.Show(string.Format("怀表还在回摆——{0:F0} 秒", Mathf.Ceil(FactoryShift.ManualFlipCooldownLeft)));

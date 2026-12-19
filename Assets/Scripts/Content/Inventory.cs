@@ -166,6 +166,8 @@ public partial class Inventory : MonoBehaviour
         int n = SpecimenCount;
         StoredSpecimenCount += n;
         SpecimenCount = 0;
+        for (int i = 0; i < pending.Count; i++)
+            ContractSystem.NotifySpecimenDeposited(pending[i].name);
         archive.AddRange(pending);
         pending.Clear();
         NotifySpecimen();
@@ -211,6 +213,8 @@ public partial class Inventory : MonoBehaviour
         if (staged.Count <= 0) return 0;
         int n = staged.Count;
         StoredSpecimenCount += n;
+        for (int i = 0; i < staged.Count; i++)
+            ContractSystem.NotifySpecimenDeposited(staged[i].name);
         archive.AddRange(staged);
         staged.Clear();
         NotifySpecimen();

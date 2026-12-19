@@ -27,6 +27,17 @@ public static class SalvageLedger
         if (OnChanged != null) OnChanged(Points);
     }
 
+    /// <summary>
+    /// 交差报酬：只增加点数，不计入“回收废料件数”。
+    /// 这样合同奖励不会污染回收统计，商店消费仍只看 SalvageLedger.Points。
+    /// </summary>
+    public static void AwardContractPoints(int points)
+    {
+        if (points <= 0) return;
+        Points += points;
+        if (OnChanged != null) OnChanged(Points);
+    }
+
     /// <summary>商店消费：点数够就扣掉并广播，返回是否成功。</summary>
     public static bool TrySpend(int points)
     {

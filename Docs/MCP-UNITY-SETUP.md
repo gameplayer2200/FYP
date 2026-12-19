@@ -12,7 +12,7 @@
    "D:\DSH\DSH NEXT\resources\app.asar.unpacked\node_modules\@dataiku\uv-win32-x64\bin\uv.exe" tool install mcpforunityserver
    ```
    产物：`C:\Users\14763\.local\bin\mcp-for-unity.exe`（MCP server）与 `unity-mcp.exe`（配套 CLI，走 HTTP 8080，与本通道无关）。uv 会警告该目录不在 PATH——用绝对路径即可，**别为此改系统 PATH**。
-2. **让 Unity 侧的 stdio 桥自启**——包里 `EditorConfigurationCache` 的 `UseHttpTransport` 默认取 `true`（HTTP），于是 `StdioBridgeHost.ShouldAutoStartBridge()` 返回 false、6400 端口不会监听。写注册表（EditorPrefs 在 `HKCU\Software\Unity Technologies\Unity Editor 5.x`，**键名后缀 `_h<djb2 变体哈希>`**）：
+2. **让 Unity 侧的 stdio 桥自启**——包里 `EditorConfigurationCache` 的 `UseHttpTransport` 默认取 `true`（HTTP），于是 `StdioBridgeHost.ShouldAutoStartBridge()` 返回 false，stdio 桥不会监听。写注册表（EditorPrefs 在 `HKCU\Software\Unity Technologies\Unity Editor 5.x`，**键名后缀 `_h<djb2 变体哈希>`**）：
    - `MCPForUnity.UseHttpTransport_h3850471145` = DWORD `0`（强制 stdio）
    - `MCPForUnity.AutoStartOnLoad_h2539145689` = DWORD `0`（不起 HTTP）
    - `MCPForUnity.ResumeStdioAfterReload_h3690782296` = DWORD `1`（域重载后恢复桥）
@@ -37,10 +37,10 @@
        failOnStartupError: false
    ```
    ⚠️ **`env` 段不可省**：本机全局有 `http_proxy=http://127.0.0.1:7897`（Clash 未开），server 内 httpx 解析会抛 `ValueError: invalid literal for int() with base 10: ':1]'`（`normalize_port`）→ stdio server 静默失败（stdout 零输出）。这是"工具列表里没有 unity 工具"最常见的根因。
-4. **启动编辑器**：`D:\Unity\Hub\Tuanjie\Hub\Editor\2022.3.62f3\Editor\Unity.exe -projectPath "D:\FYP\FYP"`（Tuanjie/团结 Hub 的安装路径，不是 `C:\Program Files\Unity`）。约 2 分钟后 `127.0.0.1:6400` 进入 LISTENING，`mcp__unity__*` 可用。
-5. **验收**：`read_mcp_resource mcpforunity://instances` 应返回单实例 `FYP@<hash>`（port 6400、status running）；`mcpforunity://editor/state` 的 `advice.ready_for_tools=true`；跑一句 `execute_code` 确认。
+4. **启动编辑器**：`D:\Unity\Hub\Tuanjie\Hub\Editor\2022.3.62f3\Editor\Unity.exe -projectPath "D:\FYP\FYP"`（Tuanjie/团结 Hub 的安装路径，不是 `C:\Program Files\Unity`）。约 2 分钟后读取 `%USERPROFILE%\.unity-mcp\unity-mcp-status-<project-hash>.json`，确认 `reloading=false`、`reason="ready"`；再检查该文件 `unity_port` 字段对应的实际端口处于 LISTENING。端口可能因占用自动回退，**不要检查或假定固定端口**；状态就绪后 `mcp__unity__*` 可用。
+5. **验收**：`read_mcp_resource mcpforunity://instances` 应返回单实例 `FYP@<hash>`（port 与状态 JSON 的 `unity_port` 一致、status running）；`mcpforunity://editor/state` 的 `advice.ready_for_tools=true`；跑一句 `execute_code` 确认。
 
-排障口诀：**端口空 → 查第 2 步的 EditorPrefs；端口有但工具缺失 → 查第 3 步的 env/命令路径；工具有但调用报错 → 查 `Library/MCPForUnity/Logs/`。**
+排障口诀：**状态 JSON 无 ready 记录或 `unity_port` 未监听 → 查第 2 步的 EditorPrefs；状态就绪且实际端口有监听但工具缺失 → 查第 3 步的 env/命令路径；工具有但调用报错 → 查 `Library/MCPForUnity/Logs/`。**
 
 - **主路径（stdio，当前）**：直接调 `mcp__unity__<工具名>`（如 `mcp__unity__execute_code`、`mcp__unity__read_console`）。参数与旧 JSON-RPC 的 `arguments` 完全一致。
 - **旧路径（HTTP 传输才可用，留作参考）**：每次调用 = initialize → notifications/initialized → tools/call；响应可能是 SSE `data:` 行或纯 JSON，两者都要兼容：

@@ -51,20 +51,25 @@ public class ShiftClock : MonoBehaviour
 
     private void Update()
     {
-        bool frozen = FactoryShift.PuzzleSolved || FactoryShift.LockedPhase.HasValue;
-        float frac = frozen
-            ? 0f
-            : 1f - Mathf.Clamp01(FactoryShift.TimeLeft / Mathf.Max(1f, FactoryShift.ShiftSeconds));
+        bool reversing = FactoryShift.ClockReversing;
+        bool frozen = !reversing && (FactoryShift.PuzzleSolved || FactoryShift.LockedPhase.HasValue);
+        float frac = reversing
+            ? Mathf.Repeat(Time.time * 1.8f, 1f)
+            : (frozen ? 0f : 1f - Mathf.Clamp01(FactoryShift.TimeLeft / Mathf.Max(1f, FactoryShift.ShiftSeconds)));
 
-        if (minuteHand != null) minuteHand.localRotation = Quaternion.Euler(0f, 0f, -360f * frac);
-        if (hourHand != null) hourHand.localRotation = Quaternion.Euler(0f, 0f, -30f * frac);
+        float dir = reversing ? 1f : -1f; // 倒走时指针正转（往回拨）
+        if (minuteHand != null) minuteHand.localRotation = Quaternion.Euler(0f, 0f, dir * 360f * frac);
+        if (hourHand != null) hourHand.localRotation = Quaternion.Euler(0f, 0f, dir * 30f * frac);
 
         if (face != null)
         {
             bool awake = controller == null || controller.WorldAwake;
             if (mpb == null) mpb = new MaterialPropertyBlock();
             face.GetPropertyBlock(mpb);
-            mpb.SetColor(EmissionId, awake ? awakeColor * 1.7f : dormantColor);
+            Color em = reversing
+                ? Color.Lerp(awakeColor, new Color(1f, 0.28f, 0.14f), 0.5f + 0.5f * Mathf.Sin(Time.time * 16f)) * 1.9f
+                : (awake ? awakeColor * 1.7f : dormantColor);
+            mpb.SetColor(EmissionId, em);
             face.SetPropertyBlock(mpb);
         }
     }

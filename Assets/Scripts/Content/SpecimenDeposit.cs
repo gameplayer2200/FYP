@@ -207,6 +207,7 @@ public partial class SpecimenDeposit : MonoBehaviour, IInteractable
         int scrapCount = 0;
         int pts = inv != null ? inv.TakeStagedScrap(out scrapCount) : 0;
         if (pts > 0) SalvageLedger.AddSalvage(scrapCount, pts);
+        ContractSystem.NotifySalvageRecycled(scrapCount, pts);
 
         if (n > 0 && pts > 0)
             HintToast.Show("已收容 " + n + " 件异常物；回收 " + scrapCount + " 件杂物 → +" + pts

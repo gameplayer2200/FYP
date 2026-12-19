@@ -11,6 +11,7 @@ public static class CollapsePenalty
 
     public static void Notify(bool returnedHome)
     {
+        ContractSystem.NotifyCollapse();
         if (OnCollapseRestart != null) OnCollapseRestart(returnedHome);
     }
 }

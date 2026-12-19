@@ -184,6 +184,7 @@ public class MetroBlackout : MonoBehaviour
         }
         SetDrain(0f);
         PowerRestored = true;
+        ContractSystem.NotifyFact(ContractWorldFact.MetroPower);
         if (OnPowerRestored != null) OnPowerRestored();
         Debug.Log("[MetroBlackout] 电闸合上——全站复明");
     }

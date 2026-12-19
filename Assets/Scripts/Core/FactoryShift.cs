@@ -110,6 +110,7 @@ public static class FactoryShift
         LockedPhase = null;
         NextSwitchAt = 0f;
         NextManualFlipAt = 0f;
+        clockReverseUntil = 0f;
         StartedMachines = 0;
         Order = null;
         lastTickFrame = -1;
@@ -186,6 +187,24 @@ public static class FactoryShift
 
     public static float NextManualFlipAt { get; private set; }
 
+    private static float clockReverseUntil;
+
+    /// <summary>挂钟是否在倒走（夜班异常「挂钟倒走」期间）：此间怀表拨不动。</summary>
+    public static bool ClockReversing { get { return Time.time < clockReverseUntil; } }
+
+    /// <summary>挂钟倒走异常调用：接下来 seconds 秒内禁止换班。</summary>
+    public static void JamFlip(float seconds)
+    {
+        float until = Time.time + Mathf.Max(0f, seconds);
+        if (until > clockReverseUntil) clockReverseUntil = until;
+    }
+
+    /// <summary>挂钟倒走结束：恢复怀表。</summary>
+    public static void EndClockReverse()
+    {
+        clockReverseUntil = 0f;
+    }
+
     public static float ManualFlipCooldownLeft
     {
         get { return Mathf.Max(0f, NextManualFlipAt - Time.unscaledTime); }
@@ -194,6 +213,7 @@ public static class FactoryShift
     public static bool ForceFlip()
     {
         if (LockedPhase.HasValue) return false;
+        if (Time.time < clockReverseUntil) return false;
         if (Time.unscaledTime < NextManualFlipAt) return false;
         Current = Current == Phase.Day ? Phase.Night : Phase.Day;
         TimeLeft = ShiftSeconds;
@@ -233,6 +253,7 @@ public static class FactoryShift
         if (StartedMachines >= MachineCount)
         {
             PuzzleSolved = true;
+            ContractSystem.NotifyFact(ContractWorldFact.FactorySolved);
             if (OnPuzzleSolved != null) OnPuzzleSolved();
         }
         return true;
@@ -254,6 +275,9 @@ public static class FactoryShift
         if (Time.unscaledTime < NextSwitchAt) return false;
 
         LockedPhase = target;
+        ContractSystem.NotifyFact(target == Phase.Night
+            ? ContractWorldFact.FactoryLockedNight
+            : ContractWorldFact.None);
         Current = target; // 排班钟停在这一班
         TimeLeft = ShiftSeconds;
         NextSwitchAt = Time.unscaledTime + ManualSwitchCooldown;
