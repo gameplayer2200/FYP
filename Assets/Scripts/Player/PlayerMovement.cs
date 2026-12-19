@@ -28,11 +28,18 @@ public partial class PlayerMovement : MonoBehaviour
     [Header("重力")]
     [SerializeField] private float gravity = -20f;
 
+    [Header("受击击退")]
+    [Tooltip("击退速度的衰减（m/s²）：7 m/s 配 20 约推 1.2 m、0.35 秒停住")]
+    [SerializeField] private float knockbackDeceleration = 20f;
+    [SerializeField] private float knockbackShakeAmplitude = 0.10f;
+    [SerializeField] private float knockbackShakeDuration = 0.32f;
+
     private CharacterController controller;
     private PlayerAnimatorProxy anim;
     private float camPitch = 12f;
     private float verticalVelocity;
     private Vector3 horizontalVel;
+    private Vector3 knockbackVel;
     private Vector3 baseCamLocalPos; // 编辑器里摆放的相机本地位置（视线高度基准）
     private Transform headBone; // 视角跟随的头部骨骼
 
@@ -209,6 +216,7 @@ public partial class PlayerMovement : MonoBehaviour
             // 倒地/起身：横向速度立刻归零，人不会再往前滑。
             // 用减速渐变会残留半米滑行（实测 6 m/s 起手滑出 0.42m），躺着滑行很出戏。
             horizontalVel = Vector3.zero;
+            knockbackVel = Vector3.zero;
             if (anim != null) anim.SetMove(0f, false, false, animGrounded);
         }
         else if (TrySuperJumpBoost(h, v))
@@ -241,8 +249,11 @@ public partial class PlayerMovement : MonoBehaviour
             }
         }
 
+        // 外部击退独立于输入速度衰减；遇到墙照样被 CharacterController 挡住
+        knockbackVel = Vector3.MoveTowards(knockbackVel, Vector3.zero, knockbackDeceleration * Time.deltaTime);
+
         // 用 CharacterController.Move 移动（含垂直分量）
-        Vector3 motion = horizontalVel;
+        Vector3 motion = horizontalVel + knockbackVel;
         motion.y = verticalVelocity;
         controller.Move(motion * Time.deltaTime);
 
@@ -336,11 +347,27 @@ public partial class PlayerMovement : MonoBehaviour
         return transform.forward;
     }
 
+    /// <summary>
+    /// 外部击退（敌人命中调用）：给一段水平冲量，随后按 knockbackDeceleration 衰减停下。
+    /// 位移走 CharacterController，撞墙会被挡住，不会把玩家塞进墙里。
+    /// </summary>
+    public void ApplyKnockback(Vector3 direction, float speed)
+    {
+        direction.y = 0f;
+        if (direction.sqrMagnitude < 0.0001f || speed <= 0f) return;
+        direction.Normalize();
+        knockbackVel = direction * speed;
+        horizontalVel = Vector3.zero;   // 清掉玩家自身的移动惯性，击退方向更明确
+        if (knockbackShakeAmplitude > 0f)
+            CameraShake.Impulse(knockbackShakeAmplitude, knockbackShakeDuration, 22f);
+    }
+
     /// <summary>外部传送（电量重启）：清零速度。穿门请用 PlayerRef.Teleport——那条路要保留动量。</summary>
     public void TeleportTo(Vector3 position)
     {
         PlayerRef.Teleport(position, transform.rotation);
         horizontalVel = Vector3.zero;
+        knockbackVel = Vector3.zero;
         verticalVelocity = 0f;
         // 传送后必然有一段 isGrounded=false，直接判为落地并刷新宽限，避免播起跳/落地动画
         animGrounded = true;
@@ -362,6 +389,7 @@ public partial class PlayerMovement : MonoBehaviour
         if (camTransform != null)
             camTransform.localRotation = Quaternion.Euler(camPitch, 0f, 0f);
         horizontalVel = Vector3.zero;
+        knockbackVel = Vector3.zero;
         verticalVelocity = 0f;
     }
 

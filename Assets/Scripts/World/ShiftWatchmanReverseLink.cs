@@ -35,6 +35,10 @@ public class ShiftWatchmanReverseLink : MonoBehaviour
     [SerializeField] private float keyIdleSpeed = 18f;
     [Tooltip("挂钟倒走时上弦钥匙反转速度（度/秒）")]
     [SerializeField] private float keyReverseSpeed = 460f;
+    [Tooltip("被玩家拧紧发条后钥匙飞转速度（度/秒）")]
+    [SerializeField] private float keyWoundSpeed = 480f;
+    [Tooltip("被拧紧后发条累计转过的圈数（只转两三圈就停，不会整段定身一直狂转）")]
+    [SerializeField] private float keyWoundTurns = 2.5f;
     [SerializeField] private float headLookYaw = 24f;
     [SerializeField] private float headLookSpeed = 0.55f;
     [SerializeField] private float headLookPitch = 4f;
@@ -63,6 +67,8 @@ public class ShiftWatchmanReverseLink : MonoBehaviour
     private float headTime;
     private bool reversing;
     private float reverseBlend;
+    private float woundRemainingDegrees;
+    private bool frozen;
 
     // EnemyGhoul 私有字段反射缓存
     private readonly Dictionary<string, FieldInfo> statFields = new Dictionary<string, FieldInfo>();
@@ -104,10 +110,10 @@ public class ShiftWatchmanReverseLink : MonoBehaviour
         var dict = dictField.GetValue(null) as Dictionary<string, Bounds>;
         if (dict == null || dict.ContainsKey(sceneKey)) return;
 
-        // 夜班主走廊：z 约 -4（火场北缘）~ +76，x 约 ±25；地面 y ≈ -12002，层高约 14 m。
-        // z 下界卡在火场北缘，别让巡夜的钟走进夜间火场、也不要越到深区去。
-        Vector3 center = new Vector3(transform.position.x, transform.position.y + 4.9f, 36f);
-        dict[sceneKey] = new Bounds(center, new Vector3(50f, 14f, 80f));
+        // 夜班主走廊 + 火海 + 深区：z 约 -22 ~ +80，x 约 ±25；地面 y ≈ -12002，层高约 14 m。
+        // 巡逻由固定巡逻点限制在火场北侧；被激怒/引诱时可以追进火海与深区（火海会烧它）。
+        Vector3 center = new Vector3(transform.position.x, transform.position.y + 4.9f, 29f);
+        dict[sceneKey] = new Bounds(center, new Vector3(50f, 14f, 102f));
     }
 
     private void CacheBones()
@@ -174,8 +180,28 @@ public class ShiftWatchmanReverseLink : MonoBehaviour
         enterChaseMethod = t.GetMethod("EnterChase", F);
     }
 
+    /// <summary>玩家拧紧发条：钥匙按固定圈数飞转（定身本身由 ShiftWatchmanState 管）。</summary>
+    public void NotifyWound(float seconds)
+    {
+        woundRemainingDegrees = Mathf.Max(0f, keyWoundTurns) * 360f;
+    }
+
+    /// <summary>跪下 / 停摆后冻结所有骨骼附加动画，提灯保持常亮直到被取走。</summary>
+    public void SetFrozen(bool on)
+    {
+        frozen = on;
+        if (!on) return;
+        woundRemainingDegrees = 0f;
+        if (headBone != null) headBone.localRotation = headRest;
+        if (handHour != null) handHour.localRotation = hourRest;
+        if (handMin != null) handMin.localRotation = minRest;
+        if (keyBone != null) keyBone.localRotation = keyRest;
+        if (lanternLight != null) lanternLight.intensity = lanternBaseIntensity;
+    }
+
     private void Update()
     {
+        if (frozen) return;
         bool now = FactoryShift.ClockReversing;
         if (now == reversing) return;
 
@@ -226,6 +252,7 @@ public class ShiftWatchmanReverseLink : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (frozen) return;
         float dt = Time.deltaTime;
         headTime += dt;
         reverseBlend = Mathf.MoveTowards(reverseBlend, reversing ? 1f : 0f, dt * 4f);
@@ -236,17 +263,34 @@ public class ShiftWatchmanReverseLink : MonoBehaviour
         else
             handAngle = Mathf.MoveTowards(handAngle, 0f, handResetSpeed * dt);
 
+        // 轴量是在父骨骼空间里算的，必须左乘（先绕轴转，再叠 rest），右乘会跑到骨骼本地轴上乱转。
         if (handHour != null)
-            handHour.localRotation = hourRest * Quaternion.AngleAxis(handAngle, handAxisInParent);
+            handHour.localRotation = Quaternion.AngleAxis(handAngle, handAxisInParent) * hourRest;
         if (handMin != null)
-            handMin.localRotation = minRest * Quaternion.AngleAxis(handAngle, handAxisInParent);
+            handMin.localRotation = Quaternion.AngleAxis(handAngle, handAxisInParent) * minRest;
 
         // ── 上弦钥匙 ────────────────────────────────────────────
-        keyAngle += (reversing ? -keyReverseSpeed : keyIdleSpeed) * dt;
+        float keyDelta;
+        if (reversing)
+        {
+            keyDelta = -keyReverseSpeed * dt;
+        }
+        else if (woundRemainingDegrees > 0f)
+        {
+            // 拧紧后只转固定圈数（默认 2.5 圈），转完自动回到平时的慢转。
+            keyDelta = Mathf.Min(keyWoundSpeed * dt, woundRemainingDegrees);
+            woundRemainingDegrees -= keyDelta;
+        }
+        else
+        {
+            keyDelta = keyIdleSpeed * dt;
+        }
+        keyAngle += keyDelta;
         if (keyAngle > 360f) keyAngle -= 360f;
         if (keyAngle < -360f) keyAngle += 360f;
+        // 绕钥匙圆柱轴（骨骼 Y 轴）在父空间里旋转：左乘轴旋转，不能右乘。
         if (keyBone != null)
-            keyBone.localRotation = keyRest * Quaternion.AngleAxis(keyAngle, keyAxisInParent);
+            keyBone.localRotation = Quaternion.AngleAxis(keyAngle, keyAxisInParent) * keyRest;
 
         // ── 头部：平时左右张望，倒走时发疯般抖动 ────────────────
         if (headBone != null)
@@ -259,10 +303,11 @@ public class ShiftWatchmanReverseLink : MonoBehaviour
             float yaw = Mathf.Lerp(lookYaw, shYaw, reverseBlend);
             float pitch = Mathf.Lerp(lookPitch, shPitch, reverseBlend);
             float roll = Mathf.Lerp(0f, shRoll, reverseBlend);
-            headBone.localRotation = headRest
-                * Quaternion.AngleAxis(yaw, yawAxisInParent)
+            headBone.localRotation =
+                Quaternion.AngleAxis(yaw, yawAxisInParent)
                 * Quaternion.AngleAxis(pitch, pitchAxisInParent)
-                * Quaternion.AngleAxis(roll, rollAxisInParent);
+                * Quaternion.AngleAxis(roll, rollAxisInParent)
+                * headRest;
         }
 
         // ── 提灯明灭 ────────────────────────────────────────────

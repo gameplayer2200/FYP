@@ -21,6 +21,13 @@ col = bpy.data.collections["ShiftWatchman"]
 parts = list(col.objects)
 print("REBUILT parts=", len(parts))
 
+# 清理上一次运行可能残留的骨架 / 动作（同一 Blender 会话重复运行时不产生 .001 副本）
+for o in list(bpy.data.objects):
+    if o.name.startswith("ShiftWatchman_Rig") or o.name.startswith("ShiftWatchman_LowPoly") or o.name == "ShiftWatchmanLantern":
+        bpy.data.objects.remove(o, do_unlink=True)
+for a in list(bpy.data.actions):
+    bpy.data.actions.remove(a)
+
 # ── 2. 骨骼定义 ──────────────────────────────────────────────
 HC = Vector((0.0, -0.015, 1.96))
 KEY_DIR = Vector((0.0, 0.82, 0.57)).normalized()
@@ -133,6 +140,34 @@ for o in parts:
     vg = o.vertex_groups.new(name=bone)
     vg.add(list(range(len(o.data.vertices))), 1.0, 'REPLACE')
 print("UNMATCHED_PARTS=", unmatched)
+
+# ── 3.5 单独复制一份提灯本体，供玩家拾取后手持 ───────────────
+LANTERN_FBX = os.path.join(ASSET_DIR, "ShiftWatchmanLantern.fbx")
+lamp_src_names = ("LampBail", "LampGlow", "LampCapTop", "LampBase", "LampFinial",
+                  "LampRingTop", "LampRingBot", "LampBar")
+lamp_parts = [o for o in parts if o.name.startswith(lamp_src_names)]
+lamp_obj = None
+if lamp_parts:
+    copies = []
+    for o in lamp_parts:
+        c = o.copy()
+        c.data = o.data.copy()
+        col.objects.link(c)
+        copies.append(c)
+    bpy.ops.object.select_all(action='DESELECT')
+    for c in copies:
+        c.select_set(True)
+    bpy.context.view_layer.objects.active = copies[0]
+    bpy.ops.object.join()
+    lamp_obj = bpy.context.view_layer.objects.active
+    lamp_obj.name = "ShiftWatchmanLantern"
+    lamp_obj.data.name = "ShiftWatchmanLantern"
+    pivot = Vector((LAMP.x, LAMP.y, LAMP.z + 0.268))   # 提梁顶端 = 握点（局部原点）
+    for v in lamp_obj.data.vertices:
+        v.co = v.co - pivot
+    lamp_obj.location = (0, 0, 0)
+    lamp_obj.rotation_euler = (0, 0, 0)
+    lamp_obj.scale = (1, 1, 1)
 
 # ── 4. 合并网格并挂骨架 ──────────────────────────────────────
 bpy.ops.object.select_all(action='DESELECT')
@@ -322,10 +357,37 @@ def sample_attack(f):
     set_pose("leg_L_foot", [(X, -knee * 0.6)])
     set_pose("leg_R_foot", [(X, -knee * 0.6)])
 
+# ── Kneel：48 帧 ≈ 1.6 秒，血量耗尽后单膝跪地、前倾垂臂，末帧定格 ──
+def sample_kneel(f):
+    if f <= 30:
+        u = f / 30.0
+        u = u * u * (3 - 2 * u)
+    else:
+        u = 1.0
+    settle = 0.010 * math.sin((f - 30) * 0.3) if f > 30 else 0.0
+    # 躯干下沉（髋部从 0.94 降到 0.46）+ 略前倾
+    set_pose("body", [(X, 0.16 * u), (Z, 0.05 * u)], offset=(0, 0.0, -0.48 * u - settle))
+    # 左腿：前踏、脚掌踩地、膝盖顶起（大腿近水平，小腿斜落回地面）
+    set_pose("leg_L_upper", [(X, -0.81 * u), (Y, -0.08 * u)])
+    set_pose("leg_L_lower", [(X, 1.75 * u)])
+    set_pose("leg_L_foot", [(X, -0.94 * u)])
+    # 右腿：膝盖真正落地（髋 0.46 - 腿长 0.38 ≈ 0.08），小腿向后平贴地面
+    set_pose("leg_R_upper", [(X, 0.05 * u), (Y, 0.04 * u)])
+    set_pose("leg_R_lower", [(X, 1.22 * u)])
+    set_pose("leg_R_foot", [(X, 1.01 * u)])
+    # 钟针刃臂垂在身侧，刃尖撑地
+    set_pose("arm_R_upper", [(X, 0.15 * u)])
+    set_pose("arm_R_fore", [(X, 0.15 * u)])
+    # 提灯臂向前外侧伸出（让提灯探出身体轮廓），提灯保持竖直下垂
+    set_pose("arm_L_upper", [(X, -0.85 * u), (Y, -0.30 * u)])
+    set_pose("arm_L_fore", [(X, -0.15 * u)])
+    set_pose("lantern", [(X, 1.00 * u), (Y, 0.30 * u)])
+
 act_idle = key_action("Idle", list(range(0, 91, 10)), sample_idle)
 act_walk = key_action("Walk", list(range(0, 33, 4)), sample_walk)
 act_run = key_action("Run", list(range(0, 23, 3)), lambda f: sample_walk(f, run=True))
 act_atk = key_action("Attack1", [0, 4, 8, 10, 11, 12, 13, 15, 18, 20, 25, 30], sample_attack)
+act_kneel = key_action("Kneel", list(range(0, 49, 4)), sample_kneel)
 
 # 回默认静止姿态
 arm_obj.animation_data.action = None
@@ -334,7 +396,7 @@ for pb in arm_obj.pose.bones:
     pb.location = (0, 0, 0)
 
 # 确保动作进 NLA 以便 FBX 导出为多条 Take（同时保留 fake user）
-for act in (act_idle, act_walk, act_run, act_atk):
+for act in (act_idle, act_walk, act_run, act_atk, act_kneel):
     try:
         track = arm_obj.animation_data.nla_tracks.new()
         track.name = act.name
@@ -349,8 +411,6 @@ bpy.ops.object.select_all(action='DESELECT')
 mesh_obj.select_set(True)
 arm_obj.select_set(True)
 bpy.context.view_layer.objects.active = arm_obj
-bpy.ops.wm.save_as_mainfile(filepath=BLEND_PATH, compress=True)
-print("saved_blend=", BLEND_PATH)
 
 bpy.ops.export_scene.fbx(
     filepath=FBX_PATH, use_selection=True, global_scale=1.0, apply_unit_scale=True,
@@ -361,3 +421,27 @@ bpy.ops.export_scene.fbx(
     bake_anim_step=1.0, bake_anim_simplify_factor=0.0, add_leaf_bones=False)
 print("exported_fbx=", FBX_PATH, "bytes=", os.path.getsize(FBX_PATH))
 print("ACTIONS=", [a.name for a in bpy.data.actions])
+
+# ── 7. 导出可拾取提灯（去掉手爪/链环，只留提灯本体） ─────────
+if lamp_obj is not None:
+    bpy.ops.object.select_all(action='DESELECT')
+    lamp_obj.select_set(True)
+    bpy.context.view_layer.objects.active = lamp_obj
+    bpy.ops.export_scene.fbx(
+        filepath=LANTERN_FBX, use_selection=True, global_scale=1.0, apply_unit_scale=True,
+        apply_scale_options='FBX_SCALE_UNITS', axis_forward='-Z', axis_up='Y',
+        object_types={'MESH'}, bake_anim=False, mesh_smooth_type='FACE')
+    print("exported_lantern=", LANTERN_FBX, "bytes=", os.path.getsize(LANTERN_FBX),
+          "verts=", len(lamp_obj.data.vertices))
+    bpy.data.objects.remove(lamp_obj, do_unlink=True)
+    lamp_obj = None
+else:
+    print("NO_LANTERN_PARTS")
+
+# 参考 blend 不保留提灯副本，只保留本体网格 + 骨架 + 动作
+bpy.ops.object.select_all(action='DESELECT')
+mesh_obj.select_set(True)
+arm_obj.select_set(True)
+bpy.context.view_layer.objects.active = arm_obj
+bpy.ops.wm.save_as_mainfile(filepath=BLEND_PATH, compress=True)
+print("saved_blend=", BLEND_PATH)

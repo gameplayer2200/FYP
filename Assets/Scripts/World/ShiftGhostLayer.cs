@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -73,6 +74,7 @@ public class ShiftGhostLayer : MonoBehaviour
     private float offsetY;
     private Color tint = Color.white;
     private int ghostMask;
+    private readonly List<Renderer> hiddenEnemyRenderers = new List<Renderer>();
 
     /// <summary>演出是否在进行中（Testing / 调试用）。</summary>
     public bool IsPlaying => playing;
@@ -202,7 +204,10 @@ public class ShiftGhostLayer : MonoBehaviour
         ghostCam.farClipPlane = Mathf.Max(ghostFarClip, cam.nearClipPlane + 1f);
         ghostCam.targetTexture = rt;
 
+        // 幽灵层只叠环境：把离开那一层的敌人临时隐藏，否则换班时怪物会像跟着切到了新班次。
+        HideGhostEnemies(true);
         ghostCam.Render();
+        HideGhostEnemies(false);
 
         mat.SetTexture("_GhostTex", rt);
         mat.SetColor("_Tint", tint);
@@ -213,6 +218,35 @@ public class ShiftGhostLayer : MonoBehaviour
         mat.SetFloat("_Flip", flipGhostY ? 1f : 0f);
 
         Graphics.Blit(src, dst, mat);
+    }
+
+    /// <summary>临时隐藏/恢复幽灵相机要渲染那一层的敌人渲染器（避免怪物残影叠在换班后的世界）。</summary>
+    private void HideGhostEnemies(bool hide)
+    {
+        if (hide)
+        {
+            hiddenEnemyRenderers.Clear();
+            EnemyGhoul[] enemies = FindObjectsOfType<EnemyGhoul>(true);
+            for (int i = 0; i < enemies.Length; i++)
+            {
+                if (enemies[i] == null) continue;
+                Renderer[] rs = enemies[i].GetComponentsInChildren<Renderer>(false);
+                for (int j = 0; j < rs.Length; j++)
+                {
+                    Renderer r = rs[j];
+                    if (r == null || !r.enabled) continue;
+                    if ((ghostMask & (1 << r.gameObject.layer)) == 0) continue;
+                    r.enabled = false;
+                    hiddenEnemyRenderers.Add(r);
+                }
+            }
+        }
+        else
+        {
+            for (int i = 0; i < hiddenEnemyRenderers.Count; i++)
+                if (hiddenEnemyRenderers[i] != null) hiddenEnemyRenderers[i].enabled = true;
+            hiddenEnemyRenderers.Clear();
+        }
     }
 
     /// <summary>包络：起手爬到峰值，其余线性落回 0。</summary>

@@ -125,6 +125,9 @@ public class EnemyGhoul : MonoBehaviour
     [SerializeField] private float attackCooldown = 2.2f;
     [Tooltip("攻击动画播到第几秒才判定命中")]
     [SerializeField] private float attackHitDelay = 0.45f;
+    [Range(0f, 12f)]
+    [Tooltip("命中时把玩家推离自己的初速度（m/s）；0 = 不击退")]
+    [SerializeField] private float knockbackSpeed = 7f;
     [SerializeField] private string attackClip = "Attack1";
 
     [Header("动画（Ghoul 剪辑名）")]
@@ -300,6 +303,10 @@ public class EnemyGhoul : MonoBehaviour
     private Animator animator;
     private State state = State.Patrol;
     private int patrolIndex;
+    // 巡逻点的基准位姿固定在出生那一刻：agent 转身时如果还用当前 transform 变换局部点，
+    // 巡逻点会跟着怪物一起旋转，路线越走越歪。缓存出生位姿后路线固定在世界里。
+    private Vector3 patrolAnchorPos;
+    private Quaternion patrolAnchorRot = Quaternion.identity;
     private float pauseUntil;
     private float lastSeenAt = -999f;
     private Vector3 lastSeenPosition;
@@ -430,6 +437,8 @@ public class EnemyGhoul : MonoBehaviour
 
     private void Awake()
     {
+        patrolAnchorPos = transform.position;
+        patrolAnchorRot = transform.rotation;
         agent = GetComponent<NavMeshAgent>();
         anim = GetComponentInChildren<Animation>(true);
         // 第二套模型（蜘蛛型）用的是 Animator + AnimatorController，没有 legacy Animation。
@@ -734,10 +743,10 @@ public class EnemyGhoul : MonoBehaviour
 
     // ───────────────────────────── 巡逻 ─────────────────────────────
 
-    /// <summary>巡逻点是局部坐标：实例被移动/旋转后路线跟着走，预制件才能直接拖进任意地图用。</summary>
+    /// <summary>巡逻点是相对出生位姿的局部坐标：实例摆好后路线固定在世界里，不会随 agent 转身一起旋转。</summary>
     private Vector3 WorldPatrolPoint(int index)
     {
-        return transform.TransformPoint(patrolPoints[index]);
+        return patrolAnchorPos + patrolAnchorRot * patrolPoints[index];
     }
 
     /// <summary>
@@ -1090,7 +1099,19 @@ public class EnemyGhoul : MonoBehaviour
         if (!CanSeePlayer(out _)) yield break;
 
         BatterySystem battery = player.GetComponent<BatterySystem>();
-        if (battery != null && !battery.IsDead) battery.TakeHit();
+        if (battery != null && !battery.IsDead)
+        {
+            // 先给击退再结算伤害：命中当帧玩家就被推开，后坐力比单纯掉电更明确。
+            PlayerMovement movement = player.GetComponent<PlayerMovement>();
+            if (movement != null && knockbackSpeed > 0f)
+            {
+                Vector3 push = player.position - transform.position;
+                push.y = 0f;
+                if (push.sqrMagnitude < 0.0001f) push = transform.forward;
+                movement.ApplyKnockback(push, knockbackSpeed);
+            }
+            battery.TakeHit();
+        }
     }
 
     private void EnterChase()
@@ -1747,11 +1768,13 @@ public class EnemyGhoul : MonoBehaviour
         if (patrolPoints == null || patrolPoints.Length == 0) return;
 
         Gizmos.color = new Color(0.2f, 1f, 0.3f, 0.8f);
+        Vector3 basePos = Application.isPlaying ? patrolAnchorPos : transform.position;
+        Quaternion baseRot = Application.isPlaying ? patrolAnchorRot : transform.rotation;
         for (int i = 0; i < patrolPoints.Length; i++)
         {
-            // 巡逻点存的是局部坐标，画到世界里要给实例的位移/旋转带上
-            Vector3 a = transform.TransformPoint(patrolPoints[i]);
-            Vector3 b = transform.TransformPoint(patrolPoints[(i + 1) % patrolPoints.Length]);
+            // 巡逻点存的是相对出生位姿的局部坐标
+            Vector3 a = basePos + baseRot * patrolPoints[i];
+            Vector3 b = basePos + baseRot * patrolPoints[(i + 1) % patrolPoints.Length];
             Gizmos.DrawWireSphere(a, 0.4f);
             Gizmos.DrawLine(a, b);
         }

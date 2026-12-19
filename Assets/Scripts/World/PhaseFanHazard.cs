@@ -70,6 +70,20 @@ public class PhaseFanHazard : MonoBehaviour
         get { return FactoryShift.Current == FactoryShift.Phase.Night; }
     }
 
+    /// <summary>
+    /// 查询某世界坐标当前是否处在燃烧区内；返回 0 = 不在/未起火，否则返回当前火势（0~1）。
+    /// 供敌人（发条更夫）受火海伤害用；盒子边界与玩家扣电判定一致。
+    /// </summary>
+    public float BurnStrengthAt(Vector3 worldPos)
+    {
+        if (!NightActive || fireLevel <= 0f) return 0f;
+        Vector3 delta = worldPos - burnCenter;
+        if (Mathf.Abs(Vector3.Dot(delta, transform.right)) > halfExtents.x) return 0f;
+        if (Mathf.Abs(Vector3.Dot(delta, transform.forward)) > halfExtents.z) return 0f;
+        if (delta.y < -0.6f || delta.y > halfExtents.y) return 0f;
+        return fireLevel;
+    }
+
     private void OnEnable() { FireBus.OnSpray += HandleSpray; }
     private void OnDisable() { FireBus.OnSpray -= HandleSpray; }
 
