@@ -802,10 +802,36 @@ public static class CrtTheme
         Fill(new Rect(r.xMax - t, r.y, t, r.height), c);
     }
 
-    /// <summary>战术框：切角描边（1.5px 抗锯齿），HUD 面板与提示条用它代替整条直角边框。</summary>
+    /// <summary>
+    /// 战术框：切角描边（1.5px 抗锯齿）+ 往里一圈细线。
+    /// 双线是"装甲板"读感的一部分：外线是板边，内线是倒角。
+    /// </summary>
     public static void Frame(Rect r, Color c, float chamfer = 10f)
     {
         ChamferPlate(r, chamfer, Color.clear, c);
+        float inset = Mathf.Max(2f, Px(3f));
+        if (r.width > inset * 4f && r.height > inset * 4f)
+            ChamferPlate(new Rect(r.x + inset, r.y + inset, r.width - inset * 2f, r.height - inset * 2f),
+                Mathf.Max(2f, chamfer - inset), Color.clear, new Color(c.r, c.g, c.b, c.a * 0.32f));
+    }
+
+    /// <summary>
+    /// 切角描边的"擦出"版：<paramref name="k"/> 从 0 到 1 时描边自左向右显形。
+    /// 面板开机时用它代替一帧到位的 <see cref="Frame"/>（配套见 UiFx.PanelBoot）。
+    /// </summary>
+    public static void FrameWipe(Rect r, Color c, float chamfer, float k)
+    {
+        if (r.width < 4f || r.height < 4f) return;
+        k = Mathf.Clamp01(k);
+        if (k <= 0f) return;
+        int w = Mathf.Max(4, Mathf.RoundToInt(r.width));
+        int h = Mathf.Max(4, Mathf.RoundToInt(r.height));
+        int ch = Mathf.Clamp(Mathf.RoundToInt(chamfer), 2, Mathf.Max(2, Mathf.Min(w, h) / 2));
+        var prev = GUI.color;
+        GUI.color = c;
+        GUI.DrawTextureWithTexCoords(new Rect(Mathf.Round(r.x), Mathf.Round(r.y), Mathf.Round(w * k), h),
+            PlateTex(w, h, ch, true), new Rect(0f, 0f, k, 1f));
+        GUI.color = prev;
     }
 
     /// <summary>YoRHa 网格覆盖（16×16 细格；按设备像素平铺）。</summary>
@@ -876,58 +902,38 @@ public static class CrtTheme
     }
 
     /// <summary>
-    /// HUD 面板（工业终端）：炭底 + 机柜网格纹理 + 切角战术框 + 标题带（左侧琥珀竖标）。
+    /// HUD 面板（机体装甲板）：炭钢底板 + 板厚倒角 + 铆钉 + 双线切角框 + 铭牌标题带。
+    /// 调用方按原来的版式排内容即可（标题带高度 22，内容从 y+27 起）。
     /// </summary>
     public static void Panel(Rect r, string title = null, float bgAlpha = -1f)
     {
-        Color bg = PanelBg;
-        if (bgAlpha >= 0f) bg.a = bgAlpha;
-        Fill(r, bg);
-        Scan(r, 0.05f);
-
-        float t = Mathf.Max(1f, Mathf.Round(Scale));
-        Frame(r, new Color(InkDim.r, InkDim.g, InkDim.b, 0.38f), Px(10f));
+        float a = bgAlpha >= 0f ? bgAlpha : 0.84f;
+        CrtChassis.Plate(r, Px(10f), a);
+        Frame(r, new Color(InkDim.r, InkDim.g, InkDim.b, 0.52f), Px(10f));
+        CrtChassis.Rivets(r, Px(7f), new Color(InkDim.r, InkDim.g, InkDim.b, 1f));
 
         if (!string.IsNullOrEmpty(title))
         {
-            float hdrH = Px(22f);
-            Fill(new Rect(r.x + t, r.y + t, r.width - t * 2f, hdrH), new Color(1f, 1f, 1f, 0.045f));
-            Fill(new Rect(r.x + t, r.y + t, Mathf.Max(2f, Px(3f)), hdrH), Done);
-            var st = Style(11, Ink, false, !HasCjk(title), TextAnchor.MiddleLeft, false, true);
-            Tracked(new Rect(r.x + Px(14f), r.y + Px(3f), r.width - Px(28f), Px(18f)), title, st,
-                HasCjk(title) ? 0.5f : 1.8f, TextAnchor.MiddleLeft, true);
-            Rule(new Rect(r.x + Px(10f), r.y + t + hdrH, r.width - Px(20f), t),
-                new Color(InkDim.r, InkDim.g, InkDim.b, 0.30f));
+            float t = Mathf.Max(1f, Mathf.Round(Scale));
+            CrtChassis.Nameplate(new Rect(r.x + t, r.y + t, r.width - t * 2f, Px(22f)), title, null, 22f, 11f);
         }
     }
 
     /// <summary>
-    /// 弹窗 / 菜单面板（工业终端）：近黑炭底 + 投影 + 机柜网格 + 切角战术框 + 标题带（琥珀竖标）。
+    /// 弹窗 / 菜单面板（机体检修面板）：投影 + 装甲底板 + 铆钉 + 双线切角框 + 铭牌标题带（30 高）。
     /// </summary>
     public static void LightPanel(Rect r, string title = null)
     {
         float off = Px(8f);
-        Fill(new Rect(r.x + off, r.y + off, r.width, r.height), new Color(0f, 0f, 0f, 0.40f));
-        Fill(r, BeigeBg);
-        Scan(r, 0.04f);
-
-        float t = Mathf.Max(1f, Mathf.Round(Scale));
-        Frame(r, new Color(InkDim.r, InkDim.g, InkDim.b, 0.42f), Px(12f));
+        Fill(new Rect(r.x + off, r.y + off, r.width, r.height), new Color(0f, 0f, 0f, 0.45f));
+        CrtChassis.Plate(r, Px(12f), 0.93f);
+        Frame(r, new Color(InkDim.r, InkDim.g, InkDim.b, 0.56f), Px(12f));
+        CrtChassis.Rivets(r, Px(8f), new Color(InkDim.r, InkDim.g, InkDim.b, 1f));
 
         if (!string.IsNullOrEmpty(title))
         {
-            float hdrH = Px(30f);
-            Fill(new Rect(r.x + t, r.y + t, r.width - t * 2f, hdrH), BeigeHeader);
-            Fill(new Rect(r.x + t, r.y + t, Mathf.Max(2f, Px(4f)), hdrH), Done);
-            // 标题：英文走打字机衬线（档案抬头），中文走 Noto 且不加字距
-            bool cjkTitle = HasCjk(title);
-            var st = cjkTitle
-                ? Style(13, Ink, false, false, TextAnchor.MiddleLeft, false, true)
-                : DataStyle(13, Ink, TextAnchor.MiddleLeft);
-            Tracked(new Rect(r.x + Px(18f), r.y + Px(7f), r.width - Px(36f), Px(22f)), title, st,
-                cjkTitle ? 0.4f : 1.0f, TextAnchor.MiddleLeft, true);
-            Rule(new Rect(r.x + Px(8f), r.y + t + hdrH, r.width - Px(16f), t),
-                new Color(InkDim.r, InkDim.g, InkDim.b, 0.28f));
+            float t = Mathf.Max(1f, Mathf.Round(Scale));
+            CrtChassis.Nameplate(new Rect(r.x + t, r.y + t, r.width - t * 2f, Px(30f)), title, null, 30f, 13f);
         }
     }
 

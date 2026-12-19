@@ -3,13 +3,13 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// 物品栏（屏幕底部中央）：**永远五格**。道具按固定格位显示（0 手电筒 / 1 万用表 /
-/// 2 探测器 / 3 任务提示板 / 4 换班怀表）；空着的格子按顺序显示随身物料
-/// （废料、灭火器、异常物，同类合并 ×N）——**不额外生成格子**（2026-12-10 用户要求）。
-/// 没拾取东西时五格全空；拾取后对应格才有图标；丢下道具后图标立刻消失。
-/// 物料多于空位时，最后一格显示“+N”提示还有多少类没显示。
+/// 物品栏（屏幕底部中央）：**永远五格，全域共用、一格一件**（照致命公司 Item Bar）。
+/// 道具（手电筒 / 万用表 / 探测器 / 任务提示板 / 换班怀表）按 PlayerGear 的固定顺序排在最前；
+/// 废料、异常物一件占一格接在后面。**不合并数量（没有 ×N、没有 +N）**，
+/// 总格数 = PlayerGear.SlotCount（5），放满就捡不了。
+/// 没拾取东西时五格全空；拾取后对应格才有图标；丢下后图标立刻消失。
 /// 鼠标滚轮 = 切换选中格（五格循环），选中格亮选中环 + 弹跳反馈。
-/// F = 只用选中格那一件（见 PlayerGear.UseKeyOwner），一次按键只触发一件道具。
+/// F = 只用选中格里那件道具（见 PlayerGear.SelectedGearKey），一次按键只触发一件道具。
 ///
 /// 运行时自建：优先复用场景里的 InventoryCanvas（清掉旧 Slots），没有就自建——不依赖场景接线。
 /// 图标：Assets/Resources/UI/Icons/（ItemIconBaker 烘焙；缺图时静默降级只显框）。
@@ -42,11 +42,16 @@ public partial class InventoryUI : MonoBehaviour
 
     private ItemSlot[] slots;
 
-    // 随身物料（废料/异常物）：**只占用五格里空着的格子**，不额外生成格子。
-    // 缓存按图标合并后的种类与数量，签名不变时不重建列表。
-    private readonly List<string> matIcons = new List<string>();
-    private readonly List<int> matCounts = new List<int>();
-    private int matSig = int.MinValue;
+    // 五格视图：每格最多一件（道具 / 废料 / 异常物）。逐帧重建（最多 5 条，开销可忽略）。
+    private struct SlotView
+    {
+        public bool filled;
+        public Sprite icon;
+        public bool warm;    // 道具开机中（手电筒/提示板）
+        public bool gear;    // 这格是道具（F 键帽只亮在道具格）
+    }
+
+    private readonly SlotView[] view = new SlotView[SlotCount];
 
     private bool built;
     private Sprite spPanel, spSlotIdle, spSlotActive, spSlotWarm, spKeycap, spFocus, spScan;
@@ -94,10 +99,12 @@ public partial class InventoryUI : MonoBehaviour
 
         int selectedIndex = PlayerGear.SelectedIndex;
 
+        RebuildView();
+
         // 逐格差分：新获得的那一格弹一下
         for (int i = 0; i < SlotCount; i++)
         {
-            bool has = HasItem(DisplayIndex(i));
+            bool has = view[DisplayIndex(i)].filled;
             if (has == lastHas[i]) continue;
             lastHas[i] = has;
             if (has && slots[i] != null) slots[i].pop = 1f;
@@ -128,38 +135,56 @@ public partial class InventoryUI : MonoBehaviour
     }
 
     /// <summary>
-    /// 该格此刻是否拿着道具（图标亮 = 现在在身上，不是「曾经拿到过」）。
-    ///
-    /// 语义变更（2026-11）：早先读 PlayerGear.Has*（永久能力位），于是长按右键把道具
-    /// 丢到地上后图标依然亮着——玩家看到的是「明明丢了怎么还在」。
-    /// 改成读 IsHeld：丢下即灭、捡回即亮，和手上的东西保持一致。
-    ///
-    /// PlayerGear.Has* 仍然保留原语义，订单板装备清单和 FactoryTimeSwap 都还要用它
-    /// （「怀表已经拿到了」不能因为丢下就回滚）。两者并存，别合并。
+    /// 把「此刻带着什么」铺进五格：道具（按 PlayerGear 顺序）最前 → 废料一件一格 → 异常物一件一格。
+    /// 只取在身上的（IsHeld / 丢下即灭），不读 Has* 的「曾经拿到过」。
     /// </summary>
-    private static bool HasItem(int index)
+    private void RebuildView()
     {
-        switch (index)
+        for (int i = 0; i < SlotCount; i++) view[i] = default(SlotView);
+
+        int at = 0;
+        int gears = PlayerGear.HeldGearCount;
+        for (int g = 0; g < gears && at < SlotCount; g++)
         {
-            case 0: return PlayerGear.IsHeld(PlayerGear.ItemKeyFlashlight);
-            case 1: return PlayerGear.IsHeld(PlayerGear.ItemKeyMultimeter);
-            case 2: return PlayerGear.IsHeld(PlayerGear.ItemKeyEmfDetector);
-            case PlayerGear.OrderTerminalSlot: return PlayerGear.IsHeld(PlayerGear.ItemKeyOrderTerminal);
-            // 换班怀表（2026-11 接通）：这一格以前是恒 false 的备用空位，
-            // 于是怀表拿了也永远不显示——图标管线本身是好的，卡在持有判定上。
-            // 怀表走独立的 ShiftWatchPickup（不是 HeldItem），没有「拿在手上」概念，
-            // 语义仍是「拿到过」，故保持读 Has*。
-            case PlayerGear.ShiftWatchSlot: return PlayerGear.HasShiftWatch;
-            default: return false;
+            int key = PlayerGear.GearKeyAt(g);
+            if (key == 0) continue;
+            view[at] = new SlotView
+            {
+                filled = true,
+                icon = GearIcon(key),
+                warm = IsGearWarm(key),
+                gear = true,
+            };
+            at++;
+        }
+
+        var inv = Inventory.Instance;
+        if (inv == null) return;
+
+        var scrap = inv.Scraps;
+        for (int i = 0; i < scrap.Count && at < SlotCount; i++, at++)
+        {
+            string icon = string.IsNullOrEmpty(scrap[i].icon) ? "scrap" : scrap[i].icon;
+            view[at] = new SlotView { filled = true, icon = InventoryArt.LoadIcon(icon) };
+        }
+
+        int specs = inv.SpecimenCount;
+        for (int i = 0; i < specs && at < SlotCount; i++, at++)
+        {
+            view[at] = new SlotView { filled = true, icon = InventoryArt.LoadIcon("floppy") };
         }
     }
 
-    /// <summary>该格是否有"开机中"的暖色状态（手电筒开灯 / 提示板开机）。</summary>
-    private static bool IsWarm(int index)
+    private Sprite GearIcon(int key)
     {
-        int real = DisplayIndex(index);
-        if (real == 0) return PlayerGear.FlashlightOn;
-        if (real == PlayerGear.OrderTerminalSlot) return PlayerGear.OrderTerminalOn;
+        if (slotIcons == null || key < 0 || key >= slotIcons.Length) return null;
+        return slotIcons[key];
+    }
+
+    private static bool IsGearWarm(int key)
+    {
+        if (key == PlayerGear.ItemKeyFlashlight) return PlayerGear.FlashlightOn;
+        if (key == PlayerGear.ItemKeyOrderTerminal) return PlayerGear.OrderTerminalOn;
         return false;
     }
 
@@ -169,34 +194,16 @@ public partial class InventoryUI : MonoBehaviour
 
     private void RefreshAppearance()
     {
-        RefreshMaterialGroups();
-
         int selected = PlayerGear.SelectedIndex;
-        int owner = PlayerGear.UseKeyOwner;
-        int mat = 0;               // 已经填进空格的物料种类
-        int lastMatSlot = -1;
 
         for (int i = 0; i < SlotCount; i++)
         {
             var s = slots[i];
             if (s == null) continue;
 
-            int real = DisplayIndex(i);
-            bool hasGear = HasItem(real);
-            bool warm = hasGear && IsWarm(i);
-            bool filled = hasGear;
-            Sprite icon = hasGear ? slotIcons[real] : null;
-            int count = 0;
-
-            // 道具格优先；空着的格子按顺序显示随身物料（废料/异常物），不另开格子
-            if (!hasGear && mat < matIcons.Count)
-            {
-                icon = InventoryArt.LoadIcon(matIcons[mat]);
-                count = matCounts[mat];
-                mat++;
-                filled = true;
-                lastMatSlot = i;
-            }
+            var v = view[DisplayIndex(i)];
+            bool filled = v.filled;
+            bool warm = filled && v.warm;
 
             SetFocus(s, selected == i);
 
@@ -216,73 +223,12 @@ public partial class InventoryUI : MonoBehaviour
                 s.frame.color = c;
             }
 
-            SetIcon(s, icon, warm ? InventoryArt.IconWarm : Color.white);
-            SetCount(s, count);
+            SetIcon(s, filled ? v.icon : null, warm ? InventoryArt.IconWarm : Color.white);
+            // 一格一件：数量角标不再使用（旧存档/旧布局的 ×N 一并收起）
+            if (s.count != null && s.count.enabled) s.count.enabled = false;
 
-            // F 键帽跟着选中格走：只有"按 F 真的有反应"的那一格才亮键帽
-            SetKeycap(s, hasGear && owner == real);
-        }
-
-        // 物料种类比空位多：最后一格显示剩余种类数，保证信息不丢
-        if (lastMatSlot >= 0 && mat < matIcons.Count && slots[lastMatSlot] != null)
-        {
-            var label = slots[lastMatSlot].count;
-            if (label != null)
-            {
-                label.text = "+" + (matIcons.Count - mat);
-                label.enabled = true;
-            }
-        }
-    }
-
-    /// <summary>把随身物料按图标合并成「种类 + 数量」列表；签名不变时不重建。</summary>
-    private void RefreshMaterialGroups()
-    {
-        var inv = Inventory.Instance;
-        int sig = 17;
-        if (inv != null)
-        {
-            if (inv.SpecimenCount > 0) sig = sig * 31 + 7;
-            var scraps = inv.Scraps;
-            for (int i = 0; i < scraps.Count; i++)
-            {
-                string icon = scraps[i].icon;
-                sig = sig * 31 + (string.IsNullOrEmpty(icon) ? 0 : icon.GetHashCode());
-            }
-        }
-        if (sig == matSig) return;
-
-        matSig = sig;
-        matIcons.Clear();
-        matCounts.Clear();
-        if (inv == null) return;
-
-        if (inv.SpecimenCount > 0)
-        {
-            matIcons.Add("floppy");
-            matCounts.Add(inv.SpecimenCount);
-        }
-        var scrap = inv.Scraps;
-        for (int i = 0; i < scrap.Count; i++)
-        {
-            string icon = string.IsNullOrEmpty(scrap[i].icon) ? "scrap" : scrap[i].icon;
-            int at = matIcons.IndexOf(icon);
-            if (at >= 0) matCounts[at] = matCounts[at] + 1;
-            else { matIcons.Add(icon); matCounts.Add(1); }
-        }
-    }
-
-    private static void SetCount(ItemSlot s, int count)
-    {
-        if (s.count == null) return;
-        if (count > 1)
-        {
-            s.count.text = "×" + count;
-            s.count.enabled = true;
-        }
-        else if (s.count.enabled)
-        {
-            s.count.enabled = false;
+            // F 键帽跟着选中格走：只有选中格里是道具时才亮键帽
+            SetKeycap(s, v.gear && selected == i);
         }
     }
 

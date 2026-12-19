@@ -57,9 +57,25 @@ public class PhaseFanHazard : MonoBehaviour
     private Texture2D flameTex;   // 程序化火舌剪影
     private bool runtimeFx;
 
+    // ── 火势（2026-12-16 灭火器）：1 = 满火，0 = 被浇灭；换班昼→夜复位 ──
+    private float fireLevel = 1f;
+    private bool wasNight;
+    private float[] baseRates;
+
+    /// <summary>火势（1 = 满火；0 = 已浇灭）。</summary>
+    public float FireLevel { get { return fireLevel; } }
+
     private bool NightActive
     {
         get { return FactoryShift.Current == FactoryShift.Phase.Night; }
+    }
+
+    private void OnEnable() { FireBus.OnSpray += HandleSpray; }
+    private void OnDisable() { FireBus.OnSpray -= HandleSpray; }
+
+    private bool HandleSpray(Vector3 from, Vector3 dir, float range, float coneDot, float amountPerSecond, float dt)
+    {
+        return SprayExtinguish(from, dir, range, coneDot, amountPerSecond, dt);
     }
 
     private void Awake()
@@ -72,23 +88,28 @@ public class PhaseFanHazard : MonoBehaviour
     {
         bool night = NightActive;
 
+        // 换班到夜班 → 火海复燃（灭火器浇灭后换班会复燃，2026-12-16 用户定）。
+        if (night && !wasNight) ResetFire();
+        wasNight = night;
+
         // 风机：白班转（激活）、夜班停转（炸毁）。
         for (int i = 0; i < fans.Length; i++)
             if (fans[i] != null && fans[i].activeSelf == night)
                 fans[i].SetActive(!night);
 
-        // 火焰 + 黑烟：夜班开、白班关。
-        if (fireSmoke != null && fireSmoke.activeSelf != night)
+        // 火焰 + 黑烟：夜班且火还没被浇灭（fireLevel > 0）才开。
+        bool burning = night && fireLevel > 0f;
+        if (fireSmoke != null && fireSmoke.activeSelf != burning)
         {
-            fireSmoke.SetActive(night);
-            if (night) PlayBurnFx();
+            fireSmoke.SetActive(burning);
+            if (burning) PlayBurnFx();
         }
 
-        if (!night) return;
+        if (!burning) return;
 
-        // 火光晃动：让夜里的火场活起来（只是表现，不影响扣电）。
-        if (glowA != null) glowA.intensity = 2.4f + Mathf.PerlinNoise(Time.time * 4f, 0.37f) * 1.6f;
-        if (glowB != null) glowB.intensity = 2.2f + Mathf.PerlinNoise(Time.time * 5.1f, 7.7f) * 1.8f;
+        // 火光晃动：让夜里的火场活起来（只是表现，不影响扣电）；随火势一起减弱。
+        if (glowA != null) glowA.intensity = (2.4f + Mathf.PerlinNoise(Time.time * 4f, 0.37f) * 1.6f) * fireLevel;
+        if (glowB != null) glowB.intensity = (2.2f + Mathf.PerlinNoise(Time.time * 5.1f, 7.7f) * 1.8f) * fireLevel;
 
         var player = PlayerRef.Root;
         if (player == null) return;
@@ -100,13 +121,76 @@ public class PhaseFanHazard : MonoBehaviour
 
         var battery = BatterySystem.Instance;
         if (battery != null && !battery.IsDead)
-            battery.Drain(drainPerSecond * Time.deltaTime);
+            battery.Drain(drainPerSecond * fireLevel * Time.deltaTime);
 
         if (Time.time >= nextHint)
         {
             nextHint = Time.time + hintCooldown;
-            HintToast.Show("火海硬闯不过去——切到白班走过火场，再切回夜班", 4f);
+            HintToast.Show("火海硬闯不过去——切到白班走过火场，再切回夜班（或拿灭火器喷灭）", 4f);
         }
+    }
+
+    // ── 灭火器喷雾（2026-12-16）────────────────────────────────────
+
+    /// <summary>
+    /// 玩家朝 dir 喷出喷雾时调用（Inventory.Spray 每帧喂进来）。
+    /// 命中判定 = 眼睛到「盒形燃烧区里离得最近的一点」的距离 ≤ 射程，且方向在喷雾锥内
+    /// （人站在火里时距离为 0，直接算命中）。命中就按 amountPerSecond 压火势。
+    /// </summary>
+    public bool SprayExtinguish(Vector3 from, Vector3 dir, float range, float coneDot, float amountPerSecond, float dt)
+    {
+        if (!NightActive || fireLevel <= 0f) return false;
+
+        Vector3 closest = ClosestBurnPoint(from);
+        Vector3 to = closest - from;
+        float dist = to.magnitude;
+        if (dist > range) return false;
+        if (dist > 0.05f && Vector3.Dot(to / dist, dir) < coneDot) return false;
+
+        fireLevel = Mathf.Max(0f, fireLevel - amountPerSecond * dt);
+        ApplyFireVisual();
+        if (fireLevel <= 0f)
+            HintToast.Show("火海浇灭了——换到白班再换回来会复燃", 3.5f);
+        return true;
+    }
+
+    /// <summary>盒形燃烧区里离 p 最近的点（轴取本物体的 right / up / forward）。</summary>
+    private Vector3 ClosestBurnPoint(Vector3 p)
+    {
+        Vector3 d = p - burnCenter;
+        float x = Mathf.Clamp(Vector3.Dot(d, transform.right), -halfExtents.x, halfExtents.x);
+        float y = Mathf.Clamp(d.y, 0f, halfExtents.y);
+        float z = Mathf.Clamp(Vector3.Dot(d, transform.forward), -halfExtents.z, halfExtents.z);
+        return burnCenter + transform.right * x + Vector3.up * y + transform.forward * z;
+    }
+
+    /// <summary>换班到夜班：火势拉回满火（浇灭后换班复燃）。</summary>
+    private void ResetFire()
+    {
+        fireLevel = 1f;
+        ApplyFireVisual();
+    }
+
+    /// <summary>粒子发射率按火势缩放（0 = 灭）。</summary>
+    private void ApplyFireVisual()
+    {
+        if (burnSystems == null || burnSystems.Length == 0) return;
+        if (baseRates == null || baseRates.Length != burnSystems.Length) CaptureBurnRates();
+        float f = Mathf.Clamp01(fireLevel);
+        for (int i = 0; i < burnSystems.Length; i++)
+        {
+            if (burnSystems[i] == null) continue;
+            var em = burnSystems[i].emission;
+            em.rateOverTime = baseRates[i] * f;
+        }
+    }
+
+    private void CaptureBurnRates()
+    {
+        if (burnSystems == null || burnSystems.Length == 0) return;
+        baseRates = new float[burnSystems.Length];
+        for (int i = 0; i < burnSystems.Length; i++)
+            baseRates[i] = burnSystems[i] != null ? burnSystems[i].emission.rateOverTime.constant : 0f;
     }
 
     // ── 夜层落点 ──
@@ -185,7 +269,12 @@ public class PhaseFanHazard : MonoBehaviour
 
     private void EnsureBurnFx()
     {
-        if (fireSmoke != null) return;
+        if (fireSmoke != null)
+        {
+            burnSystems = fireSmoke.GetComponentsInChildren<ParticleSystem>(true);
+            CaptureBurnRates();
+            return;
+        }
         runtimeFx = true;
 
         Texture2D fireATex = LoadTex(VoPackRoot + "fire_01");
@@ -216,6 +305,7 @@ public class PhaseFanHazard : MonoBehaviour
         if (nightRoot != null && nightLayer >= 0) SetLayerRecursively(root, nightLayer);
 
         burnSystems = root.GetComponentsInChildren<ParticleSystem>(true);
+        CaptureBurnRates();
 
         root.SetActive(false);   // 白班不显示；夜班由 Update 打开
         fireSmoke = root;

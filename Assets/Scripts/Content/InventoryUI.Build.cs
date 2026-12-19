@@ -55,13 +55,14 @@ public partial class InventoryUI : MonoBehaviour
         spFocus = InventoryArt.Sharp(InventoryArt.FocusFill, InventoryArt.FocusLine);
         spKeycap = InventoryArt.Sharp(new Color(0.08f, 0.10f, 0.14f, 0.95f), new Color(0.282f, 0.788f, 0.890f, 0.65f));
         spScan = InventoryArt.ScanStrip();
-        // 图标按格位索引排：0 手电筒 / 1 万用表 / 2 探测器 / 3 任务提示板 / 4 换班怀表
-        slotIcons = new Sprite[SlotCount];
-        slotIcons[0] = InventoryArt.LoadIcon("flashlight");
-        slotIcons[1] = InventoryArt.LoadIcon("multimeter");
-        slotIcons[2] = InventoryArt.LoadIcon("emf");
-        slotIcons[PlayerGear.OrderTerminalSlot] = InventoryArt.LoadIcon("orderterminal");
-        slotIcons[PlayerGear.ShiftWatchSlot] = InventoryArt.LoadIcon("shiftwatch");
+        // 图标按道具类型键排（与 PlayerGear.ItemKey* 对齐）。格位是动态的：
+        // 「全域共用 5 格」后道具在第几格要看身上还带着什么（见 InventoryUI.RebuildView）。
+        slotIcons = new Sprite[PlayerGear.ItemKeyShiftWatch + 1];
+        slotIcons[PlayerGear.ItemKeyFlashlight] = InventoryArt.LoadIcon("flashlight");
+        slotIcons[PlayerGear.ItemKeyMultimeter] = InventoryArt.LoadIcon("multimeter");
+        slotIcons[PlayerGear.ItemKeyEmfDetector] = InventoryArt.LoadIcon("emf");
+        slotIcons[PlayerGear.ItemKeyOrderTerminal] = InventoryArt.LoadIcon("orderterminal");
+        slotIcons[PlayerGear.ItemKeyShiftWatch] = InventoryArt.LoadIcon("shiftwatch");
         font = InventoryArt.GetFont();
 
         // 条体（屏幕正下方居中：不挡视线，也不与左上角电量/右上角终端抢位置）
@@ -98,7 +99,7 @@ public partial class InventoryUI : MonoBehaviour
         {
             slots[i] = MakeSlot(barRT, i);
             // F 键帽：全项目只有 F 一个"使用道具"键，哪一格当前归它用就亮在哪一格
-            // （见 PlayerGear.UseKeyOwner：选中哪件就归哪件）
+            // （见 PlayerGear.SelectedGearKey：选中格里是哪件道具就归哪件）
             slots[i].keycap = MakeKeycap(slots[i].root, "F");
             slots[i].keycap.SetActive(false);
         }

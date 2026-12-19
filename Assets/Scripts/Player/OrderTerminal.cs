@@ -9,7 +9,7 @@ using UnityEngine;
 /// 组件由 OrderTerminalPickup 在拾取时挂到玩家根上，无需场景预摆。
 ///
 /// F 是全项目统一的"使用道具"键，一次只触发一件：
-/// 只有滚轮选中任务提示板格（3）时 F 才归它（见 PlayerGear.UseKeyOwner）。
+/// 只有滚轮选中的格里装的是任务提示板时 F 才归它（见 PlayerGear.SelectedGearKey）。
 /// </summary>
 [DisallowMultipleComponent]
 public class OrderTerminal : MonoBehaviour
@@ -22,7 +22,7 @@ public class OrderTerminal : MonoBehaviour
     {
         if (GamePause.Paused) return;   // 暂停时 F 归暂停菜单
         if (!Input.GetKeyDown(useKey)) return;
-        if (PlayerGear.UseKeyOwner != PlayerGear.OrderTerminalSlot) return;
+        if (PlayerGear.SelectedGearKey != PlayerGear.ItemKeyOrderTerminal) return;
         Toggle();
     }
 

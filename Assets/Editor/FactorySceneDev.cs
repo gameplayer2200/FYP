@@ -141,7 +141,8 @@ public static class FactorySceneDev
 
     // ================= 音效（程序合成，fal 无 key 的回退） =================
 
-    /// <summary>合成工厂音效 5 段：换班钟声 / 机器嗡鸣（循环）/ 金属敲击 / 扫光刺点 / 闸门滚动。</summary>
+    /// <summary>合成工厂音效 4 段：换班钟声 / 金属敲击 / 扫光刺点 / 闸门滚动。
+    /// （2026-12-16：原第 ② 段「机器嗡鸣 factory_hum.wav」已删——氛围底噪改用 CC0 素材 factory_ambience.ogg）</summary>
     public static string Stage0_Sfx()
     {
         const int sr = 44100;
@@ -171,21 +172,7 @@ public static class FactorySceneDev
         }
         WriteWav(dir + "/factory_bell.wav", d1, sr);
 
-        // ② 机器嗡鸣：55/110Hz + 叶频 165Hz 轻拍 + 慢 AM（8s，正弦对齐可循环）
-        int n2 = sr * 8;
-        var d2 = new float[n2];
-        for (int i = 0; i < n2; i++)
-        {
-            float t = i / (float)sr;
-            float v = Mathf.Sin(2f * Mathf.PI * 55f * t) * 0.4f
-                    + Mathf.Sin(2f * Mathf.PI * 110f * t) * 0.18f
-                    + Mathf.Sin(2f * Mathf.PI * 165f * t) * 0.07f;
-            float am = 0.8f + 0.2f * Mathf.Sin(2f * Mathf.PI * 0.5f * t); // 0.5Hz×8s=4 周期整
-            d2[i] = Mathf.Clamp(v * am, -1f, 1f);
-        }
-        WriteWav(dir + "/factory_hum.wav", d2, sr);
-
-        // ③ 金属敲击：高频非谐簇 + 短噪声爆发，快衰减（0.6s）
+        // ② 金属敲击：高频非谐簇 + 短噪声爆发，快衰减（0.6s）
         int n3 = sr * 0.6f > 60 ? (int)(sr * 0.6f) : 26460;
         var d3 = new float[n3];
         float[] cp = { 2130f, 3410f, 5180f, 7330f };
@@ -200,7 +187,7 @@ public static class FactorySceneDev
         }
         WriteWav(dir + "/factory_clank.wav", d3, sr);
 
-        // ④ 扫光刺点：频率上扫正弦 + 噪声拖尾（0.5s）
+        // ③ 扫光刺点：频率上扫正弦 + 噪声拖尾（0.5s）
         int n4 = sr / 2;
         var d4 = new float[n4];
         float ph = 0f;
@@ -215,7 +202,7 @@ public static class FactorySceneDev
         }
         WriteWav(dir + "/factory_sting.wav", d4, sr);
 
-        // ⑤ 闸门滚动：布朗噪声低频 + 40Hz 颤动（3s）
+        // ④ 闸门滚动：布朗噪声低频 + 40Hz 颤动（3s）
         int n5 = sr * 3;
         var d5 = new float[n5];
         float brown = 0f, lp = 0f;
@@ -232,7 +219,7 @@ public static class FactorySceneDev
         WriteWav(dir + "/gate_roll.wav", d5, sr);
 
         AssetDatabase.Refresh();
-        return "sfx written: bell / hum / clank / sting / gate_roll → " + dir;
+        return "sfx written: bell / clank / sting / gate_roll → " + dir;
     }
 
     // ================= 搭建（Stage1~4，2026-10-22 勘察选址定稿） =================
@@ -726,7 +713,9 @@ public static class FactorySceneDev
         return new FactoryClips
         {
             bell = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Factory/factory_bell.wav"),
-            hum = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Factory/factory_hum.wav"),
+            // 2026-12-16 起氛围底噪改用 CC0 素材（OpenGameArt「Factory ambiance」by yd，见 factory_ambience_SOURCE.txt）；
+            // 旧的自合成 factory_hum.wav 及其合成代码已删。
+            hum = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Factory/factory_ambience.ogg"),
             clank = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Factory/factory_clank.wav"),
             sting = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Factory/factory_sting.wav"),
             gateRoll = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Factory/gate_roll.wav"),

@@ -350,7 +350,7 @@ public static partial class WorldStreamer
 
     /// <summary>瘫倒重启：玩家被传送回实验室时同步登记（returnedHome=false = 原地重启，勿动登记）。
     /// 不同步的后果：HUD 停在层域形态，且永不卸载护栏一直挂着一个不该保活的世界。</summary>
-    private static void HandleCollapseBackHome(bool returnedHome)
+    private static void HandleCollapseBackHome(bool returnedHome, Vector3 dropPoint)
     {
         if (!returnedHome || homeWorld == null) return;
         currentWorld = homeWorld;

@@ -52,12 +52,23 @@ public class RobotVisor : MonoBehaviour
         DrawBoot();
     }
 
-    // ── 视窗轨道：上下边轨 + 等分刻度（中段留空，不把画面切成两半）──
+    // ── 视窗导轨：上下两条机加工导轨（两端端板 + 螺栓）+ 等分刻度 + 来回走的扫描游标 ──
     private static void DrawRails(float w, float h, float inset, float t)
     {
-        var rail = new Color(CrtTheme.Ink.r, CrtTheme.Ink.g, CrtTheme.Ink.b, 0.20f);
-        CrtTheme.Fill(new Rect(inset, inset, w - inset * 2f, t), rail);
-        CrtTheme.Fill(new Rect(inset, h - inset - t, w - inset * 2f, t), rail);
+        var rail = new Color(CrtTheme.Ink.r, CrtTheme.Ink.g, CrtTheme.Ink.b, 0.26f);
+        var steel = new Color(CrtTheme.InkDim.r, CrtTheme.InkDim.g, CrtTheme.InkDim.b, 0.85f);
+        float railT = t * 2f;
+
+        CrtTheme.Fill(new Rect(inset, inset, w - inset * 2f, railT), rail);
+        CrtTheme.Fill(new Rect(inset, h - inset - railT, w - inset * 2f, railT), rail);
+
+        // 端板 + 螺栓：导轨不是一根线，是装在机体上的零件
+        float capW = CrtTheme.Px(20f), capH = CrtTheme.Px(9f);
+        float bolt = Mathf.Max(3f, CrtTheme.Px(5f));
+        EndCap(inset, inset - (capH - railT) * 0.5f, capW, capH, bolt, steel);
+        EndCap(w - inset - capW, inset - (capH - railT) * 0.5f, capW, capH, bolt, steel);
+        EndCap(inset, h - inset - railT - (capH - railT) * 0.5f, capW, capH, bolt, steel);
+        EndCap(w - inset - capW, h - inset - railT - (capH - railT) * 0.5f, capW, capH, bolt, steel);
 
         float tick = CrtTheme.Px(7f);
         for (int i = 1; i < 18; i++)
@@ -66,11 +77,19 @@ public class RobotVisor : MonoBehaviour
             float x = Mathf.Round(inset + (w - inset * 2f) * i / 18f);
             bool major = i % 3 == 0;
             float len = major ? tick : tick * 0.55f;
-            CrtTheme.Fill(new Rect(x, inset, t, len), rail);
-            CrtTheme.Fill(new Rect(x, h - inset - len, t, len), rail);
+            CrtTheme.Fill(new Rect(x, inset + railT, t, len), rail);
+            CrtTheme.Fill(new Rect(x, h - inset - railT - len, t, len), rail);
         }
 
-        // 左右侧轨中段短刻度：只交代"镜筒边界"，不封边
+        // 扫描游标：两枚指示灯沿导轨缓慢对走（镜头在巡检）
+        float span = w - inset * 2f - capW * 2f;
+        float p = Mathf.Repeat(Time.unscaledTime * 0.055f, 1f);
+        float p2 = Mathf.Repeat(p + 0.5f, 1f);
+        float lampW = CrtTheme.Px(16f);
+        UiFx.Lamp(new Rect(inset + capW + span * p, inset - CrtTheme.Px(1f), lampW, railT + CrtTheme.Px(2f)), CrtTheme.Done, 0.9f);
+        UiFx.Lamp(new Rect(inset + capW + span * p2, h - inset - railT - CrtTheme.Px(1f), lampW, railT + CrtTheme.Px(2f)), CrtTheme.Done, 0.9f);
+
+        // 左右关节臂：中段一小截竖臂 + 上下螺栓，只交代"镜筒边界"，不封边
         float mid = h * 0.5f;
         for (int i = -1; i <= 1; i++)
         {
@@ -78,17 +97,32 @@ public class RobotVisor : MonoBehaviour
             CrtTheme.Fill(new Rect(inset, y, CrtTheme.Px(9f), t), rail);
             CrtTheme.Fill(new Rect(w - inset - CrtTheme.Px(9f), y, CrtTheme.Px(9f), t), rail);
         }
+        float armH = CrtTheme.Px(72f), armW = CrtTheme.Px(4f);
+        CrtTheme.Fill(new Rect(inset, mid - armH * 0.5f, armW, armH), rail);
+        CrtTheme.Fill(new Rect(w - inset - armW, mid - armH * 0.5f, armW, armH), rail);
+        CrtChassis.Bolt(inset - CrtTheme.Px(1f), mid - armH * 0.5f - bolt * 0.5f, bolt, steel);
+        CrtChassis.Bolt(inset - CrtTheme.Px(1f), mid + armH * 0.5f - bolt * 0.5f, bolt, steel);
+        CrtChassis.Bolt(w - inset - bolt + CrtTheme.Px(1f), mid - armH * 0.5f - bolt * 0.5f, bolt, steel);
+        CrtChassis.Bolt(w - inset - bolt + CrtTheme.Px(1f), mid + armH * 0.5f - bolt * 0.5f, bolt, steel);
     }
 
-    // ── 四角光学角标 ──
+    private static void EndCap(float x, float y, float w, float h, float bolt, Color c)
+    {
+        CrtTheme.Fill(new Rect(x, y, w, h), new Color(c.r, c.g, c.b, 0.30f));
+        CrtTheme.Fill(new Rect(x, y, w, Mathf.Max(1f, Mathf.Round(CrtTheme.Scale))), new Color(1f, 1f, 1f, 0.10f));
+        CrtChassis.Bolt(x + (w - bolt) * 0.5f, y + (h - bolt) * 0.5f, bolt, c);
+    }
+
+    // ── 四角光学角标：加粗的 L 形支架 + 角上一枚螺栓 ──
     private static void DrawOptics(float w, float h, float inset, float t)
     {
-        float arm = CrtTheme.Px(26f);
-        var c = new Color(CrtTheme.Done.r, CrtTheme.Done.g, CrtTheme.Done.b, 0.50f);
-        Corner(inset, inset, 1f, 1f, arm, t, c);
-        Corner(w - inset, inset, -1f, 1f, arm, t, c);
-        Corner(inset, h - inset, 1f, -1f, arm, t, c);
-        Corner(w - inset, h - inset, -1f, -1f, arm, t, c);
+        float arm = CrtTheme.Px(28f);
+        float th = t * 2f;
+        var c = new Color(CrtTheme.Done.r, CrtTheme.Done.g, CrtTheme.Done.b, 0.62f);
+        Corner(inset, inset, 1f, 1f, arm, th, c);
+        Corner(w - inset, inset, -1f, 1f, arm, th, c);
+        Corner(inset, h - inset, 1f, -1f, arm, th, c);
+        Corner(w - inset, h - inset, -1f, -1f, arm, th, c);
     }
 
     private static void Corner(float x, float y, float dx, float dy, float arm, float t, Color c)
@@ -123,6 +157,10 @@ public class RobotVisor : MonoBehaviour
             "速度 " + speed.ToString("F1") + " m/s", dimR);
         GUI.Label(new Rect(rx, bottom - rowH, colW, rowH),
             "方位 " + yaw.ToString("000") + "°", dimR);
+
+        // 左下：机体钢印（这台机器自己的编号）——与右下遥测对称，把画面收成"一台设备"
+        GUI.Label(new Rect(inset + pad, bottom, CrtTheme.Px(260f), rowH),
+            "UNIT FYP-07 // 机体", CrtTheme.DataStyle(9, CrtTheme.InkFaint, TextAnchor.MiddleLeft));
     }
 
     // ── 开机自检：每次 Play 一次，3 秒后淡出 ──

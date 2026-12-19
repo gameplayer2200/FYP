@@ -227,6 +227,7 @@ public partial class PlayerMovement : MonoBehaviour
 
             // 加速度模型：速度向目标值渐变；冲刺只给前进；蹲走限速
             float targetSpeed = moving ? (crouching ? crouchSpeed : (running ? runSpeed : walkSpeed)) : 0f;
+            targetSpeed *= CarryLoad.SpeedFactor;   // 负重减速（2026-12-16 第 2 批：废料重量）
             Vector3 moveDir = transform.TransformDirection(input);
             moveDir.y = 0f;
             float rate = moving ? acceleration : deceleration;

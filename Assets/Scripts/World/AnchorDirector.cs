@@ -129,17 +129,21 @@ public class AnchorDirector : MonoBehaviour
     {
         RealityAnchor.Reset();
 
+        // 倒地位置（先记下来——传送后原位置就没了；瘫倒后随身物掉这儿，2026-12-16 第 2 批）
+        var pRoot = PlayerRef.Root;
+        Vector3 collapsePoint = pRoot != null ? pRoot.position : transform.position;
+
         // 强制回实验室：优先用实验室侧的任意门作为落点（与瘫倒重启同一套规则）。
         Transform home = FindHomeDoor();
         if (home != null)
         {
             Vector3 target = home.position + home.forward * 2.2f + Vector3.up * 0.2f;
             PlayerRef.Teleport(target, home.rotation);
-            CollapsePenalty.Notify(true);
+            CollapsePenalty.Notify(true, collapsePoint);
         }
         else
         {
-            CollapsePenalty.Notify(false);
+            CollapsePenalty.Notify(false, collapsePoint);
         }
 
         HintToast.Show("你在实验室里醒来——本轮回收作废", 4f);

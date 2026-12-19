@@ -7,7 +7,7 @@ using UnityEngine;
 /// 组件由 FlashlightPickup 在拾取时挂到玩家根上，无需场景预摆。
 ///
 /// F 是全项目统一的"使用道具"键，一次只触发一件：
-/// 只有滚轮选中手电筒格（0）时 F 才开灯（见 PlayerGear.UseKeyOwner）。
+/// 只有滚轮选中的格里装的是手电筒时 F 才开灯（见 PlayerGear.SelectedGearKey）。
 /// 选中别的道具时按 F 是那一件的事，这里完全不响应，否则一次按键会同时开灯又扫描。
 /// </summary>
 public class Flashlight : MonoBehaviour
@@ -29,7 +29,7 @@ public class Flashlight : MonoBehaviour
     {
         if (GamePause.Paused) return;   // 暂停时 F 归暂停菜单，不开关灯
         if (spot == null) TryCreateSpot();
-        if (Input.GetKeyDown(toggleKey) && PlayerGear.UseKeyOwner == 0) Toggle();
+        if (Input.GetKeyDown(toggleKey) && PlayerGear.SelectedGearKey == PlayerGear.ItemKeyFlashlight) Toggle();
     }
 
     private void TryCreateSpot()

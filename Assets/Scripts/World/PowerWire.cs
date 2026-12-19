@@ -57,7 +57,7 @@ public class PowerWire : MonoBehaviour
     private void Update()
     {
         if (GamePause.Paused) return;   // 暂停时 F 归暂停菜单
-        if (PlayerGear.UseKeyOwner != 1) return;
+        if (PlayerGear.SelectedGearKey != PlayerGear.ItemKeyMultimeter) return;
         if (!Input.GetKeyDown(KeyCode.F)) return;
         if (lastUseFrame == Time.frameCount) return;
 

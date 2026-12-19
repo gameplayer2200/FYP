@@ -7,8 +7,8 @@ using UnityEngine;
 /// 当随身带着探测器且滚轮选中它时整体亮一档，等于告诉玩家
 /// "现在按 F 就是往准心方向扫"。
 ///
-/// 可读性优先：中心留空（不糊住屏幕正中要看的那个像素）、
-/// 亮线下面垫一层深色描边（浅色地板上也能看清）、线宽取整防发虚。
+/// 2026-12-16：改成**单颗圆点**（用户要求：不要十字、不要探测器选中时绕准心转的扫描环）。
+/// 圆点下面垫一层深色描边（浅色地板上也能看清）。
 /// </summary>
 [DefaultExecutionOrder(31500)]
 public class Crosshair : MonoBehaviour
@@ -16,17 +16,8 @@ public class Crosshair : MonoBehaviour
     private static Crosshair instance;
 
     [Header("形状（720p 基准，随屏幕等比放大）")]
-    [Tooltip("中心留空半径：准心不能挡住屏幕正中要看的那个像素")]
-    [SerializeField] private float gap = 6f;
-
-    [Tooltip("四条刻度的长度")]
-    [SerializeField] private float length = 11f;
-
-    [Tooltip("线宽（会取整成整数像素，避免发虚）")]
-    [SerializeField] private float thickness = 2f;
-
-    [Tooltip("正中小点的边长，0 = 不画")]
-    [SerializeField] private float dot = 3f;
+    [Tooltip("准心圆点的直径（像素，720p 基准）——2026-12-16 起准心就是一个圆点，不再画十字")]
+    [SerializeField] private float dot = 5f;
 
     [Header("颜色")]
     [Tooltip("平时的不透明度")]
@@ -118,68 +109,68 @@ public class Crosshair : MonoBehaviour
         // 蓄力圈先画：它不受 alwaysOn 约束（准心可能被关掉，但蓄力反馈必须给）。
         if (holdRatio >= 0f) DrawHoldRing(Screen.width * 0.5f, Screen.height * 0.5f, holdRatio);
 
-        bool ready = PlayerGear.HasEmfDetector && PlayerGear.SelectedIndex == 2;
+        bool ready = PlayerGear.SelectedGearKey == PlayerGear.ItemKeyEmfDetector;
         if (!alwaysOn && !ready) return;
 
         float cx = Screen.width * 0.5f;
         float cy = Screen.height * 0.5f;
-        float g = CrtTheme.Px(gap);
-        float l = Mathf.Max(2f, CrtTheme.Px(length * 0.85f));
-        float t = Mathf.Max(1f, Mathf.Round(CrtTheme.Scale * 1.1f));
-        float d = Mathf.Max(0f, CrtTheme.Px(2f));
+        float d = Mathf.Max(2f, CrtTheme.Px(dot));
 
-        // 描边比亮线粗一圈，压在下面
+        // 描边比圆点大一圈，压在下面
         if (outlineAlpha > 0.005f)
-        {
-            float ot = t + 2f;
-            Bar(cx, cy, g - 1f, l + 1f, ot, new Color(0f, 0f, 0f, outlineAlpha));
-            if (d >= 1f) Dot(cx, cy, d + 2f, new Color(0f, 0f, 0f, outlineAlpha));
-        }
+            Disc(cx, cy, d + 2f, new Color(0f, 0f, 0f, outlineAlpha));
 
         float a = ready ? readyAlpha : alpha;
         a *= 0.35f + 0.65f * Mathf.Clamp01(signal);
         if (signal < 0.3f && !CrtTheme.Blink(0.16f, 0.55f)) return;   // 供电见底：镜头掉帧
-        Color c = ready
-            ? new Color(CrtTheme.Ink.r, CrtTheme.Ink.g, CrtTheme.Ink.b, a)
-            : new Color(CrtTheme.InkDim.r, CrtTheme.InkDim.g, CrtTheme.InkDim.b, a);
+        // 圆点用亮色 Ink（暗灰 InkDim 在 6px 尺度下会糊成方块感）
+        Color c = new Color(CrtTheme.Ink.r, CrtTheme.Ink.g, CrtTheme.Ink.b, a);
 
-        Bar(cx, cy, g, l, t, c);
-        if (d >= 1f) Dot(cx, cy, d, c);
-        if (ready) DrawScanRing(cx, cy);
+        Disc(cx, cy, d, c);
     }
+
+    private static Texture2D discTex;
 
     /// <summary>
-    /// 探测器在手时的扫描环：12 个刻点绕准心旋转，亮段是"正在扫的那个方向"。
-    /// 不动画贴图、只排点，和准心同一套画法。
+    /// 圆形准心点：生成一张真正的圆盘贴图（64×64，边缘 1px 抗锯齿）按直径缩放绘制。
+    /// 为什么不用 CrtTheme.RoundFill：那是九宫格圆角矩形，缩到 6px 时四角被拉伸成方块感；
+    /// 圆盘贴图配双线性过滤在任何尺寸都是正圆。以 (cx, cy) 为**正圆心**画（不取整坐标，
+    /// 奇偶分辨率都能正对屏幕中心）。
     /// </summary>
-    private static void DrawScanRing(float cx, float cy)
+    private static void Disc(float cx, float cy, float size, Color c)
     {
-        float radius = CrtTheme.Px(26f);
-        float t = Mathf.Max(1f, Mathf.Round(CrtTheme.Scale));
-        float len = CrtTheme.Px(6f);
-        float phase = Time.unscaledTime * 0.9f;
-        for (int i = 0; i < 12; i++)
+        float s = Mathf.Max(2f, Mathf.Round(size));
+        var prev = GUI.color;
+        GUI.color = c;
+        GUI.DrawTexture(new Rect(cx - s * 0.5f, cy - s * 0.5f, s, s), DiscTexture(), ScaleMode.StretchToFill, true);
+        GUI.color = prev;
+    }
+
+    private static Texture2D DiscTexture()
+    {
+        if (discTex != null) return discTex;
+        const int n = 64;
+        discTex = new Texture2D(n, n, TextureFormat.RGBA32, false)
         {
-            float ang = i / 12f * Mathf.PI * 2f;
-            float a = 0.14f + 0.86f * Mathf.Pow(Mathf.Max(0f, Mathf.Cos(ang - phase)), 6f);
-            var col = new Color(CrtTheme.Done.r, CrtTheme.Done.g, CrtTheme.Done.b, a);
-            float px = cx + Mathf.Cos(ang) * radius;
-            float py = cy + Mathf.Sin(ang) * radius;
-            CrtTheme.Fill(new Rect(Mathf.Round(px - t * 0.5f), Mathf.Round(py - len * 0.5f), t, len), col);
+            hideFlags = HideFlags.DontSave,
+            wrapMode = TextureWrapMode.Clamp,
+            filterMode = FilterMode.Bilinear
+        };
+        var px = new Color32[n * n];
+        float half = n * 0.5f;
+        for (int y = 0; y < n; y++)
+        {
+            for (int x = 0; x < n; x++)
+            {
+                float dx = x + 0.5f - half, dy = y + 0.5f - half;
+                float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                float a = Mathf.Clamp01(half - 0.5f - dist);   // 紧贴边缘，圆点边界清楚
+                px[y * n + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+            }
         }
-    }
-
-    private static void Bar(float cx, float cy, float gap, float len, float thick, Color c)
-    {
-        CrtTheme.Fill(new Rect(cx - thick * 0.5f, cy - gap - len, thick, len), c); // 上
-        CrtTheme.Fill(new Rect(cx - thick * 0.5f, cy + gap, thick, len), c);       // 下
-        CrtTheme.Fill(new Rect(cx - gap - len, cy - thick * 0.5f, len, thick), c); // 左
-        CrtTheme.Fill(new Rect(cx + gap, cy - thick * 0.5f, len, thick), c);       // 右
-    }
-
-    private static void Dot(float cx, float cy, float size, Color c)
-    {
-        CrtTheme.Fill(new Rect(cx - size * 0.5f, cy - size * 0.5f, size, size), c);
+        discTex.SetPixels32(px);
+        discTex.Apply();
+        return discTex;
     }
 
     // ─────────────────────────────────────────────────────────────

@@ -155,6 +155,8 @@ public static class PlayerGear
     public const int ItemKeyEmfDetector = 2;
     public const int ItemKeyOrderTerminal = 3;
     public const int ItemKeyMultimeter = 4;
+    /// <summary>换班怀表：没有持有计数（拿到即永久占有），占格与判重走 HasShiftWatch。</summary>
+    public const int ItemKeyShiftWatch = 5;
 
     private static readonly System.Collections.Generic.Dictionary<int, int> heldCount
         = new System.Collections.Generic.Dictionary<int, int>();
@@ -194,7 +196,7 @@ public static class PlayerGear
     /// <summary>任务提示板所在的格位。</summary>
     public const int OrderTerminalSlot = 3;
 
-    /// <summary>当前选中的道具格（0=手电筒，1=万用表，2=探测器，3=任务提示板，4=空）。鼠标滚轮切换。</summary>
+    /// <summary>当前选中的道具格（0..4，五格循环，滚轮切换）。</summary>
     public static int SelectedIndex { get; private set; }
 
     /// <summary>选中格变化时触发（UI 高亮用；UI 也可以直接轮询 SelectedIndex）。</summary>
@@ -204,6 +206,8 @@ public static class PlayerGear
     public static void CycleSelection(int dir)
     {
         if (dir == 0) return;
+        // 双手件占着（HANDS FULL）：切不了格，必须先丢下（2026-12-16 第 2 批，照致命公司）。
+        if (CarryLoad.HandsFull) return;
         int n = Mathf.Max(1, SlotCount);
         int next = ((SelectedIndex + (dir > 0 ? 1 : -1)) % n + n) % n;
         if (next == SelectedIndex) return;
@@ -214,15 +218,62 @@ public static class PlayerGear
         if (OnSelectionChanged != null) OnSelectionChanged();
     }
 
+    // ─────────────────────────────────────────────────────────────
+    // 全域共用 5 格的「道具占格」顺序（2026-12-16）
+    //
+    // 物品栏改成「一格一件、全域共用 5 格」（照致命公司 Item Bar）：
+    // 道具与废料 / 异常物抢同一批格子，格位不再是道具的身份。
+    // 道具排在最前（按 gearOrder 依次占格，丢了就前移），废料 / 异常物接在后面。
+    // 所以「F 归谁」只能问「选中格里装的是哪件道具」，不能再问固定格号。
+    // ─────────────────────────────────────────────────────────────
+
+    private static readonly int[] gearOrder =
+    {
+        ItemKeyFlashlight, ItemKeyMultimeter, ItemKeyEmfDetector, ItemKeyOrderTerminal, ItemKeyShiftWatch
+    };
+
+    /// <summary>该类道具此刻是否在身上（占格）。怀表没有持有计数，读 HasShiftWatch。</summary>
+    public static bool IsGearHeld(int itemKey)
+    {
+        if (itemKey == ItemKeyShiftWatch) return HasShiftWatch;
+        return IsHeld(itemKey);
+    }
+
+    /// <summary>此刻占着格子的道具数量（物品栏 = 道具 + 废料 + 异常物，合计 ≤ SlotCount）。</summary>
+    public static int HeldGearCount
+    {
+        get
+        {
+            int n = 0;
+            for (int i = 0; i < gearOrder.Length; i++)
+                if (IsGearHeld(gearOrder[i])) n++;
+            return n;
+        }
+    }
+
+    /// <summary>第 slot 个道具格里的道具键（按 gearOrder 顺序数，只数在身上的）；不是道具或没东西则 0。</summary>
+    public static int GearKeyAt(int slot)
+    {
+        if (slot < 0) return 0;
+        int n = 0;
+        for (int i = 0; i < gearOrder.Length; i++)
+        {
+            if (!IsGearHeld(gearOrder[i])) continue;
+            if (n == slot) return gearOrder[i];
+            n++;
+        }
+        return 0;
+    }
+
     /// <summary>
-    /// F 键当前归哪一格用 = 就是滚轮选中的那一格。
+    /// F 键当前归哪件道具用 = 滚轮选中的那一格里装的如果是道具，就是它；否则 0（不归任何道具）。
     ///
     /// 全项目只有 F 一个"使用道具"键，而一次按键只准触发一件道具，
     /// 所以这条规则必须只有一处真值：三件道具各自先问这里"F 是不是我的"，
     /// 免得出现一次 F 同时开灯又扫描。
     /// 手里没有那一件时不做回落——由各自组件给提示（"没有手电筒……"）。
     /// </summary>
-    public static int UseKeyOwner { get { return SelectedIndex; } }
+    public static int SelectedGearKey { get { return GearKeyAt(SelectedIndex); } }
 
     // ─────────────────────────────────────────────────────────────
     // 存档接口（SaveSystem 的 Core 分节调用）

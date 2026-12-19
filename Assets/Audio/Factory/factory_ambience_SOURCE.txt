@@ -1,0 +1,6 @@
+factory_ambience.ogg
+来源：OpenGameArt.org — "Factory ambiance" by yd
+  https://opengameart.org/content/factory-ambiance
+许可：CC0（公有领域贡献，无署名要求）
+处理：原文件 Factory.ogg 经 ffmpeg 加 6 dB 增益（alimiter 限幅 0.95）后转存，时长 123 秒
+用途：《门阈行动》工厂世界氛围底噪（替换原程序合成的 factory_hum.wav，旧文件已于 2026-12-16 删除）

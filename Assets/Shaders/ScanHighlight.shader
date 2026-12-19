@@ -24,7 +24,7 @@ Shader "FYP/ScanHighlight"
         _OutlineWidth ("轮廓外扩（米）", Range(0, 0.3)) = 0.045
         _FillAmount ("内部填充强度", Range(0, 1)) = 0.35
         _Power ("边缘锐度", Range(0.5, 12)) = 2.2
-        _PulseSpeed ("脉动速度（0=不脉动）", Float) = 5.5
+        _PulseSpeed ("呼吸速度（0=不呼吸）", Float) = 2.4
         _Highlight_Radius ("半径系数（半径 = 进度 x 本值）", Float) = 30
         _Highlight_Softness ("软边宽度（米）", Float) = 0.8
         _WaveCutoff ("波前裁切旁路（1=恒显示）", Range(0, 1)) = 0
@@ -85,9 +85,10 @@ Shader "FYP/ScanHighlight"
                 float front  = saturate((radius - dist) / max(_Highlight_Softness, 0.0001));
                 front = lerp(front, 1.0, _WaveCutoff);
 
-                // 脉动：让高亮在黑暗里"呼吸"，静态亮边容易被误认为贴图
+                // 呼吸闪烁（2026-12-16）：由原来的轻微脉动（0.75~1.0）改成 0.35~1.0 慢呼吸，
+                // 让扫描标记一眼能认出来，而不是像物体自带的光。
                 float pulse = _PulseSpeed > 0.001
-                            ? 0.75 + 0.25 * sin(_Time.y * _PulseSpeed)
+                            ? 0.35 + 0.65 * (0.5 + 0.5 * sin(_Time.y * _PulseSpeed))
                             : 1.0;
 
                 float a = front * pulse;
@@ -152,7 +153,7 @@ Shader "FYP/ScanHighlight"
                 front = lerp(front, 1.0, _WaveCutoff);
 
                 float pulse = _PulseSpeed > 0.001
-                            ? 0.8 + 0.2 * sin(_Time.y * _PulseSpeed)
+                            ? 0.35 + 0.65 * (0.5 + 0.5 * sin(_Time.y * _PulseSpeed))
                             : 1.0;
 
                 float a = lit * front * _Highlight_Alpha * pulse * 0.55;

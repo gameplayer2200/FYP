@@ -107,7 +107,8 @@ public class MachinePowerSwitch : MonoBehaviour, IInteractable
         if (running && rotor != null) rotor.Rotate(rotorAxis, rotorSpeed * Time.deltaTime, Space.Self);
         if (hum != null)
         {
-            float target = running ? 0.8f : 0f;
+            // 2026-12-16：与氛围底噪一起调低（0.8 → 0.3）——这一路的 clip 现在是 CC0 氛围曲，太响会抢戏
+            float target = running ? 0.3f : 0f;
             if (target > 0f && !hum.isPlaying) hum.Play();
             hum.volume = Mathf.MoveTowards(hum.volume, target, Time.deltaTime * 1.5f);
             if (target == 0f && hum.volume <= 0.001f && hum.isPlaying) hum.Stop();

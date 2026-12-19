@@ -21,7 +21,7 @@ public class ShiftWatch : MonoBehaviour
         // 暂停时不许换班：那等于在冻结的世界里把玩家瞬移一次
         if (GamePause.Paused) return;
         if (Input.GetKeyDown(switchKey)) { Use(); return; }
-        if (Input.GetKeyDown(useKey) && PlayerGear.UseKeyOwner == PlayerGear.ShiftWatchSlot) Use();
+        if (Input.GetKeyDown(useKey) && PlayerGear.SelectedGearKey == PlayerGear.ItemKeyShiftWatch) Use();
     }
 
     /// <summary>使用怀表（拾取后生效；测试可直接调用）。</summary>

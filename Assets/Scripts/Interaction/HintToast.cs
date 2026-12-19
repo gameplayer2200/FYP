@@ -43,15 +43,21 @@ public class HintToast : MonoBehaviour
         float w = CrtTheme.Px(Width);
         float h = CrtTheme.Px(Height);
         var rect = new Rect(Mathf.Round((Screen.width - w) * 0.5f), Mathf.Round(Screen.height * 0.74f), w, h);
-        CrtTheme.Panel(rect, null, 0.74f);
+        CrtTheme.Panel(rect, null, 0.80f);
+
+        // 行首状态灯：提示在"播报"时亮着
+        float lamp = CrtTheme.Px(6f);
+        UiFx.Lamp(new Rect(rect.x + CrtTheme.Px(12f), rect.y + (h - lamp) * 0.5f, lamp, lamp),
+            CrtTheme.Done, 0.7f + 0.3f * Mathf.Sin(Time.unscaledTime * 5f));
 
         var style = CrtTheme.Style(14, CrtTheme.Ink);
+        float tx = rect.x + CrtTheme.Px(26f);
         string body = CrtTheme.Reveal(message, Time.unscaledTime - shownAt, 55f);
-        GUI.Label(new Rect(rect.x + CrtTheme.Px(12f), rect.y + CrtTheme.Px(9f), rect.width - CrtTheme.Px(26f), h - CrtTheme.Px(16f)), body, style);
+        GUI.Label(new Rect(tx, rect.y + CrtTheme.Px(9f), rect.xMax - tx - CrtTheme.Px(14f), h - CrtTheme.Px(16f)), body, style);
 
         // 方块光标紧跟文字末尾（打字机完成后闪烁）
         float tw = style.CalcSize(new GUIContent(body)).x;
-        float cx = rect.x + CrtTheme.Px(12f) + tw + CrtTheme.Px(2f);
+        float cx = tx + tw + CrtTheme.Px(2f);
         if (cx < rect.xMax - CrtTheme.Px(16f)) CrtTheme.Cursor(cx, rect.y + CrtTheme.Px(10f), 7f, 13f);
     }
 }

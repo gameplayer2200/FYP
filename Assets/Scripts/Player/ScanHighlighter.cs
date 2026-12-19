@@ -51,15 +51,15 @@ public class ScanHighlighter : MonoBehaviour
     [Tooltip("内部填充强度。0=只有边缘一圈，0.35=整个物体微微发亮")]
     [SerializeField] private float fillAmount = 0.35f;
 
-    [Tooltip("脉动速度。0=静止不脉动")]
-    [SerializeField] private float pulseSpeed = 5.5f;
+    [Tooltip("呼吸速度。0=不呼吸（常亮）。2.4 ≈ 2.6 秒一次呼吸")]
+    [SerializeField] private float pulseSpeed = 2.4f;
 
     [Header("持续时间")]
-    [Tooltip("扫描触发后高亮保留多少秒。0=只跟随扫描波（波收即灭）")]
-    [SerializeField] private float holdSeconds = 30f;
+    [Tooltip("扫描触发后高亮保留多少秒（2026-12-16 由 30 收到 6）。0=只跟随扫描波（波收即灭）")]
+    [SerializeField] private float holdSeconds = 6f;
 
     [Tooltip("最后多少秒开始淡出")]
-    [SerializeField] private float fadeSeconds = 3f;
+    [SerializeField] private float fadeSeconds = 2f;
     [Tooltip("半径系数。留 0 则用默认 30（深度扫描的范围）")]
     [SerializeField] private float radiusScale = 30f;
 
@@ -189,6 +189,12 @@ public class ScanHighlighter : MonoBehaviour
         }
 
         var rs = host.GetComponentsInChildren<Renderer>(true);
+        // 拾取物组件常挂在「拾取点」子物体上（如 换班怀表_落地钟/拾取点），模型 Renderer 在父级
+        // 或同级——只收子体会一个都收不到，这是「扫描到钟表没有高光」的根因。
+        // 宿主自己一个 Renderer 都没有时往父级退一层，收父级整棵子树（2026-12-16 核对：全场景只有钟表这一例）。
+        if (rs.Length == 0 && host.transform.parent != null)
+            rs = host.transform.parent.GetComponentsInChildren<Renderer>(true);
+
         for (int i = 0; i < rs.Length; i++)
         {
             var r = rs[i];
@@ -243,7 +249,7 @@ public class ScanHighlighter : MonoBehaviour
 
         // 波一开始扩散就记录「这一轮扫描发生过」，之后由 holdTimer 独立计时。
         // 不直接跟波走的原因：短按脉冲波只存在 2.5 秒，高亮会一闪就没；
-        // 玩家要的是「扫一遍，30 秒内都记得那些东西在哪」。
+        // 现在扫一次呼吸闪烁 6 秒（2026-12-16 由 30 秒收短），够记住位置又不糊屏。
         if (fraction > 0.01f && lastSeenFraction <= 0.01f)
         {
             if (holdSeconds > 0.01f) holdTimer = holdSeconds;

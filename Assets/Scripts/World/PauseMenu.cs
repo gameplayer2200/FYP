@@ -40,6 +40,10 @@ public class PauseMenu : MonoBehaviour
     private Confirm confirm;
     private bool modalLastFrame;
 
+    /// <summary>当前面板（根页 / 设置 / 确认）的键与换页时刻：换页时重播开机动效。</summary>
+    private string viewKey = "";
+    private float viewAt;
+
     private bool wasCursorLocked;
     private bool focusLost;
     private float settleUntil = -1f;
@@ -100,6 +104,7 @@ public class PauseMenu : MonoBehaviour
         open = true;
         page = Page.Root;
         confirm = Confirm.None;
+        viewKey = "";          // 每次打开都重播面板开机
         GamePause.Set(true);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
@@ -136,13 +141,24 @@ public class PauseMenu : MonoBehaviour
     {
         if (!open) return;
 
-        MenuUi.Dim(0.72f);
+        // 换页（根页 / 设置 / 确认）时重播面板开机：压暗渐入 + 扫描线 + 按钮错峰滑入
+        string key = page + "/" + confirm;
+        if (key != viewKey)
+        {
+            viewKey = key;
+            viewAt = Time.unscaledTime;
+        }
+        float raw = Mathf.Clamp01((Time.unscaledTime - viewAt) / 0.42f);
+        float k = UiMotion.EaseOutCubic(raw);
+
+        MenuUi.Dim(0.72f * k);
 
         if (page == Page.Settings)
         {
             var panel = MenuUi.Centered(470f, 404f);
             CrtTheme.LightPanel(panel, "设置");
             if (MenuUi.SettingsPage(panel)) page = Page.Root;
+            Boot(panel, raw);
             return;
         }
 
@@ -160,6 +176,7 @@ public class PauseMenu : MonoBehaviour
             GUI.Label(new Rect(x, y + CrtTheme.Px(8f), w, CrtTheme.Px(20f)),
                 "正在返回" + where + (CrtTheme.Blink() ? " _" : ""),
                 CrtTheme.Style(11, CrtTheme.Done, false, false, TextAnchor.MiddleCenter));
+            Boot(box, raw);
             return;
         }
 
@@ -180,15 +197,16 @@ public class PauseMenu : MonoBehaviour
             float pairW = Mathf.Max(MenuUi.FitWidth(toLoad ? "读取" : "返回主菜单", subMain, CrtTheme.Px(MenuUi.RowH), bw),
                 MenuUi.FitWidth("取消", "留在层域", CrtTheme.Px(MenuUi.RowH), bw));
             if (MenuUi.Button(new Rect(x, y, bw, CrtTheme.Px(MenuUi.RowH)),
-                    toLoad ? "读取" : "返回主菜单", subMain, true, pairW))
+                    toLoad ? "读取" : "返回主菜单", subMain, true, pairW, k))
             {
                 if (toLoad) GameFlow.LoadSavedGame();
                 else GameFlow.GoToMenu();
                 confirm = Confirm.None;
             }
             if (MenuUi.Button(new Rect(x + bw + CrtTheme.Px(14f), y, bw, CrtTheme.Px(MenuUi.RowH)),
-                    "取消", "留在层域", true, pairW))
+                    "取消", "留在层域", true, pairW, k))
                 confirm = Confirm.None;
+            Boot(box, raw);
             return;
         }
 
@@ -207,19 +225,25 @@ public class PauseMenu : MonoBehaviour
                       Mathf.Max(MenuUi.FitWidth("设置", subSettings, CrtTheme.Px(MenuUi.RowH), w),
                                 MenuUi.FitWidth("返回主菜单", subMenu, CrtTheme.Px(MenuUi.RowH), w))));
 
-        if (MenuUi.Button(new Rect(x, y, w, CrtTheme.Px(MenuUi.RowH)), "继续", subResume, true, groupW)) { Close(); return; }
+        float since = Time.unscaledTime - viewAt;
+        int row = 0;
+        if (MenuUi.Button(new Rect(x, y, w, CrtTheme.Px(MenuUi.RowH)), "继续", subResume, true, groupW,
+                UiMotion.Stagger(since, row++))) { Close(); return; }
         y += step;
-        if (MenuUi.Button(new Rect(x, y, w, CrtTheme.Px(MenuUi.RowH)), "保存进度", subSave, true, groupW))
+        if (MenuUi.Button(new Rect(x, y, w, CrtTheme.Px(MenuUi.RowH)), "保存进度", subSave, true, groupW,
+                UiMotion.Stagger(since, row++)))
             GameFlow.SetStatus(GameFlow.SaveNow()
                 ? "已保存到档位 " + SaveSystem.Slot + " · " + SaveSystem.SavedAtText(SaveSystem.Slot)
                 : "保存失败（详见控制台）");
         y += step;
         if (MenuUi.Button(new Rect(x, y, w, CrtTheme.Px(MenuUi.RowH)), "读取存档",
-            subLoad, SaveSystem.IsBound, groupW)) confirm = Confirm.Load;
+            subLoad, SaveSystem.IsBound, groupW, UiMotion.Stagger(since, row++))) confirm = Confirm.Load;
         y += step;
-        if (MenuUi.Button(new Rect(x, y, w, CrtTheme.Px(MenuUi.RowH)), "设置", subSettings, true, groupW)) page = Page.Settings;
+        if (MenuUi.Button(new Rect(x, y, w, CrtTheme.Px(MenuUi.RowH)), "设置", subSettings, true, groupW,
+                UiMotion.Stagger(since, row++))) page = Page.Settings;
         y += step;
-        if (MenuUi.Button(new Rect(x, y, w, CrtTheme.Px(MenuUi.RowH)), "返回主菜单", subMenu, true, groupW)) confirm = Confirm.ReturnMenu;
+        if (MenuUi.Button(new Rect(x, y, w, CrtTheme.Px(MenuUi.RowH)), "返回主菜单", subMenu, true, groupW,
+                UiMotion.Stagger(since, row++))) confirm = Confirm.ReturnMenu;
 
         // 底部状态行：刚做的操作的结果，或存档时间
         string status = GameFlow.Status;
@@ -231,7 +255,16 @@ public class PauseMenu : MonoBehaviour
         GUI.Label(new Rect(x, box.yMax - CrtTheme.Px(32f), w, CrtTheme.Px(18f)), line,
             CrtTheme.Style(10, CrtTheme.InkDim, false, false, TextAnchor.MiddleCenter));
 
+        Boot(box, raw);
+
         // 吃掉落在面板外的左键：暂停时鼠标归菜单，这一下不能漏给游戏（否则恢复后会被当成"点左键重锁"）
         if (ev.type == EventType.MouseDown && ev.button == 0 && !box.Contains(ev.mousePosition)) ev.Use();
+    }
+
+    /// <summary>面板开机：内容淡入 + 扫描线与扫光各走一遍（播完零开销）。</summary>
+    private static void Boot(Rect panel, float raw)
+    {
+        UiFx.Veil(panel, UiMotion.EaseOutCubic(raw));
+        UiFx.PanelBoot(panel, raw);
     }
 }

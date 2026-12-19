@@ -327,3 +327,17 @@ z44 #...#..........#..#.
 | 未入库 | 包里其余 77 张（spark/trace/window 等）、`Unity samples/*.unitypackage`、预览图；包内 `Rotated/`、`黑底版` 一并丢弃 |
 
 **说明**：Kenney 包里没有火焰剪影，火舌贴图由 `PhaseFanHazard.MakeFlameTexture()` 运行时程序化生成（白色 alpha 剪影，颜色由粒子 ColorOverLifetime 给）。
+
+---
+
+## 10. 2026-12-16 入库：工厂氛围底噪（OpenGameArt「Factory ambiance」）
+
+| 项 | 值 |
+|---|---|
+| 素材 | **Factory ambiance**（作者 yd） |
+| 来源 | https://opengameart.org/content/factory-ambiance （文件 `Factory.ogg`，2.5 MB） |
+| 许可 | **CC0**（页面 License(s) 一栏：CC0；OpenGameArt「CC0 Collections」收录） |
+| 入库内容 | `factory_ambience.ogg`（123 秒立体声；经 ffmpeg 加 6 dB 增益 + 限幅 0.95 以免过响/削波）+ `factory_ambience_SOURCE.txt`（来源记录） |
+| 入库路径 | `Assets/Audio/Factory/factory_ambience.ogg` |
+| 用途 | 工厂昼/夜世界氛围底噪（`底噪` / `自开的生产线` / `机器_深区送料机_控制箱` 三处 AudioSource；`FactoryShiftController.ambience` 渐入到 0.6 音量） |
+| 替换 | 原 `factory_hum.wav`（`FactorySceneDev.Stage0_Sfx` 程序合成的 55/110/165Hz 纯正弦嗡鸣，8 秒循环）及其生成代码已删除（2026-12-16）。工厂底噪目标音量 0.6 → 0.3（`FactoryShiftController.ambienceVolume`），机器嗡鸣 0.8 → 0.3（`MachinePowerSwitch`） |

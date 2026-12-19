@@ -16,13 +16,17 @@ played as ordinary `AudioClip`s. There is no middleware, and no mixer.
 | `Assets/Audio/Metro/emf_storm.wav` | `MetroSceneDev.Stage4_MakeSfx` | 50 Hz hum + white noise + crackle — EMF storm |
 | `Assets/Audio/Metro/arrival_pressure.wav` | same | Brown-noise low-passed rumble — ghost arrival |
 | `Assets/Audio/Factory/factory_bell.wav` | `FactorySceneDev.Stage0_Sfx` | Shift-change bell |
-| `Assets/Audio/Factory/factory_hum.wav` | same | Machine hum |
 | `Assets/Audio/Factory/factory_clank.wav` | same | Metal clank |
 | `Assets/Audio/Factory/factory_sting.wav` | same | Patrol-beam sting |
 | `Assets/Audio/Factory/gate_roll.wav` | same | Gate rolling |
 
 Regenerating them means re-running the relevant `Stage*_Sfx` method — **the
 generation code is the source of truth, not the WAV files.**
+
+The factory ambient bed is the exception: `Assets/Audio/Factory/factory_ambience.ogg`
+is an external **CC0** track (OpenGameArt "Factory ambiance" by yd), not synthesised —
+see `Docs/ASSET-SOURCING.md` §10. Its predecessor `factory_hum.wav` (synthesised hum)
+was deleted on 2026-12-16.
 
 ## `SoundOcclusion` — the one audio system with real logic
 

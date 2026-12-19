@@ -40,6 +40,7 @@ public partial class Inventory
     {
         archive.Clear();
         pending.Clear();
+        pendingSources.Clear();
         staged.Clear();
         scrap.Clear();
         stagedScrap.Clear();

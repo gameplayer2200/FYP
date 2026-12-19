@@ -79,59 +79,80 @@ public static class MenuUi
     /// <summary>
     /// 文字行按钮（无底板）。
     /// 常态只有一条极淡的分隔细线交代"这是一行"，线的宽度 = 内容宽，所以按钮既不方也不拖长；
-    /// 悬停时铺一层低透明度的切角柔光（不描边）、线转冰川青、文字提亮。点击热区仍是整行。
+    /// 悬停时铺一层低透明度的切角柔光、线转冰川青、文字提亮。点击热区仍是整行。
     /// 主标签居中：中文 Noto、英文 BebasNeue 大字距；sub 非空时作为第二行小字（档位、保存时间、一句话说明）。
     /// <paramref name="plateW"/> &gt; 0 时强制用该宽度（成组按钮传同一个值，几行就一样长）。
+    /// <paramref name="appear"/> = 入场进度 0~1：整行从左侧滑入并淡入（错峰入场由调用方按序号给）。
     /// </summary>
-    public static bool Button(Rect r, string label, string sub = null, bool enabled = true, float plateW = -1f)
+    public static bool Button(Rect r, string label, string sub = null, bool enabled = true, float plateW = -1f, float appear = 1f)
     {
         bool rightDown;
-        return Button(r, label, sub, enabled, plateW, out rightDown);
+        return Button(r, label, sub, enabled, plateW, out rightDown, appear);
     }
 
     /// <summary>
     /// 同上，但额外回报「右键按下」——档位行用它做删除入口（右键 = 删档并弹确认，见 MainMenu）。
     /// 左键照旧是点击；两个键都在热区内、都调 ev.Use()，不会互相穿透。
+    ///
+    /// 动效（全部走 <see cref="UiMotion"/>，unscaled，暂停时照常播）：
+    /// 悬停平滑逼近而不是一帧跳变；刚进入悬停的那一下扫一道光；点击那一下整行下沉再回弹。
+    /// 动效键取标签文字——同一屏里标签不重复即可（同一屏出现两个同名按钮会共享悬停状态）。
     /// </summary>
-    public static bool Button(Rect r, string label, string sub, bool enabled, float plateW, out bool rightDown)
+    public static bool Button(Rect r, string label, string sub, bool enabled, float plateW, out bool rightDown, float appear = 1f)
     {
         rightDown = false;
         var ev = Event.current;
         bool twoLine = !string.IsNullOrEmpty(sub);
         bool cjk = CrtTheme.HasCjk(label) || CrtTheme.HasCjk(sub);
+        float a = Mathf.Clamp01(appear);
 
         float fittedW = plateW > 0f ? Mathf.Min(r.width, plateW) : FitWidth(label, sub, r.height, r.width);
         float bodyH = Mathf.Min(r.height, CrtTheme.Px(46f));
+        float slide = (1f - a) * CrtTheme.Px(12f);      // 入场：从左边滑进来
         var body = new Rect(
-            Mathf.Round(r.x + (r.width - fittedW) * 0.5f),
+            Mathf.Round(r.x + (r.width - fittedW) * 0.5f - slide),
             Mathf.Round(r.y + (r.height - bodyH) * 0.5f),
             Mathf.Round(fittedW),
             Mathf.Round(bodyH));
 
-        bool hover = enabled && r.Contains(ev.mousePosition);
+        bool hover = enabled && a > 0.6f && r.Contains(ev.mousePosition);
+        string key = "btn:" + label;
 
-        // 悬停：一层极淡的切角柔光 + 描边（只画一次；早先 fill 与 edge 分两次画，
-        // 等于把同一块板子叠了两遍，边缘发死）
-        if (hover)
+        // 悬停过渡 + 进入瞬间的一次扫光
+        float h = enabled ? UiMotion.To("hov:" + key, hover ? 1f : 0f, 18f) : 0f;
+        if (UiMotion.SetFlag("hovf:" + key, hover) && hover) UiMotion.Mark("swp:" + key);
+        float sweepK = UiMotion.Since("swp:" + key) / 0.42f;
+
+        // 按下反馈：点击后 0.28 秒内整行下沉再回弹
+        float sincePress = UiMotion.Since("press:" + key);
+        float press = sincePress < 0.28f ? UiMotion.Pulse(sincePress / 0.28f) : 0f;
+        if (press > 0f) body.y += Mathf.Round(press * CrtTheme.Px(2f));
+
+        if (h > 0.01f)
         {
-            CrtTheme.ChamferPlate(body, CrtTheme.Px(9f),
-                new Color(CrtTheme.Done.r, CrtTheme.Done.g, CrtTheme.Done.b, 0.055f),
-                new Color(CrtTheme.Done.r, CrtTheme.Done.g, CrtTheme.Done.b, 0.60f));
+            // 机械卡爪：两端各一个折角卡榫，从张开夹到夹紧（带一点过冲，咔哒一下到位）
+            CrtChassis.Clamps(body, UiMotion.EaseOutBack(h), new Color(CrtTheme.Done.r, CrtTheme.Done.g, CrtTheme.Done.b, 0.95f * a));
+            // 导轨底：极淡的冷青，交代"这一行被机体选中了"
+            CrtTheme.Fill(body, new Color(CrtTheme.Done.r, CrtTheme.Done.g, CrtTheme.Done.b, (0.05f + 0.05f * press) * h * a));
+            if (sweepK > 0f && sweepK < 1f)
+                UiFx.Sweep(body, sweepK, new Color(CrtTheme.Done.r, CrtTheme.Done.g, CrtTheme.Done.b, 0.20f * a), 0.45f);
         }
 
         // 分隔：短、两端渐隐的细线（常态 30% 宽，悬停 62%）——不再用贯穿整行的实线
         float lineH = Mathf.Max(1f, Mathf.Round(CrtTheme.Scale));
-        float lineW = body.width * (hover ? 0.62f : 0.30f);
+        float lineW = body.width * Mathf.Lerp(0.30f, 0.62f, h);
         CrtTheme.Rule(new Rect(body.x + (body.width - lineW) * 0.5f, body.yMax - lineH, lineW, lineH),
-            hover
-                ? new Color(CrtTheme.Done.r, CrtTheme.Done.g, CrtTheme.Done.b, 0.85f)
-                : new Color(CrtTheme.Ink.r, CrtTheme.Ink.g, CrtTheme.Ink.b, enabled ? 0.20f : 0.07f));
+            Color.Lerp(
+                new Color(CrtTheme.Ink.r, CrtTheme.Ink.g, CrtTheme.Ink.b, enabled ? 0.20f : 0.07f),
+                new Color(CrtTheme.Done.r, CrtTheme.Done.g, CrtTheme.Done.b, 0.85f), h) * a);
 
         // 悬停时文字整体右移 2px（细微的"被点到"反馈），不做额外的引导符——行宽最窄时引导符会压到字
-        float shift = hover ? CrtTheme.Px(2f) : 0f;
+        float shift = h * CrtTheme.Px(2f);
 
         var textRect = new Rect(body.x + shift, body.y, body.width, body.height - lineH);
-        Color c = !enabled ? CrtTheme.InkFaint : (hover ? Color.white : CrtTheme.Ink);
+        var prevColor = GUI.color;
+        GUI.color = new Color(1f, 1f, 1f, a);       // 淡入走 GUI.color：样式按颜色缓存，逐帧改色会把缓存撑爆
+        Color c = !enabled ? CrtTheme.InkFaint : (h > 0.5f ? Color.white : CrtTheme.Ink);
         var bigDraw = BigStyle(cjk, r.height, c);
         if (twoLine)
         {
@@ -140,7 +161,7 @@ public static class MenuUi
                 label, bigDraw, cjk ? CjkTracking : LatinTracking, TextAnchor.MiddleCenter, true);
 
             bool subCjk = CrtTheme.HasCjk(sub);
-            Color sc = !enabled ? CrtTheme.InkFaint : (hover ? CrtTheme.Done : CrtTheme.InkDim);
+            Color sc = !enabled ? CrtTheme.InkFaint : (h > 0.5f ? CrtTheme.Done : CrtTheme.InkDim);
             var smallDraw = SmallStyle(subCjk, sc);
             CrtTheme.Tracked(new Rect(textRect.x, textRect.y + textRect.height * 0.56f,
                     textRect.width, textRect.height * 0.36f),
@@ -150,17 +171,20 @@ public static class MenuUi
         {
             CrtTheme.Tracked(textRect, label, bigDraw, cjk ? CjkTracking : LatinTracking, TextAnchor.MiddleCenter, true);
         }
+        GUI.color = prevColor;
 
         if (hover && ev.type == EventType.MouseDown)
         {
             if (ev.button == 0)
             {
                 ev.Use();
+                UiMotion.Mark("press:" + key);
                 return true;
             }
             if (ev.button == 1)
             {
                 ev.Use();
+                UiMotion.Mark("press:" + key);
                 rightDown = true;
             }
         }
@@ -169,9 +193,9 @@ public static class MenuUi
 
     /// <summary>
     /// 一排居中的文字链接（ARCHIVE · SETTINGS · QUIT）。返回被点的索引，没点返回 -1。
-    /// 排版同样居中，悬停时该段变白并出现青色下划线。
+    /// 排版同样居中，悬停时该段变白，并从中间向两端长出一条青色下划线。
     /// </summary>
-    public static int LinkRow(Rect r, string[] items, bool[] enabled = null)
+    public static int LinkRow(Rect r, string[] items, bool[] enabled = null, float appear = 1f)
     {
         if (items == null || items.Length == 0) return -1;
 
@@ -190,24 +214,31 @@ public static class MenuUi
         var ev = Event.current;
         float x = r.x + (r.width - total) * 0.5f;
         int clicked = -1;
+        float a = Mathf.Clamp01(appear);
+        var prevColor = GUI.color;
+        GUI.color = new Color(1f, 1f, 1f, a);
         for (int i = 0; i < items.Length; i++)
         {
             bool on = enabled == null || i >= enabled.Length || enabled[i];
             float w = CrtTheme.TrackedWidth(items[i], st, track);
             var hit = new Rect(x, r.y, w, r.height);
             bool hover = on && hit.Contains(ev.mousePosition);
+            float h = on ? UiMotion.To("lnk:" + items[i], hover ? 1f : 0f, 18f) : 0f;
 
-            var seg = CrtTheme.Style(11, !on ? CrtTheme.InkFaint : (hover ? Color.white : CrtTheme.InkDim),
+            var seg = CrtTheme.Style(11, !on ? CrtTheme.InkFaint : (h > 0.5f ? Color.white : CrtTheme.InkDim),
                 false, !cjk, TextAnchor.MiddleLeft);
             CrtTheme.Tracked(hit, items[i], seg, track, TextAnchor.MiddleLeft);
-            if (hover)
+            if (h > 0.01f)
             {
-                CrtTheme.Fill(new Rect(hit.x, hit.y + hit.height - CrtTheme.Px(2f), hit.width, CrtTheme.Px(1f)), CrtTheme.Done);
-                if (ev.type == EventType.MouseDown && ev.button == 0)
-                {
-                    ev.Use();
-                    clicked = i;
-                }
+                float uw = hit.width * UiMotion.EaseOutCubic(h);
+                CrtTheme.Fill(new Rect(hit.x + (hit.width - uw) * 0.5f, hit.y + hit.height - CrtTheme.Px(2f),
+                    uw, Mathf.Max(1f, Mathf.Round(CrtTheme.Scale))),
+                    new Color(CrtTheme.Done.r, CrtTheme.Done.g, CrtTheme.Done.b, a));
+            }
+            if (hover && ev.type == EventType.MouseDown && ev.button == 0)
+            {
+                ev.Use();
+                clicked = i;
             }
 
             x += w;
@@ -219,11 +250,13 @@ public static class MenuUi
                 x += gap * 2f + dotW;
             }
         }
+        GUI.color = prevColor;
         return clicked;
     }
 
     /// <summary>
     /// 滑条：居中的"标签 · 读数"一行 + 黑曜石轨道 + 冰川青填充 + 亮白游标。
+    /// 填充与游标跟手但不生硬：显示值向实际值平滑逼近；轨道下有等分刻度，拖动时游标带一圈光晕。
     /// </summary>
     public static float Slider(Rect r, string label, float value, float min, float max, float step, string valueText)
     {
@@ -236,17 +269,37 @@ public static class MenuUi
         var track = new Rect(r.x + r.width * 0.16f, r.y + lineH + CrtTheme.Px(12f), r.width * 0.68f, CrtTheme.Px(6f));
         int steps = Mathf.Max(1, Mathf.RoundToInt((max - min) / step));
         float tNorm = Mathf.Clamp01((value - min) / Mathf.Max(0.0001f, max - min));
-        CrtTheme.Fill(track, new Color(1f, 1f, 1f, 0.12f));
-        CrtTheme.Fill(new Rect(track.x, track.y, track.width * tNorm, track.height), CrtTheme.Done);
-        float thumbW = CrtTheme.Px(6f);
-        float tx = Mathf.Clamp(track.x + track.width * tNorm - thumbW * 0.5f, track.x, track.xMax - thumbW);
-        CrtTheme.Fill(new Rect(tx, track.y - CrtTheme.Px(2f), thumbW, track.height + CrtTheme.Px(4f)), Color.white);
 
         var ev = Event.current;
         var hit = new Rect(r.x, r.y, r.width, track.yMax - r.y);
         int id = GUIUtility.GetControlID(label.GetHashCode(), FocusType.Passive, hit);
         bool mine = GUIUtility.hotControl == id;
-        if (hit.Contains(ev.mousePosition))
+        bool over = hit.Contains(ev.mousePosition);
+        float active = UiMotion.To("sld:" + label, (mine || over) ? 1f : 0f, 16f);
+        float shown = UiMotion.To("sldv:" + label, tNorm, 22f);
+
+        // 轨道 + 刻度（刻度交代"能拖到哪几档"）
+        float t = Mathf.Max(1f, Mathf.Round(CrtTheme.Scale));
+        CrtTheme.Fill(track, new Color(1f, 1f, 1f, 0.12f));
+        int marks = Mathf.Min(steps, 20);
+        for (int i = 0; i <= marks; i++)
+        {
+            float mx = Mathf.Round(track.x + track.width * i / marks);
+            CrtTheme.Fill(new Rect(mx, track.yMax + CrtTheme.Px(3f), t, CrtTheme.Px(2f)),
+                new Color(CrtTheme.Ink.r, CrtTheme.Ink.g, CrtTheme.Ink.b, 0.22f));
+        }
+        CrtTheme.Fill(new Rect(track.x, track.y, track.width * shown, track.height),
+            Color.Lerp(CrtTheme.Done, Color.white, 0.25f * active));
+
+        float thumbW = CrtTheme.Px(6f);
+        float tx = Mathf.Clamp(track.x + track.width * shown - thumbW * 0.5f, track.x, track.xMax - thumbW);
+        if (active > 0.01f)
+            UiFx.Glow(new Rect(tx + thumbW * 0.5f - CrtTheme.Px(14f), track.y + track.height * 0.5f - CrtTheme.Px(14f),
+                CrtTheme.Px(28f), CrtTheme.Px(28f)),
+                new Color(CrtTheme.Done.r, CrtTheme.Done.g, CrtTheme.Done.b, 0.35f * active));
+        CrtTheme.Fill(new Rect(tx, track.y - CrtTheme.Px(2f), thumbW, track.height + CrtTheme.Px(4f)), Color.white);
+
+        if (over)
         {
             if (ev.type == EventType.MouseDown && ev.button == 0)
             {
@@ -255,8 +308,8 @@ public static class MenuUi
             }
             if (mine && (ev.type == EventType.MouseDown || ev.type == EventType.MouseDrag))
             {
-                float t = Mathf.Clamp01((ev.mousePosition.x - track.x) / track.width);
-                value = min + Mathf.Round(t * steps) * step;
+                float tt = Mathf.Clamp01((ev.mousePosition.x - track.x) / track.width);
+                value = min + Mathf.Round(tt * steps) * step;
                 ev.Use();
             }
         }

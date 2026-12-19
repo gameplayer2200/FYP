@@ -115,6 +115,7 @@ public class BatterySystem : MonoBehaviour
 
     private void Restart()
     {
+        Vector3 collapsePoint = transform.position;   // 倒地位置（瘫倒后随身物掉这儿，2026-12-16 第 2 批）
         if (restartAnchor != null)
         {
             Vector3 target = restartAnchor.position + restartOffset;
@@ -136,7 +137,7 @@ public class BatterySystem : MonoBehaviour
         Notify();
         // 瘫倒 = 撤离失败：背包侧惩罚（携带异常物减半）经 Core 钩子解耦触发；
         // 参数 = 是否真的传送回了实验室（restartAnchor 有效）——WorldStreamer 据此同步「当前世界」登记
-        CollapsePenalty.Notify(restartAnchor != null);
+        CollapsePenalty.Notify(restartAnchor != null, collapsePoint);
         Debug.Log("[Battery] 重启完成，电量 " + (int)Battery + "（起身中，时长 " + getUpDuration + "s，至 t=" + recoverUntil.ToString("F2") + "）");
     }
 
@@ -218,50 +219,40 @@ public class BatterySystem : MonoBehaviour
     {
         if (IsDead) return;
 
-        // 左上角：机器人第一视角极简图形遥测（电池图标 + 百分比 + 冲刺/跳跃机能灯；不画长条）
-        var pm = GetComponentInParent<PlayerMovement>();
-        float charge = pm != null ? pm.ChargeRatio : -1f;
-        bool chargingJump = charge >= 0f;
-
+        // 左上角：能源舱——电池图标 + 紧挨着的百分比 + 冲刺 / 跳跃机能灯（不画长条、不画蓄力格）。
+        // 常态完全静止：没有任何常驻动画，视线只在需要读数时才回到这里。
         float ratio = maxBattery > 0f ? Mathf.Clamp01(Battery / maxBattery) : 0f;
         Color c = IsCharging ? CrtTheme.Done : (ratio > 0.5f ? CrtTheme.Done : (ratio > 0.25f ? CrtTheme.Warn : CrtTheme.Danger));
 
-        // 极低电量时呼吸脉冲
-        float alpha = 1f;
-        if (!IsCharging && ratio <= 0.15f)
-            alpha = 0.72f + 0.28f * Mathf.PingPong(Time.unscaledTime * 1.5f, 1f);
-
         float x = CrtTheme.Px(22f);
         float y = CrtTheme.Px(20f);
-        float w = CrtTheme.Px(138f);
+        float w = CrtTheme.Px(112f);
         float h = CrtTheme.Px(52f);
         var panel = new Rect(x, y, w, h);
-        Color cc = new Color(c.r, c.g, c.b, alpha);
+        Color cc = new Color(c.r, c.g, c.b, 1f);
 
-        var prevColor = GUI.color;
-        GUI.color = new Color(1f, 1f, 1f, alpha);
-
-        // 战术仪表：炭底 + 切角细框 + 底部一条细线（左端压状态色）
-        CrtTheme.Fill(panel, new Color(CrtTheme.PanelBg.r, CrtTheme.PanelBg.g, CrtTheme.PanelBg.b, 0.74f));
-        CrtTheme.Frame(panel, new Color(CrtTheme.InkDim.r, CrtTheme.InkDim.g, CrtTheme.InkDim.b, 0.34f), CrtTheme.Px(8f));
+        // 装甲底板（有板厚）+ 铆钉 + 双线切角框 + 底部状态线（左端压状态色）
+        CrtChassis.Plate(panel, CrtTheme.Px(8f), 0.88f);
+        CrtTheme.Frame(panel, new Color(CrtTheme.InkDim.r, CrtTheme.InkDim.g, CrtTheme.InkDim.b, 0.50f), CrtTheme.Px(8f));
+        CrtChassis.Rivets(panel, CrtTheme.Px(5f), new Color(CrtTheme.InkDim.r, CrtTheme.InkDim.g, CrtTheme.InkDim.b, 1f));
         float lineH = Mathf.Max(1f, Mathf.Round(CrtTheme.Scale));
         CrtTheme.Fill(new Rect(panel.x, panel.yMax - lineH, panel.width, lineH),
             new Color(CrtTheme.Ink.r, CrtTheme.Ink.g, CrtTheme.Ink.b, 0.16f));
         CrtTheme.Fill(new Rect(panel.x, panel.yMax - lineH, CrtTheme.Px(24f), lineH), cc);
 
-        // 第 1 行：手机状态栏式电池图标（圆角外壳 + 电极 + 4 格电量）+ 百分比
+        // 第 1 行：电池图标 + 百分比（紧贴图标右侧，不再拉到面板右端）
         float ix = x + CrtTheme.Px(12f);
         float rowY = y + CrtTheme.Px(10f);
         float batW = CrtTheme.Px(36f);
         float batH = CrtTheme.Px(15f);
         CrtTheme.DrawBatteryIcon(new Rect(ix, rowY, batW, batH), ratio, cc, IsCharging);
 
-        float pctX = ix + batW + CrtTheme.Px(10f);
-        GUI.Label(new Rect(pctX, rowY - CrtTheme.Px(4f), panel.xMax - pctX - CrtTheme.Px(10f), CrtTheme.Px(22f)),
+        float pctX = ix + batW + CrtTheme.Px(7f);
+        GUI.Label(new Rect(pctX, rowY - CrtTheme.Px(4f), panel.xMax - pctX - CrtTheme.Px(8f), CrtTheme.Px(22f)),
             Mathf.CeilToInt(Battery) + "%",
-            CrtTheme.Style(14, new Color(c.r, c.g, c.b, 1f), false, true, TextAnchor.MiddleRight));
+            CrtTheme.Style(14, c, false, true, TextAnchor.MiddleLeft));
 
-        // 第 2 行：高清矢量机能图标（冲刺 / 跳跃） + 蓄力跳分格刻度（仅蓄力时亮起）
+        // 第 2 行：冲刺 / 跳跃机能灯（亮 = 可用，暗红 = 已被降级锁掉）
         float iconY = y + CrtTheme.Px(29f);
         float iconS = CrtTheme.Px(15f);
         Color onC = new Color(CrtTheme.Ink.r, CrtTheme.Ink.g, CrtTheme.Ink.b, 0.92f);
@@ -269,27 +260,5 @@ public class BatterySystem : MonoBehaviour
 
         CrtTheme.DrawSprintIcon(new Rect(ix, iconY, iconS, iconS), SprintEnabled ? onC : offC);
         CrtTheme.DrawJumpIcon(new Rect(ix + iconS + CrtTheme.Px(10f), iconY, iconS, iconS), JumpEnabled ? onC : offC);
-
-        if (chargingJump)
-        {
-            // 长条改成 5 段小格：和电池图标同一套"分格 = 能量"的语言
-            const int cells = 5;
-            float bx = ix + iconS * 2f + CrtTheme.Px(22f);
-            float bw = panel.xMax - bx - CrtTheme.Px(12f);
-            float gap = CrtTheme.Px(3f);
-            float cw = (bw - gap * (cells - 1)) / cells;
-            int lit = Mathf.Clamp(Mathf.CeilToInt(Mathf.Clamp01(charge) * cells), 0, cells);
-            var cJump = charge >= 0.999f ? CrtTheme.Done : CrtTheme.Warn;
-            for (int i = 0; i < cells; i++)
-            {
-                var cell = new Rect(Mathf.Round(bx + i * (cw + gap)), Mathf.Round(iconY + CrtTheme.Px(5f)),
-                    Mathf.Round(cw), CrtTheme.Px(4f));
-                CrtTheme.Fill(cell, i < lit
-                    ? new Color(cJump.r, cJump.g, cJump.b, alpha)
-                    : new Color(1f, 1f, 1f, 0.10f * alpha));
-            }
-        }
-
-        GUI.color = prevColor;
     }
 }

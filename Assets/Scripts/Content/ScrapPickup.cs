@@ -23,6 +23,12 @@ public class ScrapPickup : MonoBehaviour, IInteractable
     [Tooltip("物品栏图标键（Resources/UI/Icons 下的文件名，如 scrap）")]
     [SerializeField] private string iconName = "scrap";
 
+    [Tooltip("重量（kg）：越重移速越慢（CarryLoad；满 30kg 移速 0.55 倍）")]
+    [SerializeField] private float weight = 5f;
+
+    [Tooltip("双手件：占 1 格但 HANDS FULL——不能切格、不能捡东西，先丢下")]
+    [SerializeField] private bool twoHanded = false;
+
     [Tooltip("拾取提示（留空用默认文案）")]
     [SerializeField] private string pickupHint = "";
 
@@ -37,16 +43,38 @@ public class ScrapPickup : MonoBehaviour, IInteractable
         var inv = Inventory.Instance;
         if (inv == null) return;
 
-        if (!inv.AddScrap(iconName, scrapName, pointValue))
+        // 双手件占满（HANDS FULL，2026-12-16 第 2 批）：先丢下手里的东西才能捡
+        if (CarryLoad.HandsFull)
         {
-            HintToast.Show("随身废料已满（" + inv.ScrapCapacity + " 件）——先回收再捡");
+            HintToast.Show("双手占着——先丢下手里的东西");
             return;
         }
 
-        HintToast.Show(string.IsNullOrEmpty(pickupHint)
-            ? "拾取「" + scrapName + "」——带回收容台兑换点数"
-            : pickupHint);
-        Destroy(gameObject);
+        // 全域共用 5 格、一格一件、同类按图标只 1 件（2026-12-16 定，照致命公司 Item Bar）。
+        if (inv.HasScrapWithIcon(iconName))
+        {
+            HintToast.Show("同类废料只能带一件——先回收再捡");
+            return;
+        }
+        if (inv.SlotsFull)
+        {
+            HintToast.Show("格子已满（" + inv.SlotCapacity + " 格）——先回收再捡");
+            return;
+        }
+        if (!inv.AddScrap(iconName, scrapName, pointValue, gameObject, weight, twoHanded))
+        {
+            HintToast.Show("拿不下——先回收再捡");
+            return;
+        }
+
+        // 价值显示（2026-12-16 第 2 批）：拾取提示里带上价值 / 重量 / 双手标记
+        string baseHint = string.IsNullOrEmpty(pickupHint)
+            ? "拾取「" + scrapName + "」"
+            : pickupHint;
+        HintToast.Show(baseHint + " · 价值 " + pointValue + " 点 · 重量 " + weight.ToString("0.#") + "kg"
+            + (twoHanded ? " · 双手" : ""));
+        // 不销毁：隐藏并记进物品栏，长按右键丢出时原样放回世界（拾取物物理化）。
+        gameObject.SetActive(false);
     }
 
     private void OnEnable() { InteractionRegistry.Register(this); }

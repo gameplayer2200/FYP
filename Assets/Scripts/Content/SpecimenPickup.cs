@@ -16,6 +16,8 @@ public class SpecimenPickup : MonoBehaviour, IInteractable
     [Tooltip("行为记录——一句话环境叙事")]
     [SerializeField] private string flavor = "";
 
+    private bool scanUploaded;   // 扫描上传图鉴只传一次（2026-12-16 第 2 批）
+
     private void Update()
     {
         if (spin) transform.Rotate(0f, 45f * Time.deltaTime, 0f, Space.World);
@@ -29,16 +31,61 @@ public class SpecimenPickup : MonoBehaviour, IInteractable
     public void Interact(GameObject player)
     {
         if (Inventory.Instance == null) return;
-        var arch = new Inventory.SpecimenArch { name = specimenName, flavor = flavor };
-        if (!Inventory.Instance.AddSpecimen(arch))
+        if (CarryLoad.HandsFull)
         {
-            HintToast.Show("随身收容已满（" + Inventory.Instance.SpecimenCapacity + " 件）");
+            HintToast.Show("双手占着——先丢下手里的东西");
             return;
         }
-        HintToast.Show(string.IsNullOrEmpty(specimenName) ? pickupHint : "回收「" + specimenName + "」——收容台入账");
-        Destroy(gameObject);
+        var arch = new Inventory.SpecimenArch { name = specimenName, flavor = flavor };
+
+        // 一格一件、同名只 1 件、五格已满就捡不了（2026-12-16 定）。
+        if (!string.IsNullOrEmpty(specimenName) && Inventory.Instance.HasSpecimenNamed(specimenName))
+        {
+            HintToast.Show("同类的异常物已经带在身上了");
+            return;
+        }
+        if (Inventory.Instance.SlotsFull)
+        {
+            HintToast.Show("格子已满（" + Inventory.Instance.SlotCapacity + " 格）——先回实验室收容");
+            return;
+        }
+        if (!Inventory.Instance.AddSpecimen(arch, gameObject))
+        {
+            HintToast.Show("拿不下——先回实验室收容");
+            return;
+        }
+        HintToast.Show(string.IsNullOrEmpty(specimenName) ? pickupHint : "回收「" + specimenName + "」——长按右键可丢出，收容台入账");
+        // 不销毁：隐藏并记进物品栏，丢出时原样放回世界（拾取物物理化）。
+        gameObject.SetActive(false);
     }
 
-    private void OnEnable() { InteractionRegistry.Register(this); }
-    private void OnDisable() { InteractionRegistry.Unregister(this); }
+    private void OnEnable()
+    {
+        InteractionRegistry.Register(this);
+        ScanPulse.OnPulse += HandleScanPulse;
+    }
+
+    private void OnDisable()
+    {
+        InteractionRegistry.Unregister(this);
+        ScanPulse.OnPulse -= HandleScanPulse;
+    }
+
+    /// <summary>
+    /// 扫描上传图鉴（2026-12-16 第 2 批，照致命公司）：扫描波扫到本异常物 → 不等收容台入账，
+    /// 直接把它记进图鉴（原因：图鉴原本只认收容台入账，扫到新实体也该上传）。
+    /// </summary>
+    private void HandleScanPulse(Vector3 origin, float radius)
+    {
+        if (scanUploaded) return;
+        if (string.IsNullOrEmpty(specimenName)) return;
+        if (Vector3.Distance(transform.position, origin) > radius) return;
+        if (Inventory.Instance == null) return;
+
+        if (Inventory.Instance.UploadScanned(new Inventory.SpecimenArch { name = specimenName, flavor = flavor }))
+        {
+            scanUploaded = true;
+            HintToast.Show("扫描上传图鉴：" + specimenName, 3f);
+        }
+    }
 }

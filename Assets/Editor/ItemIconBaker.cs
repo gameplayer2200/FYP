@@ -53,6 +53,8 @@ public static class ItemIconBaker
         sb.AppendLine(One("scrap", "Assets/Art/Worlds/Factory/Prefabs/Barrel01b.prefab", 24f, 35f, 1.55f));
         // 灭火器：同为可回收杂物，暗红罐体在深色栏里要提亮
         sb.AppendLine(One("extinguisher", "Assets/Art/Worlds/Factory/Prefabs/FireExtinguisher01_1.prefab", 16f, 35f, 1.35f));
+        // 气罐（工厂可拾取废料，2026-12-16）：立式圆柱罐，平视略俯拍；罐体偏暗，提亮
+        sb.AppendLine(One("gas", "Assets/Art/Worlds/Factory/Prefabs/GasBallone01_2.prefab", 16f, 35f, 1.35f));
         sb.AppendLine(Floppy());
         AssetDatabase.Refresh();
         return sb.ToString();

@@ -23,6 +23,8 @@ public class FactoryShiftController : MonoBehaviour
 
     [Tooltip("本世界氛围底噪（醒着且有人时渐入；可空）")]
     [SerializeField] private AudioSource ambience;
+    [Tooltip("氛围底噪目标音量。2026-12-16：用户先不要工厂背景音 → 0（要恢复调回 0.3 左右）")]
+    [SerializeField] private float ambienceVolume = 0f;
 
     private static int aliveCount;
 
@@ -50,7 +52,7 @@ public class FactoryShiftController : MonoBehaviour
         // 氛围底噪：醒着的厂有低鸣，歇班的厂死寂
         if (ambience != null)
         {
-            float target = PlayerInZone && WorldAwake ? 0.6f : 0f;
+            float target = PlayerInZone && WorldAwake ? ambienceVolume : 0f;
             if (target > 0f && !ambience.isPlaying) ambience.Play();
             ambience.volume = Mathf.MoveTowards(ambience.volume, target, Time.deltaTime * 0.4f);
             if (target == 0f && ambience.volume <= 0.001f && ambience.isPlaying) ambience.Stop();

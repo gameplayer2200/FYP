@@ -19,7 +19,7 @@ using UnityEngine.SceneManagement;
 ///     让地板、墙面、天花板本身被字符雨扫过去（不换材质，单纯叠画面）。
 ///
 /// F 是全项目统一的"使用道具"键：滚轮选中哪一格，F 就归哪一格
-/// （见 PlayerGear.UseKeyOwner——手电筒是默认归属，选中探测器后 F 让位给扫描）。
+/// （见 PlayerGear.SelectedGearKey——选中格里是哪件道具就归哪件）。
 /// </summary>
 [DisallowMultipleComponent]
 public partial class EmfDetector : MonoBehaviour
@@ -236,7 +236,7 @@ public partial class EmfDetector : MonoBehaviour
 
         // F 是共用键：只有当前选中格是探测器时才归它用，
         // 否则按下 F 是手电筒的事，这里必须完全不响应（连状态一起清掉）。
-        if (PlayerGear.UseKeyOwner != 2)
+        if (PlayerGear.SelectedGearKey != PlayerGear.ItemKeyEmfDetector)
         {
             pressing = false;
             longFired = false;
@@ -316,6 +316,9 @@ public partial class EmfDetector : MonoBehaviour
         scanMaterial.SetFloat("_Scan_Intensity", intensity);
 
         battery.Drain(deep ? longDrain : shortDrain);
+
+        // 扫描波发出的一瞬间广播（2026-12-16 第 2 批）：波里的异常物自动上传图鉴（ScanPulse → SpecimenPickup）
+        ScanPulse.Pulse(ResolveOrigin(), activeMaxRadius);
 
         if (deep && envRoot != null) BeginEnvSwap();
 

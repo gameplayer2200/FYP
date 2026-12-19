@@ -87,20 +87,14 @@ public class HeldItem : MonoBehaviour, IInteractable
     }
 
     /// <summary>
-    /// 本件是不是物品栏当前选中的那一格。
-    /// 槽位映射与 PlayerGear 保持一致（0=手电筒 1=万用表 2=探测器 3=提示板）。
-    /// 万用表/怀表不是 HeldItem，走不到这里。
+    /// 本件是不是物品栏当前选中格里的那一件。
+    /// 「全域共用 5 格」后格位随持有情况变动，只能问选中格里的道具键是不是自己。
+    /// ItemEffect 的数值与 PlayerGear.ItemKey* 对齐（手电筒=1 探测器=2 提示板=3 万用表=4）。
     /// </summary>
     private bool IsSelectedItem()
     {
-        switch (effect)
-        {
-            case ItemEffect.Flashlight:     return PlayerGear.SelectedIndex == 0;
-            case ItemEffect.Multimeter:     return PlayerGear.SelectedIndex == 1;
-            case ItemEffect.EmfDetector:    return PlayerGear.SelectedIndex == 2;
-            case ItemEffect.OrderTerminal:  return PlayerGear.SelectedIndex == PlayerGear.OrderTerminalSlot;
-            default:                        return false;
-        }
+        int key = (int)effect;
+        return key != 0 && PlayerGear.SelectedGearKey == key;
     }
 
     private void Update()

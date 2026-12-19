@@ -1,0 +1,10 @@
+@font-face{font-family:'Bebas';src:url('../../../Assets/Resources/Sourced/Fonts/BebasNeue-Regular.ttf')}
+@font-face{font-family:'CourierP';src:url('../../../Assets/Resources/Sourced/Fonts/CourierPrime-Regular.ttf')}
+@font-face{font-family:'CourierPB';src:url('../../../Assets/Resources/Sourced/Fonts/CourierPrime-Regular.ttf');font-weight:700}
+@font-face{font-family:'ShareTech';src:url('../../../Assets/Resources/Sourced/Fonts/ShareTechMono-Regular.ttf')}
+@font-face{font-family:'Caveat';src:url('../../../Assets/Resources/Sourced/Fonts/Caveat-var.ttf')}
+@font-face{font-family:'NotoMono';src:url('../../../Assets/Resources/Sourced/Fonts/NotoSansMonoCJKsc-Regular.otf')}
+@font-face{font-family:'NotoSerifSC';src:url('file:///C:/Windows/Fonts/NotoSerifSC-VF.ttf')}
+html,body{margin:0;padding:0}
+body{width:1280px;height:720px;overflow:hidden;position:relative;font-family:'Microsoft YaHei',sans-serif;-webkit-font-smoothing:antialiased;background:#000}
+.abs{position:absolute}
