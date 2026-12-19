@@ -148,10 +148,10 @@ public static class CrtChassis
         CrtTheme.Tracked(new Rect(x, r.y, r.xMax - x - CrtTheme.Px(40f), h), title, st,
             cjk ? 0.4f : 1.0f, TextAnchor.MiddleLeft, true);
 
-        // 右端：散热格栅 + 状态灯
+        // 右端：散热格栅 + 状态灯（常亮，不呼吸——游戏内 HUD 不放常驻动效）
         float lamp = CrtTheme.Px(6f);
         UiFx.Lamp(new Rect(r.xMax - lamp - CrtTheme.Px(10f), r.y + (h - lamp) * 0.5f, lamp, lamp),
-            CrtTheme.Done, 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 2.1f));
+            CrtTheme.Done, 0.85f);
         float ventW = CrtTheme.Px(26f);
         Vent(new Rect(r.xMax - lamp - CrtTheme.Px(18f) - ventW, r.y + h * 0.28f, ventW, h * 0.44f), 3,
             new Color(CrtTheme.Ink.r, CrtTheme.Ink.g, CrtTheme.Ink.b, 0.9f));

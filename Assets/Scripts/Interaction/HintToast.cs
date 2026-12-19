@@ -45,10 +45,9 @@ public class HintToast : MonoBehaviour
         var rect = new Rect(Mathf.Round((Screen.width - w) * 0.5f), Mathf.Round(Screen.height * 0.74f), w, h);
         CrtTheme.Panel(rect, null, 0.80f);
 
-        // 行首状态灯：提示在"播报"时亮着
+        // 行首状态灯：常亮（游戏内 HUD 不放常驻动效）
         float lamp = CrtTheme.Px(6f);
-        UiFx.Lamp(new Rect(rect.x + CrtTheme.Px(12f), rect.y + (h - lamp) * 0.5f, lamp, lamp),
-            CrtTheme.Done, 0.7f + 0.3f * Mathf.Sin(Time.unscaledTime * 5f));
+        UiFx.Lamp(new Rect(rect.x + CrtTheme.Px(12f), rect.y + (h - lamp) * 0.5f, lamp, lamp), CrtTheme.Done, 0.85f);
 
         var style = CrtTheme.Style(14, CrtTheme.Ink);
         float tx = rect.x + CrtTheme.Px(26f);
@@ -58,6 +57,6 @@ public class HintToast : MonoBehaviour
         // 方块光标紧跟文字末尾（打字机完成后闪烁）
         float tw = style.CalcSize(new GUIContent(body)).x;
         float cx = tx + tw + CrtTheme.Px(2f);
-        if (cx < rect.xMax - CrtTheme.Px(16f)) CrtTheme.Cursor(cx, rect.y + CrtTheme.Px(10f), 7f, 13f);
+        if (cx < rect.xMax - CrtTheme.Px(16f)) CrtTheme.Cursor(cx, rect.y + CrtTheme.Px(10f), 7f, 13f, 0.85f, false);
     }
 }

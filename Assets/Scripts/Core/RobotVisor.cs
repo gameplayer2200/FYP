@@ -81,13 +81,7 @@ public class RobotVisor : MonoBehaviour
             CrtTheme.Fill(new Rect(x, h - inset - railT - len, t, len), rail);
         }
 
-        // 扫描游标：两枚指示灯沿导轨缓慢对走（镜头在巡检）
-        float span = w - inset * 2f - capW * 2f;
-        float p = Mathf.Repeat(Time.unscaledTime * 0.055f, 1f);
-        float p2 = Mathf.Repeat(p + 0.5f, 1f);
-        float lampW = CrtTheme.Px(16f);
-        UiFx.Lamp(new Rect(inset + capW + span * p, inset - CrtTheme.Px(1f), lampW, railT + CrtTheme.Px(2f)), CrtTheme.Done, 0.9f);
-        UiFx.Lamp(new Rect(inset + capW + span * p2, h - inset - railT - CrtTheme.Px(1f), lampW, railT + CrtTheme.Px(2f)), CrtTheme.Done, 0.9f);
+        // 扫描游标（沿导轨对走的两枚灯）已按要求撤掉：游戏内 HUD 常态保持静止，不抢视线
 
         // 左右关节臂：中段一小截竖臂 + 上下螺栓，只交代"镜筒边界"，不封边
         float mid = h * 0.5f;

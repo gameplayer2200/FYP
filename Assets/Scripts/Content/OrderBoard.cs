@@ -276,21 +276,17 @@ public class OrderBoard : MonoBehaviour
         {
             float r = ExtractionClock.Remaining;
             bool urgent = r <= 120f;
-            bool visible = !urgent || Mathf.Repeat(Time.unscaledTime, 1f) < 0.62f;
-            if (visible)
-            {
-                int mm = (int)r / 60, ss = (int)r % 60;
-                string label = r <= 0f ? "  撤离窗口 已关闭" : "  撤离窗口 " + mm + ":" + ss.ToString("00");
-                GUI.Label(new Rect(x, y, w, CrtTheme.Px(18f)), Scramble(label),
-                    CrtTheme.Style(12, urgent ? CrtTheme.Danger : CrtTheme.Warn, false));
-            }
+            int mm = (int)r / 60, ss = (int)r % 60;
+            string label = r <= 0f ? "  撤离窗口 已关闭" : "  撤离窗口 " + mm + ":" + ss.ToString("00");
+            GUI.Label(new Rect(x, y, w, CrtTheme.Px(18f)), Scramble(label),
+                CrtTheme.Style(12, urgent ? CrtTheme.Danger : CrtTheme.Warn, false));
             y += CrtTheme.Px(24f);
         }
 
         GUI.Label(new Rect(x, panel.yMax - CrtTheme.Px(20f), w, CrtTheme.Px(16f)),
             detail ? "[Tab] 收起目标" : "[Tab] 查看目标与条款",
             CrtTheme.Style(11, CrtTheme.InkFaint, false));
-        CrtTheme.Cursor(panel.xMax - CrtTheme.Px(22f), panel.yMax - CrtTheme.Px(19f), 7f, 12f, 0.75f);
+        CrtTheme.Cursor(panel.xMax - CrtTheme.Px(22f), panel.yMax - CrtTheme.Px(19f), 7f, 12f, 0.75f, false);
 
         if (!detail) return;
 
@@ -341,7 +337,7 @@ public class OrderBoard : MonoBehaviour
 
     private static void HeaderLamp(Rect panel, bool inHome, bool lit)
     {
-        bool on = inHome || (lit && CrtTheme.Blink(1.6f, 0.5f));
+        bool on = inHome || lit;      // 常亮不闪：游戏内 HUD 不放常驻动效
         var c = on ? CrtTheme.Ink : CrtTheme.InkFaint;
         float lx = panel.xMax - CrtTheme.Px(20f);
         float ly = panel.y + CrtTheme.Px(6f);

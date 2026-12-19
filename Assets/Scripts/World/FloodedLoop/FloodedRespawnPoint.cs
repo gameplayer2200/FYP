@@ -69,7 +69,7 @@ public class FloodedRespawnPoint : MonoBehaviour
         CollapsePenalty.OnCollapseRestart -= HandleCollapseRestart;
     }
 
-    private void HandleCollapseRestart(bool returnedHome)
+    private void HandleCollapseRestart(bool returnedHome, Vector3 collapsePoint)
     {
         if (returnedHome) return;    // 真的传回实验室了，不归这里管
         if (!PlayerHere) return;     // 玩家是在别的世界瘫倒的

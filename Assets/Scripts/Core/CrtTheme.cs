@@ -681,7 +681,7 @@ public static class CrtTheme
         float cellW = (inner.width - gap * (cells - 1)) / cells;
         int lit = Mathf.Clamp(Mathf.CeilToInt(Mathf.Clamp01(ratio) * cells), 0, cells);
         int flow = charging && lit < cells ? lit : -1;
-        float flowAlpha = 0.18f + 0.30f * Mathf.PingPong(Time.unscaledTime * 1.6f, 1f);
+        const float flowAlpha = 0.34f;      // 充电中那一格：常亮半透明，不闪（游戏内 HUD 不放常驻动效）
 
         for (int i = 0; i < cells; i++)
         {
@@ -1055,10 +1055,10 @@ public static class CrtTheme
         return Mathf.Repeat(Time.unscaledTime, period) < period * duty;
     }
 
-    /// <summary>实心方块光标。</summary>
-    public static void Cursor(float x, float y, float w = 7f, float h = 13f, float alpha = 0.85f)
+    /// <summary>实心方块光标。<paramref name="blink"/> = 是否闪烁；游戏内 HUD 传 false（不做常驻动效）。</summary>
+    public static void Cursor(float x, float y, float w = 7f, float h = 13f, float alpha = 0.85f, bool blink = true)
     {
-        if (!Blink()) return;
+        if (blink && !Blink()) return;
         Fill(new Rect(x, y, Px(w), Px(h)), new Color(Ink.r, Ink.g, Ink.b, alpha));
     }
 
