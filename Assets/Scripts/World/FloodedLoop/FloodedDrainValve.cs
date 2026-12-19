@@ -36,6 +36,12 @@ public class FloodedDrainValve : MonoBehaviour, IInteractable
     [Tooltip("水位已经降到底时的提示")]
     [SerializeField] private string drainedHint = "水位已经见底了";
 
+    [Tooltip("排水泵没电时（FloodedPumpState.PowerOn 为假）的提示")]
+    [SerializeField] private string noPowerHint = "手轮空转——排水泵没电，得先把配电箱修好";
+
+    [Tooltip("旁通阀还没关时（FloodedPumpState.BypassClosed 为假）的提示")]
+    [SerializeField] private string bypassOpenHint = "手轮咬不动——管路还在泄压，先关掉旁通阀";
+
     private bool started;
     private bool spinning;
 
@@ -58,14 +64,28 @@ public class FloodedDrainValve : MonoBehaviour, IInteractable
             return;
         }
 
+        // 多步解密闸门：保险丝 → 配电箱合闸 → 旁通阀关死 → 手轮才转得动
+        if (!FloodedPumpState.PowerOn)
+        {
+            HintToast.Show(noPowerHint, 3f);
+            return;
+        }
+        if (!FloodedPumpState.BypassClosed)
+        {
+            HintToast.Show(bypassOpenHint, 3f);
+            return;
+        }
+
         if (water.CurrentY <= water.LowY + 0.05f)
         {
             started = true;
+            FloodedPumpState.MarkPumpStarted();
             HintToast.Show(drainedHint);
             return;
         }
 
         started = true;
+        FloodedPumpState.MarkPumpStarted();
         water.Lower();
         HintToast.Show(activateHint, 3.5f);
         if (wheel != null && !spinning) StartCoroutine(SpinWheel());
