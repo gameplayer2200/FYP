@@ -130,8 +130,12 @@ public class ShiftWatchmanState : MonoBehaviour
         if (enemyLight != null) Destroy(enemyLight.gameObject);
 
         GameObject carrierPlayer = player != null ? player : (PlayerRef.Root != null ? PlayerRef.Root.gameObject : null);
-        if (carryLanternPrefab != null && carrierPlayer != null)
-            PlayerCarriedLantern.Equip(carrierPlayer, carryLanternPrefab, carryLightIntensity, carryLightRange);
+        if (carrierPlayer != null)
+        {
+            PlayerGear.AcquireLantern();
+            if (carryLanternPrefab != null)
+                PlayerCarriedLantern.Equip(carrierPlayer, carryLanternPrefab, carryLightIntensity, carryLightRange);
+        }
 
         HintToast.Show("取下发条提灯——常亮，不耗电", 3f);
         return true;

@@ -11,6 +11,11 @@ public class PlayerCarriedLantern : MonoBehaviour
     [SerializeField] private float extendLeft = 0.23f;
     [SerializeField] private float extendDown = -0.02f;
 
+    [Header("读档补挂（player.prefab 预置引用）")]
+    [SerializeField] private GameObject defaultLanternPrefab;
+    [SerializeField] private float defaultLightIntensity = 2.2f;
+    [SerializeField] private float defaultLightRange = 9f;
+
     private Transform upperArm;
     private Transform lowerArm;
     private Transform hand;
@@ -26,6 +31,16 @@ public class PlayerCarriedLantern : MonoBehaviour
         if (carrier == null) carrier = player.AddComponent<PlayerCarriedLantern>();
         carrier.Setup(player, lanternPrefab, lightIntensity, lightRange);
     }
+
+    /// <summary>读档后按 player.prefab 上预置的提灯引用补挂（不依赖场景里的更夫预制体）。</summary>
+    public void EquipFromDefaults()
+    {
+        if (lantern != null || defaultLanternPrefab == null) return;
+        Setup(gameObject, defaultLanternPrefab, defaultLightIntensity, defaultLightRange);
+    }
+
+    /// <summary>此刻是否已经举着提灯（读档对账用）。</summary>
+    public bool HasLantern { get { return lantern != null; } }
 
     private void Setup(GameObject player, GameObject lanternPrefab, float lightIntensity, float lightRange)
     {

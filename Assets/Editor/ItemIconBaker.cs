@@ -49,6 +49,8 @@ public static class ItemIconBaker
         // 所以不能像 orderterminal 那样俯视——hover 56 度只能拍到侧边（实测拍成了背面一整块）。
         // pitch=10 基本平视表盘，yaw=0 正对；yaw=180 是背面刻字那面，不要用。
         sb.AppendLine(One("shiftwatch", "Assets/Art/Props/Timepieces/PocketWatch/vintage_pocket_watch_1k.gltf", 10f, 0f, 1.45f));
+        // 发条提灯（更夫掉落、左手常亮）：取预制件外形，烘焙时关掉子物体里的点光避免过曝
+        sb.AppendLine(OneNoLights("lantern", "Assets/Prefab/Enemy/ShiftWatchman/WatchmanLanternCarry.prefab", 14f, 24f, 1.25f));
         // 回收废料（铁桶）：工厂最常见的可回收杂物，物品栏必须能显示它的图标
         sb.AppendLine(One("scrap", "Assets/Art/Worlds/Factory/Prefabs/Barrel01b.prefab", 24f, 35f, 1.55f));
         // 灭火器：同为可回收杂物，暗红罐体在深色栏里要提亮
@@ -64,11 +66,29 @@ public static class ItemIconBaker
     // 图标定义
     // ─────────────────────────────────────────────────────────────
 
+    /// <summary>只补烘发条提灯图标（不重烘其余图标）。</summary>
+    public static string BakeLanternOnly()
+    {
+        if (Application.isPlaying) return "正在 Play，先停止再烘焙。";
+        string r = OneNoLights("lantern", "Assets/Prefab/Enemy/ShiftWatchman/WatchmanLanternCarry.prefab", 14f, 24f, 1.25f);
+        AssetDatabase.Refresh();
+        return r;
+    }
+
     private static string One(string name, string modelPath, float pitch, float yaw, float brighten)
     {
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
         if (prefab == null) return name + "：找不到模型 " + modelPath;
         return Render(name, Object.Instantiate(prefab), pitch, yaw, brighten);
+    }
+
+    private static string OneNoLights(string name, string modelPath, float pitch, float yaw, float brighten)
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
+        if (prefab == null) return name + "：找不到模型 " + modelPath;
+        GameObject inst = Object.Instantiate(prefab);
+        foreach (var l in inst.GetComponentsInChildren<Light>(true)) l.enabled = false;
+        return Render(name, inst, pitch, yaw, brighten);
     }
 
     /// <summary>程序化软盘（与 MetroSceneDev.BuildFloppy 同构：盘体 / 滑片 / 标签三块图元）。</summary>

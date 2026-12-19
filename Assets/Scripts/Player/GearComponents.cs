@@ -26,5 +26,11 @@ public static class GearComponents
             go.AddComponent<OrderTerminal>();
         if (PlayerGear.HasShiftWatch && go.GetComponentInChildren<ShiftWatch>(true) == null)
             go.AddComponent<ShiftWatch>();
+        if (PlayerGear.HasLantern)
+        {
+            var carrier = go.GetComponent<PlayerCarriedLantern>();
+            if (carrier == null) carrier = go.AddComponent<PlayerCarriedLantern>();
+            carrier.EquipFromDefaults();
+        }
     }
 }

@@ -165,20 +165,30 @@ public partial class InventoryUI : MonoBehaviour
         for (int i = 0; i < scrap.Count && at < SlotCount; i++, at++)
         {
             string icon = string.IsNullOrEmpty(scrap[i].icon) ? "scrap" : scrap[i].icon;
-            view[at] = new SlotView { filled = true, icon = InventoryArt.LoadIcon(icon) };
+            view[at] = new SlotView { filled = true, icon = LoadIconOrFallback(icon, "废料") };
         }
 
         int specs = inv.SpecimenCount;
         for (int i = 0; i < specs && at < SlotCount; i++, at++)
         {
-            view[at] = new SlotView { filled = true, icon = InventoryArt.LoadIcon("floppy") };
+            view[at] = new SlotView { filled = true, icon = LoadIconOrFallback("floppy", "异常物") };
         }
+    }
+
+    /// <summary>加载物品栏图标；万一图标资源缺失也回退到默认废料图标（并报错），保证拾取物永远不是空白格。</summary>
+    private static Sprite LoadIconOrFallback(string iconKey, string itemName)
+    {
+        Sprite s = InventoryArt.LoadIcon(iconKey);
+        if (s != null) return s;
+        Debug.LogError("[InventoryUI] 缺少物品栏图标 UI/Icons/" + iconKey + ".png（" + itemName + "）——已用默认图标兜底");
+        return InventoryArt.LoadIcon("scrap");
     }
 
     private Sprite GearIcon(int key)
     {
         if (slotIcons == null || key < 0 || key >= slotIcons.Length) return null;
-        return slotIcons[key];
+        Sprite s = slotIcons[key];
+        return s != null ? s : InventoryArt.LoadIcon("scrap");
     }
 
     private static bool IsGearWarm(int key)

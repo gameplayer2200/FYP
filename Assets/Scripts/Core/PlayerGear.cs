@@ -113,6 +113,18 @@ public static class PlayerGear
         if (OnShiftWatchAcquired != null) OnShiftWatchAcquired();
     }
 
+    /// <summary>是否持有发条提灯（击倒发条更夫后取走：左手常亮、不耗电）。</summary>
+    public static bool HasLantern { get; private set; }
+
+    public static event Action OnLanternAcquired;
+
+    public static void AcquireLantern()
+    {
+        if (HasLantern) return;
+        HasLantern = true;
+        if (OnLanternAcquired != null) OnLanternAcquired();
+    }
+
     /// <summary>
     /// 是否解锁了超级跳（蓄力跳）。
     ///
@@ -157,6 +169,8 @@ public static class PlayerGear
     public const int ItemKeyMultimeter = 4;
     /// <summary>换班怀表：没有持有计数（拿到即永久占有），占格与判重走 HasShiftWatch。</summary>
     public const int ItemKeyShiftWatch = 5;
+    /// <summary>发条提灯：没有持有计数（拿到即永久占有），占格与判重走 HasLantern。</summary>
+    public const int ItemKeyLantern = 6;
 
     private static readonly System.Collections.Generic.Dictionary<int, int> heldCount
         = new System.Collections.Generic.Dictionary<int, int>();
@@ -219,23 +233,51 @@ public static class PlayerGear
     }
 
     // ─────────────────────────────────────────────────────────────
-    // 全域共用 5 格的「道具占格」顺序（2026-12-16）
+    // 道具目录（单一真值）：顺序 = 物品栏里的占格顺序，icon = Resources/UI/Icons 下的文件名。
     //
-    // 物品栏改成「一格一件、全域共用 5 格」（照致命公司 Item Bar）：
-    // 道具与废料 / 异常物抢同一批格子，格位不再是道具的身份。
-    // 道具排在最前（按 gearOrder 依次占格，丢了就前移），废料 / 异常物接在后面。
-    // 所以「F 归谁」只能问「选中格里装的是哪件道具」，不能再问固定格号。
+    // 新增探索道具只改这里（加一条 GearDef）+ 在对应拾取物里登记持有，
+    // InventoryUI 会自动按图标键加载图标；不再需要去 InventoryUI.Build 手写 slotIcons 列表。
     // ─────────────────────────────────────────────────────────────
 
-    private static readonly int[] gearOrder =
+    /// <summary>一件探索道具的登记：类型键 / 物品栏图标键（Resources/UI/Icons/&lt;icon&gt;.png）/ 显示名。</summary>
+    public struct GearDef
     {
-        ItemKeyFlashlight, ItemKeyMultimeter, ItemKeyEmfDetector, ItemKeyOrderTerminal, ItemKeyShiftWatch
+        public int key;
+        public string icon;
+        public string displayName;
+    }
+
+    private static readonly GearDef[] gearDefs =
+    {
+        new GearDef { key = ItemKeyFlashlight,   icon = "flashlight",   displayName = "手电筒" },
+        new GearDef { key = ItemKeyMultimeter,   icon = "multimeter",   displayName = "万用表" },
+        new GearDef { key = ItemKeyEmfDetector,  icon = "emf",          displayName = "探测器" },
+        new GearDef { key = ItemKeyOrderTerminal,icon = "orderterminal",displayName = "任务提示板" },
+        new GearDef { key = ItemKeyShiftWatch,   icon = "shiftwatch",   displayName = "换班怀表" },
+        new GearDef { key = ItemKeyLantern,      icon = "lantern",      displayName = "发条提灯" },
     };
 
-    /// <summary>该类道具此刻是否在身上（占格）。怀表没有持有计数，读 HasShiftWatch。</summary>
+    /// <summary>全部探索道具定义（物品栏自动加载图标、审计/工具读取都靠它）。</summary>
+    public static System.Collections.Generic.IReadOnlyList<GearDef> GearDefinitions { get { return gearDefs; } }
+
+    /// <summary>按类型键查道具定义；未登记返回 false。</summary>
+    public static bool TryGetGearDef(int itemKey, out GearDef def)
+    {
+        for (int i = 0; i < gearDefs.Length; i++)
+        {
+            if (gearDefs[i].key != itemKey) continue;
+            def = gearDefs[i];
+            return true;
+        }
+        def = default(GearDef);
+        return false;
+    }
+
+    /// <summary>该类道具此刻是否在身上（占格）。怀表/提灯没有持有计数，读 Has*。</summary>
     public static bool IsGearHeld(int itemKey)
     {
         if (itemKey == ItemKeyShiftWatch) return HasShiftWatch;
+        if (itemKey == ItemKeyLantern) return HasLantern;
         return IsHeld(itemKey);
     }
 
@@ -245,21 +287,22 @@ public static class PlayerGear
         get
         {
             int n = 0;
-            for (int i = 0; i < gearOrder.Length; i++)
-                if (IsGearHeld(gearOrder[i])) n++;
+            for (int i = 0; i < gearDefs.Length; i++)
+                if (IsGearHeld(gearDefs[i].key)) n++;
             return n;
         }
     }
 
-    /// <summary>第 slot 个道具格里的道具键（按 gearOrder 顺序数，只数在身上的）；不是道具或没东西则 0。</summary>
+    /// <summary>第 slot 个道具格里的道具键（按 gearDefs 顺序数，只数在身上的）；不是道具或没东西则 0。</summary>
     public static int GearKeyAt(int slot)
     {
         if (slot < 0) return 0;
         int n = 0;
-        for (int i = 0; i < gearOrder.Length; i++)
+        for (int i = 0; i < gearDefs.Length; i++)
         {
-            if (!IsGearHeld(gearOrder[i])) continue;
-            if (n == slot) return gearOrder[i];
+            int key = gearDefs[i].key;
+            if (!IsGearHeld(key)) continue;
+            if (n == slot) return key;
             n++;
         }
         return 0;
@@ -285,7 +328,7 @@ public static class PlayerGear
     [Serializable]
     public class Snapshot
     {
-        public bool multimeter, flashlight, emfDetector, orderTerminal, shiftWatch;
+        public bool multimeter, flashlight, emfDetector, orderTerminal, shiftWatch, lantern;
         public int selected;
         public int[] heldKeys;      // 与 heldCounts 一一对应
         public int[] heldCounts;
@@ -301,6 +344,7 @@ public static class PlayerGear
             emfDetector = HasEmfDetector,
             orderTerminal = HasOrderTerminal,
             shiftWatch = HasShiftWatch,
+            lantern = HasLantern,
             selected = SelectedIndex,
             heldKeys = new int[heldCount.Count],
             heldCounts = new int[heldCount.Count]
@@ -329,6 +373,7 @@ public static class PlayerGear
         HasEmfDetector = s.emfDetector;
         HasOrderTerminal = s.orderTerminal;
         HasShiftWatch = s.shiftWatch;
+        HasLantern = s.lantern;
         SelectedIndex = Mathf.Clamp(s.selected, 0, SlotCount - 1);
         if (s.heldKeys == null || s.heldCounts == null) return;
         for (int i = 0; i < s.heldKeys.Length && i < s.heldCounts.Length; i++)
@@ -343,6 +388,7 @@ public static class PlayerGear
         HasEmfDetector = false;
         HasOrderTerminal = false;
         HasShiftWatch = false;
+        HasLantern = false;
         FlashlightOn = false;
         OrderTerminalOn = false;
         SelectedIndex = 0;

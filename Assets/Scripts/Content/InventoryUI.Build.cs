@@ -55,14 +55,24 @@ public partial class InventoryUI : MonoBehaviour
         spFocus = InventoryArt.Sharp(InventoryArt.FocusFill, InventoryArt.FocusLine);
         spKeycap = InventoryArt.Sharp(new Color(0.08f, 0.10f, 0.14f, 0.95f), new Color(0.282f, 0.788f, 0.890f, 0.65f));
         spScan = InventoryArt.ScanStrip();
-        // 图标按道具类型键排（与 PlayerGear.ItemKey* 对齐）。格位是动态的：
-        // 「全域共用 5 格」后道具在第几格要看身上还带着什么（见 InventoryUI.RebuildView）。
-        slotIcons = new Sprite[PlayerGear.ItemKeyShiftWatch + 1];
-        slotIcons[PlayerGear.ItemKeyFlashlight] = InventoryArt.LoadIcon("flashlight");
-        slotIcons[PlayerGear.ItemKeyMultimeter] = InventoryArt.LoadIcon("multimeter");
-        slotIcons[PlayerGear.ItemKeyEmfDetector] = InventoryArt.LoadIcon("emf");
-        slotIcons[PlayerGear.ItemKeyOrderTerminal] = InventoryArt.LoadIcon("orderterminal");
-        slotIcons[PlayerGear.ItemKeyShiftWatch] = InventoryArt.LoadIcon("shiftwatch");
+        // 图标从 PlayerGear.GearDefinitions 自动加载（单一目录）：新增道具只登记一条 GearDef，
+        // 这里不用再手写列表；缺图标文件时用默认废料图标兜底并报错留痕，绝不让格子空白。
+        var gearDefs = PlayerGear.GearDefinitions;
+        int maxKey = 0;
+        for (int i = 0; i < gearDefs.Count; i++) maxKey = Mathf.Max(maxKey, gearDefs[i].key);
+        slotIcons = new Sprite[maxKey + 1];
+        for (int i = 0; i < gearDefs.Count; i++)
+        {
+            var def = gearDefs[i];
+            Sprite icon = InventoryArt.LoadIcon(def.icon);
+            if (icon == null)
+            {
+                Debug.LogError("[InventoryUI] 缺少道具图标 UI/Icons/" + def.icon + ".png（道具「" + def.displayName
+                    + "」key=" + def.key + "）——已用默认图标兜底，请补图标文件");
+                icon = InventoryArt.LoadIcon("scrap");
+            }
+            slotIcons[def.key] = icon;
+        }
         font = InventoryArt.GetFont();
 
         // 条体（屏幕正下方居中：不挡视线，也不与左上角电量/右上角终端抢位置）
