@@ -43,10 +43,12 @@ public class ShiftWatchmanState : MonoBehaviour
     private Animator animator;
     private ShiftWatchmanReverseLink reverseLink;
     private Transform lanternBone;
+    private Renderer[] bodyRenderers;
     private PhaseFanHazard[] hazards;
     private FieldInfo currentClipField;
     private FieldInfo attackAnimField;
     private FieldInfo attackStateField;
+    private MethodInfo enterPatrolMethod;
 
     private float health;
     private float stunUntil;
@@ -54,6 +56,8 @@ public class ShiftWatchmanState : MonoBehaviour
     private bool lanternTaken;
     private bool aiSuspended;
     private bool agentWasEnabled;
+    private bool phasePaused;
+    private bool phaseAgentWasEnabled;
 
     public bool IsDead { get { return dead; } }
     public bool IsStunned { get { return Time.time < stunUntil; } }
@@ -69,20 +73,42 @@ public class ShiftWatchmanState : MonoBehaviour
         reverseLink = GetComponent<ShiftWatchmanReverseLink>();
         foreach (Transform t in GetComponentsInChildren<Transform>(true))
             if (t.name == "lantern") { lanternBone = t; break; }
+        bodyRenderers = GetComponentsInChildren<Renderer>(true);
 
         hazards = FindObjectsOfType<PhaseFanHazard>(true);
         const BindingFlags F = BindingFlags.NonPublic | BindingFlags.Instance;
         currentClipField = typeof(EnemyGhoul).GetField("currentClip", F);
         attackAnimField = typeof(EnemyGhoul).GetField("attackAnimUntil", F);
         attackStateField = typeof(EnemyGhoul).GetField("attackStateUntil", F);
+        enterPatrolMethod = typeof(EnemyGhoul).GetMethod("EnterPatrol", F);
         health = maxHealth;
+    }
+
+    /// <summary>没被拧发条 / 没死时必须以「自由行动」状态进场（发条没拧前不能被误停摆）。</summary>
+    private void Start()
+    {
+        if (dead || aiSuspended) return;
+        if (agent != null)
+        {
+            agent.enabled = true;
+            if (agent.isOnNavMesh) agent.isStopped = false;
+        }
+        if (ghoul != null) ghoul.enabled = true;
     }
 
     private void Update()
     {
         if (dead) return;
 
-        if (aiSuspended && Time.time >= stunUntil) ResumeAI();
+        // 夜班更夫只属于夜班这一层：玩家在白天 / 实验室等别的时间层时停摆并清掉追击，
+        // 绝不会隔着时空层继续追玩家，也不会跟着玩家「切换」过去。
+        UpdatePhaseGate();
+
+        if (aiSuspended && Time.time >= stunUntil)
+        {
+            if (phasePaused) aiSuspended = false;   // 暂停期间不恢复 AI，等玩家回到同一层再恢复
+            else ResumeAI();
+        }
 
         // 夜班火海伤害：火被浇灭（fireLevel=0）或白天时 BurnStrengthAt 返回 0。
         if (hazards == null || hazards.Length == 0) return;
@@ -139,6 +165,81 @@ public class ShiftWatchmanState : MonoBehaviour
 
         HintToast.Show("取下发条提灯——常亮，不耗电", 3f);
         return true;
+    }
+
+    /// <summary>玩家不在同一时间层（白天 / 实验室 / 其它世界）时暂停更夫：清追击、停 AI、停导航。</summary>
+    private void UpdatePhaseGate()
+    {
+        Transform player = PlayerRef.Root;
+        if (player == null) return;
+        bool sameLayer = Mathf.Abs(player.position.y - transform.position.y) < 15f;
+        if (!sameLayer)
+        {
+            if (!phasePaused)
+            {
+                phasePaused = true;
+                PauseForPhase();
+            }
+        }
+        else if (phasePaused)
+        {
+            phasePaused = false;
+            SetBodyVisible(true);
+            if (!aiSuspended && !dead) ResumeForPhase();
+        }
+    }
+
+    private void PauseForPhase()
+    {
+        // 玩家不在这一时间层时连模型也收起：绝不在白天 / 实验室里露脸。
+        SetBodyVisible(false);
+        if (aiSuspended)
+        {
+            // 正被玩家拧发条定身：等定身结束也不恢复，由 ResumeForPhase 统一接管。
+            phaseAgentWasEnabled = agentWasEnabled;
+            return;
+        }
+        phaseAgentWasEnabled = agent != null && agent.enabled;
+        // 先清掉追击 / 搜索状态回巡逻，避免把「最后看到玩家的位置」带过时空层。
+        if (ghoul != null && enterPatrolMethod != null) enterPatrolMethod.Invoke(ghoul, null);
+        if (agent != null)
+        {
+            if (agent.enabled && agent.isOnNavMesh)
+            {
+                agent.isStopped = true;
+                agent.ResetPath();
+                agent.velocity = Vector3.zero;
+            }
+            agent.enabled = false;
+        }
+        if (animator != null) animator.CrossFade("Idle", 0.12f, 0, 0f);
+        if (currentClipField != null && ghoul != null) currentClipField.SetValue(ghoul, "Idle");
+        if (ghoul != null)
+        {
+            ghoul.StopAllCoroutines();
+            ghoul.enabled = false;
+        }
+    }
+
+    private void ResumeForPhase()
+    {
+        SetBodyVisible(true);
+        if (currentClipField != null && ghoul != null) currentClipField.SetValue(ghoul, null);
+        if (attackAnimField != null && ghoul != null) attackAnimField.SetValue(ghoul, 0f);
+        if (attackStateField != null && ghoul != null) attackStateField.SetValue(ghoul, 0f);
+        if (agent != null && phaseAgentWasEnabled)
+        {
+            agent.enabled = true;
+            if (agent.isOnNavMesh) agent.isStopped = false;
+        }
+        if (ghoul != null) ghoul.enabled = true;
+    }
+
+    private void SetBodyVisible(bool visible)
+    {
+        if (bodyRenderers == null) return;
+        for (int i = 0; i < bodyRenderers.Length; i++)
+            if (bodyRenderers[i] != null) bodyRenderers[i].enabled = visible;
     }
 
     private void SuspendAI()

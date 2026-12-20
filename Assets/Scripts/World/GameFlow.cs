@@ -24,7 +24,7 @@ public class GameFlow : MonoBehaviour
     /// <summary>排空等待的上限。超时就直接替换场景——宁可冒一次险，也不能把玩家永远留在"切换中"。</summary>
     private const float SwitchTimeoutSeconds = 6f;
 
-    private enum AfterLoad { None, ApplySave, NewGame }
+    private enum AfterLoad { None, ApplySave, NewGame, RestartAtLab }
 
     private static GameFlow instance;
 
@@ -139,8 +139,31 @@ public class GameFlow : MonoBehaviour
         instance = null;
     }
 
-    private void OnEnable() { SceneManager.sceneLoaded += OnSceneLoaded; }
-    private void OnDisable() { SceneManager.sceneLoaded -= OnSceneLoaded; }
+    private void OnEnable()
+    {
+        SceneManager.sceneLoaded += OnSceneLoaded;
+        CollapsePenalty.OnCollapseRestart += HandleCollapseRestart;
+    }
+
+    private void OnDisable()
+    {
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+        CollapsePenalty.OnCollapseRestart -= HandleCollapseRestart;
+    }
+
+    /// <summary>
+    /// 瘫倒兜底：正常从实验室出发时 BatterySystem 会经 restartAnchor 直接送回实验室门口；
+    /// 如果从世界场景直接 Play（身上没有实验室锚点、实验室也没装载），就整场景切回实验室重启。
+    /// 水淹区保留自己的本地重生点。
+    /// </summary>
+    private void HandleCollapseRestart(bool returnedHome, Vector3 dropPoint)
+    {
+        if (returnedHome || InMenu || Switching) return;
+        var active = SceneManager.GetActiveScene();
+        if (!active.IsValid() || active.name == HomeSceneName) return;
+        if (active.name == "Flooded_Grounds") return;
+        Queue(HomeSceneName, AfterLoad.RestartAtLab);
+    }
 
     private void Update()
     {
@@ -191,6 +214,11 @@ public class GameFlow : MonoBehaviour
                 SaveSystem.ResetAll();
                 GearComponents.Sync();
                 SetStatus("新的一局", 3f);
+            }
+            else if (afterLoad == AfterLoad.RestartAtLab)
+            {
+                GearComponents.Sync();
+                SetStatus("在实验室重新启动", 3f);
             }
             afterLoad = AfterLoad.None;
             StartupDeployment.Run();       // 从主菜单进来没有"进 Play"那一步，开局部署由这里补上

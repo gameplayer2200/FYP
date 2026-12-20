@@ -113,12 +113,36 @@ public class BatterySystem : MonoBehaviour
         Invoke(nameof(Restart), restartDelay);
     }
 
+    /// <summary>
+    /// 找实验室的重生锚点。正常从实验室出发时 restartAnchor 已在身上；
+    /// 若当前是世界场景里的玩家（锚点为空），就到常驻的 SpecimenLab 场景里借实验室玩家的锚点，
+    /// 保证任何世界里瘫倒都回到实验室重启，而不是原地复活。
+    /// </summary>
+    private Transform ResolveRestartAnchor()
+    {
+        if (restartAnchor != null) return restartAnchor;
+        var lab = UnityEngine.SceneManagement.SceneManager.GetSceneByName("SpecimenLab");
+        if (lab.IsValid() && lab.isLoaded)
+        {
+            foreach (var root in lab.GetRootGameObjects())
+            {
+                foreach (var other in root.GetComponentsInChildren<BatterySystem>(true))
+                {
+                    if (other != null && other != this && other.restartAnchor != null)
+                        return other.restartAnchor;
+                }
+            }
+        }
+        return null;
+    }
+
     private void Restart()
     {
         Vector3 collapsePoint = transform.position;   // 倒地位置（瘫倒后随身物掉这儿，2026-12-16 第 2 批）
-        if (restartAnchor != null)
+        Transform anchor = ResolveRestartAnchor();
+        if (anchor != null)
         {
-            Vector3 target = restartAnchor.position + restartOffset;
+            Vector3 target = anchor.position + restartOffset;
             var pm = GetComponentInParent<PlayerMovement>();
             if (pm != null) pm.TeleportTo(target);
             else PlayerRef.Teleport(target, transform.rotation);
@@ -137,7 +161,7 @@ public class BatterySystem : MonoBehaviour
         Notify();
         // 瘫倒 = 撤离失败：背包侧惩罚（携带异常物减半）经 Core 钩子解耦触发；
         // 参数 = 是否真的传送回了实验室（restartAnchor 有效）——WorldStreamer 据此同步「当前世界」登记
-        CollapsePenalty.Notify(restartAnchor != null, collapsePoint);
+        CollapsePenalty.Notify(anchor != null, collapsePoint);
         Debug.Log("[Battery] 重启完成，电量 " + (int)Battery + "（起身中，时长 " + getUpDuration + "s，至 t=" + recoverUntil.ToString("F2") + "）");
     }
 

@@ -18,6 +18,7 @@ public class FlashlightPickup : MonoBehaviour, IInteractable
     public void Interact(GameObject player)
     {
         PlayerGear.AcquireFlashlight();
+        PlayerGear.AddHeld(PlayerGear.ItemKeyFlashlight);
         if (player != null && player.GetComponentInChildren<Flashlight>(true) == null)
             player.AddComponent<Flashlight>();
         HintToast.Show(acquireHint);

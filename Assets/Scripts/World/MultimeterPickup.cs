@@ -23,6 +23,7 @@ public class MultimeterPickup : MonoBehaviour, IInteractable
     public void Interact(GameObject player)
     {
         PlayerGear.AcquireMultimeter();
+        PlayerGear.AddHeld(PlayerGear.ItemKeyMultimeter);
         HintToast.Show(acquireHint);
         Destroy(gameObject);
     }

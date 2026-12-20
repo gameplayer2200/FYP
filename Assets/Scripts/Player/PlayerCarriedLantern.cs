@@ -42,6 +42,20 @@ public class PlayerCarriedLantern : MonoBehaviour
     /// <summary>此刻是否已经举着提灯（读档对账用）。</summary>
     public bool HasLantern { get { return lantern != null; } }
 
+    /// <summary>预置的提灯预制件引用（死亡掉落时拿它生成掉在地上的提灯）。</summary>
+    public GameObject DefaultLanternPrefab { get { return defaultLanternPrefab; } }
+
+    /// <summary>放下 / 掉落 / 死亡清空：销毁手上的提灯并断开引用。</summary>
+    public void Unequip()
+    {
+        if (lantern != null) Destroy(lantern.gameObject);
+        lantern = null;
+        upperArm = null;
+        lowerArm = null;
+        hand = null;
+        view = null;
+    }
+
     private void Setup(GameObject player, GameObject lanternPrefab, float lightIntensity, float lightRange)
     {
         if (lantern != null) return;
