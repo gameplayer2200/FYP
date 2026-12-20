@@ -50,6 +50,14 @@ public class MetroStationClock : MonoBehaviour
         Ticking = true;
     }
 
+    /// <summary>停止走针并回到默认死停时刻（报时中断 / 离站清理用）。</summary>
+    public void StopHands()
+    {
+        Ticking = false;
+        reversing = false;
+        SetTime(frozenHours);
+    }
+
     /// <summary>测试 / 调试：直接把指针拨到某个时刻。</summary>
     public void SetTime(float hours)
     {

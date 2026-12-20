@@ -18,6 +18,68 @@ using UnityEngine.SceneManagement;
 public static partial class MetroSceneDev
 {
     private const string EchoBellPrefabPath = "Assets/Prefab/Metro/EchoBell.prefab";
+    private const string UiIconsDir = "Assets/Resources/UI/Icons";
+
+    /// <summary>生成三件 Metro 专属奖励废料的 64×64 像素图标（token / echo_bell / phase_core），避免与普通 "scrap" 冲突。</summary>
+    private static Texture2D EnsureRewardIcon(string iconName, Color32 outer, Color32 inner, Color32 accent)
+    {
+        if (!AssetDatabase.IsValidFolder("Assets/Resources")) AssetDatabase.CreateFolder("Assets", "Resources");
+        if (!AssetDatabase.IsValidFolder("Assets/Resources/UI")) AssetDatabase.CreateFolder("Assets/Resources", "UI");
+        if (!AssetDatabase.IsValidFolder(UiIconsDir)) AssetDatabase.CreateFolder("Assets/Resources/UI", "Icons");
+
+        string path = UiIconsDir + "/" + iconName + ".png";
+        const int n = 64;
+        var px = new Color32[n * n];
+        var bg = new Color32(10, 18, 22, 255);
+        for (int y = 0; y < n; y++)
+        {
+            for (int x = 0; x < n; x++)
+            {
+                float dx = x - 31.5f, dy = y - 31.5f;
+                float r = Mathf.Sqrt(dx * dx + dy * dy);
+                Color32 col = bg;
+                if (r < 26f && r >= 21f) col = outer;
+                else if (r < 21f && r >= 12f) col = inner;
+                else if (r < 12f && r >= 6f) col = accent;
+                else if (r < 6f) col = new Color32(240, 255, 250, 255);
+                if ((x == 31 || x == 32 || y == 31 || y == 32) && r >= 10f && r <= 23f) col = accent;
+                px[y * n + x] = col;
+            }
+        }
+        System.IO.File.WriteAllBytes(path, ImageConversion.EncodeArrayToPNG(px, UnityEngine.Experimental.Rendering.GraphicsFormat.R8G8B8A8_UNorm, (uint)n, (uint)n));
+        AssetDatabase.ImportAsset(path);
+        var imp = (TextureImporter)AssetImporter.GetAtPath(path);
+        if (imp != null)
+        {
+            imp.textureType = TextureImporterType.Sprite;
+            imp.spriteImportMode = SpriteImportMode.Single;
+            imp.filterMode = FilterMode.Point;
+            imp.mipmapEnabled = false;
+            imp.textureCompression = TextureImporterCompression.Uncompressed;
+            imp.SaveAndReimport();
+        }
+        return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+    }
+
+    /// <summary>幂等更新预制件上 ScrapPickup 的 iconName 与 weight，确保独立图标生效且不与普通 scrap 冲突。</summary>
+    private static void FixRewardPrefabIcon(string prefabPath, string iconName, float weight)
+    {
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) == null) return;
+        var root = PrefabUtility.LoadPrefabContents(prefabPath);
+        try
+        {
+            var sp = root.GetComponent<ScrapPickup>();
+            if (sp != null)
+            {
+                var so = new SerializedObject(sp);
+                so.FindProperty("iconName").stringValue = iconName;
+                so.FindProperty("weight").floatValue = weight;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+            }
+        }
+        finally { PrefabUtility.UnloadPrefabContents(root); }
+    }
 
     /// <summary>「03:15 停摆铜铃」废料预制件（20 点回收点数，黄铜圆片 + 磷光青环）。</summary>
     private static GameObject EnsureEchoBellPrefab()
@@ -48,7 +110,7 @@ public static partial class MetroSceneDev
         var so = new SerializedObject(sp);
         so.FindProperty("scrapName").stringValue = "03:15 停摆铜铃";
         so.FindProperty("pointValue").intValue = 20;
-        so.FindProperty("iconName").stringValue = "scrap";
+        so.FindProperty("iconName").stringValue = "echo_bell";
         so.FindProperty("weight").floatValue = 3.5f;
         so.FindProperty("pickupHint").stringValue = "拾取「03:15 停摆铜铃」——报时回声凝结之物";
         so.ApplyModifiedPropertiesWithoutUndo();
@@ -89,9 +151,14 @@ public static partial class MetroSceneDev
         var chimeClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Metro/clock_chime.wav");
         var glowMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Material/MetroCustom/MC_HeadlightGlow.mat");
 
-        // 0) 刷新街机灯箱图 & 同步 Stage11 接线/文案
+        // 0) 刷新街机灯箱图、生成三枚独立奖励图标 & 同步 Stage11 接线/文案（不与普通 "scrap" 冲突）
         RefreshArcadeMarquee();
+        EnsureRewardIcon("token", new Color32(180, 125, 42, 255), new Color32(230, 175, 68, 255), new Color32(215, 65, 58, 255));
+        EnsureRewardIcon("echo_bell", new Color32(150, 110, 48, 255), new Color32(45, 190, 165, 255), new Color32(110, 255, 220, 255));
+        EnsureRewardIcon("phase_core", new Color32(30, 110, 120, 255), new Color32(45, 200, 180, 255), new Color32(255, 185, 72, 255));
         sb.AppendLine(Stage11_Run());
+        FixRewardPrefabIcon(TokenPrefabPath, "token", 1.0f);
+        FixRewardPrefabIcon(EchoBellPrefabPath, "echo_bell", 3.5f);
 
         // 1) 信号频闪 & 轨排接地继电柱 ×2（安全岛东缘黄线内，不挡主通道）
         var relayHost = Child(root, "信号继电柱");
@@ -274,7 +341,7 @@ public static partial class MetroSceneDev
             var spSo = new SerializedObject(sp);
             spSo.FindProperty("scrapName").stringValue = "相位干扰核心";
             spSo.FindProperty("pointValue").intValue = 25;
-            spSo.FindProperty("iconName").stringValue = "scrap";
+            spSo.FindProperty("iconName").stringValue = "phase_core";
             spSo.FindProperty("weight").floatValue = 4.0f;
             spSo.FindProperty("pickupHint").stringValue = "拾取「相位干扰核心」——扫描显形的高价值异常废料";
             spSo.ApplyModifiedPropertiesWithoutUndo();
@@ -369,7 +436,7 @@ public static partial class MetroSceneDev
         s.DebugForceRedraw();
         Screenshot(-48.82f, 95.28f, 139.50f, -49.23f, 95.25f, 139.50f, "metro_v13_sokoban_clear.png", 960, 540, 42f, false);
 
-        // 模拟 LV5 全通，调用真实 HandleSokobanLevelClear 验证即时 +30 应急补电 & 全通画面
+        // 模拟 LV5 全通，调用真实 HandleSokobanLevelClear 验证即时 +30 应急补电、独立图标与总步数统计
         if (BatterySystem.Instance != null) BatterySystem.Instance.Drain(40f);
         float batBefore = BatterySystem.Instance != null ? BatterySystem.Instance.Battery : 0f;
         s.Sokoban.LoadLevel(4);
@@ -380,6 +447,9 @@ public static partial class MetroSceneDev
         s.Sokoban.Tick(0.016f, out _m, out _p, out _u, out _r, out _c);
         float batAfter = BatterySystem.Instance != null ? BatterySystem.Instance.Battery : 0f;
         check(s.Sokoban.IsAllCleared && batAfter >= batBefore + 29f, "推箱子全 5 关通关应急补电（" + batBefore.ToString("F0") + " -> " + batAfter.ToString("F0") + "）");
+        check(s.Sokoban.TotalSteps >= 24, "推箱子总步数跨关累计（TotalSteps=" + s.Sokoban.TotalSteps + "）");
+        check(s.LastReward != null && new SerializedObject(s.LastReward.GetComponent<ScrapPickup>()).FindProperty("iconName").stringValue == "token",
+            "游戏代币独立图标 iconName=token（不与 scrap 冲突）");
         s.DebugForceRedraw();
         Screenshot(-48.82f, 95.28f, 139.50f, -49.23f, 95.25f, 139.50f, "metro_v13_sokoban_allclear.png", 960, 540, 42f, false);
 
@@ -453,26 +523,67 @@ public static partial class MetroSceneDev
             check(hazard.OnTrack(farRail) && hazard.InDanger(farRail), "保护区外轨排依然带电（InDanger=True）");
         }
 
-        // 3) 03:15 异常报时：静默平息 → 补电 + 凝结 20 点铜铃废料
+        // 3) 03:15 异常报时：奔跑惩罚 + 静默平息（一层 & 上层 L2 同层落点）+ 离站静默清理
         {
+            var caFlags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            var fGrace = typeof(MetroClockAnomaly).GetField("judgeGraceUntil", caFlags);
+            var fWinT = typeof(MetroClockAnomaly).GetField("speedWindowTime", caFlags);
+            var fWinD = typeof(MetroClockAnomaly).GetField("speedWindowDist", caFlags);
+            var fCalm = typeof(MetroClockAnomaly).GetField("calmTimer", caFlags);
+            var mTick = typeof(MetroClockAnomaly).GetMethod("TickActiveEcho", caFlags);
+            var mUpd = typeof(MetroClockAnomaly).GetMethod("Update", caFlags);
+
+            // 3a) 反应宽限期结束后的持续奔跑 → 触发失步惩罚（-12 电）
             PlayerRef.Teleport(new Vector3(-47.2f, 94.03f, 130.5f), Quaternion.Euler(0f, 0f, 0f));
-            if (BatterySystem.Instance != null) BatterySystem.Instance.Drain(35f);
-            bool started = ca.TriggerNow();
-            check(started && ca.IsActive, "03:15 异常报时启动（active=" + ca.IsActive + "）");
-            // 推进静默计时到 3.6s 触发平息
-            var fCalm = typeof(MetroClockAnomaly).GetField("calmTimer", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            bool startedRun = ca.TriggerNow();
+            check(startedRun && ca.IsActive, "03:15 异常报时启动（奔跑惩罚用例）");
+            fGrace.SetValue(ca, Time.time - 1f);
+            fWinT.SetValue(ca, 0.24f);
+            fWinD.SetValue(ca, 0.99f); // 加上本帧 0.02s 内 0.09m 位移 → avgSpeed = 1.08 / 0.26 = 4.15 > 2.6
+            var fLastPos = typeof(MetroClockAnomaly).GetField("lastPlayerPos", caFlags);
+            fLastPos.SetValue(ca, player.position - new Vector3(0f, 0f, 0.09f));
+            int penBefore = ca.PenaltiesTriggered;
+            float batBeforePen = BatterySystem.Instance != null ? BatterySystem.Instance.Battery : 100f;
+            mTick.Invoke(ca, null);
+            float batAfterPen = BatterySystem.Instance != null ? BatterySystem.Instance.Battery : 100f;
+            check(!ca.IsActive && ca.PenaltiesTriggered == penBefore + 1 && batAfterPen < batBeforePen,
+                "报时期间奔跑触发失步惩罚（电量 " + batBeforePen.ToString("F0") + "->" + batAfterPen.ToString("F0") + "）");
+
+            // 3b) 一层静默平息 → 补电 + 凝结 20 点铜铃（独立图标 echo_bell）
+            PlayerRef.Teleport(new Vector3(-47.2f, 94.03f, 130.5f), Quaternion.Euler(0f, 0f, 0f));
+            ca.TriggerNow();
             fCalm.SetValue(ca, 3.6f);
             float batPre = BatterySystem.Instance != null ? BatterySystem.Instance.Battery : 0f;
-            PlayerRef.Teleport(new Vector3(-47.2f, 94.03f, 130.5f), Quaternion.Euler(0f, 0f, 0f));
-            typeof(MetroClockAnomaly).GetMethod("TickActiveEcho", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(ca, null);
+            fLastPos.SetValue(ca, player.position);
+            mTick.Invoke(ca, null);
             float batPost = BatterySystem.Instance != null ? BatterySystem.Instance.Battery : 0f;
             check(!ca.IsActive && ca.ResolvedCount > 0 && ca.LastSpawnedReward != null && batPost > batPre,
-                "静默平息报时：补电 " + batPre.ToString("F0") + "->" + batPost.ToString("F0") + " + 凝结「" + (ca.LastSpawnedReward != null ? ca.LastSpawnedReward.name : "null") + "」");
+                "一层静默平息：补电 " + batPre.ToString("F0") + "->" + batPost.ToString("F0") + " + 凝结「" + (ca.LastSpawnedReward != null ? ca.LastSpawnedReward.name : "null") + "」");
             if (ca.LastSpawnedReward != null)
             {
+                var sp = ca.LastSpawnedReward.GetComponent<ScrapPickup>();
+                string ic = sp != null ? new SerializedObject(sp).FindProperty("iconName").stringValue : "";
+                check(ic == "echo_bell", "铜铃独立图标 iconName=" + ic + "（不与 scrap 冲突）");
                 Vector3 t = ca.LastSpawnedReward.transform.position;
                 Screenshot(t.x - 0.6f, t.y + 0.45f, t.z - 0.6f, t.x, t.y, t.z, "metro_v13_echo_bell.png", 960, 540, 45f, false);
             }
+
+            // 3c) 上层 L2 静默平息 → 奖励落在 L2 同层（y > 105），不飞回一层
+            PlayerRef.Teleport(new Vector3(-16.0f, 108.83f, 168.0f), Quaternion.Euler(0f, 0f, 0f));
+            ca.TriggerNow();
+            fCalm.SetValue(ca, 3.6f);
+            fLastPos.SetValue(ca, player.position);
+            mTick.Invoke(ca, null);
+            check(ca.LastSpawnedReward != null && ca.LastSpawnedReward.transform.position.y > 105f,
+                "上层 L2 完成报时：铜铃落在同层 pos=" + (ca.LastSpawnedReward != null ? ca.LastSpawnedReward.transform.position.ToString("F2") : "null"));
+
+            // 3d) 离站（PlayerInZone=false）静默清理激活中的报时，绝不卡死
+            ca.TriggerNow();
+            bool wasAct = ca.IsActive;
+            typeof(MetroBlackout).GetProperty("PlayerInZone").SetValue(mb, false, null);
+            mUpd.Invoke(ca, null);
+            check(wasAct && !ca.IsActive, "中途离开 Metro：报时自动静默清理（active=" + ca.IsActive + "）");
+            typeof(MetroBlackout).GetProperty("PlayerInZone").SetValue(mb, true, null);
         }
 
         // 4) 相位隐匿异常残迹：扫描波显形 + 解锁 metro_b7 + 激活 25 点废料
@@ -481,8 +592,10 @@ public static partial class MetroSceneDev
             var ph = phases[0];
             check(!ph.IsRevealed && ph.RevealedReward != null && !ph.RevealedReward.activeSelf, "扫描前相位残迹不可拾取");
             ScanPulse.Pulse(ph.transform.position + Vector3.up, 12f);
-            check(ph.IsRevealed && ph.RevealedReward != null && ph.RevealedReward.activeSelf && ArchiveLog.IsRead("metro_b7"),
-                "探测器扫描脉冲显形出「相位干扰核心」并解锁残档 metro_b7");
+            var phSp = ph.RevealedReward != null ? ph.RevealedReward.GetComponent<ScrapPickup>() : null;
+            string phIcon = phSp != null ? new SerializedObject(phSp).FindProperty("iconName").stringValue : "";
+            check(ph.IsRevealed && ph.RevealedReward != null && ph.RevealedReward.activeSelf && ArchiveLog.IsRead("metro_b7") && phIcon == "phase_core",
+                "探测器扫描脉冲显形出「相位干扰核心」（icon=" + phIcon + "）并解锁残档 metro_b7");
             Vector3 p = ph.transform.position;
             Screenshot(p.x + 0.7f, p.y + 0.55f, p.z - 0.6f, p.x, p.y + 0.15f, p.z, "metro_v13_hidden_phase.png", 960, 540, 45f, false);
         }

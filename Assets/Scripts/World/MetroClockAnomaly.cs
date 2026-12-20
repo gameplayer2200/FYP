@@ -40,7 +40,10 @@ public class MetroClockAnomaly : MonoBehaviour
     private float nextIn;
     private bool active;
     private float activeUntil;
+    private float judgeGraceUntil;
     private float calmTimer;
+    private float speedWindowTime;
+    private float speedWindowDist;
     private int spawnsThisVisit;
     private MetroStationClock activeClock;
     private GameObject activeHalo;
@@ -51,9 +54,9 @@ public class MetroClockAnomaly : MonoBehaviour
     public bool IsActive { get { return active; } }
     public float CalmProgress { get { return active ? Mathf.Clamp01(calmTimer / Mathf.Max(0.1f, calmRequiredSeconds)) : 0f; } }
     public int SpawnsThisVisit { get { return spawnsThisVisit; } }
-    public int PenaltiesTriggered { get; private set; }
     public int ResolvedCount { get; private set; }
     public GameObject LastSpawnedReward { get { return lastSpawnedReward; } }
+    public int PenaltiesTriggered { get; private set; }
 
     private void OnEnable()
     {
@@ -67,6 +70,7 @@ public class MetroClockAnomaly : MonoBehaviour
     private void OnDisable()
     {
         StopAllCoroutines();
+        if (active && activeClock != null) activeClock.StopHands();
         CleanupHalo();
         var ctrl = blackout != null ? blackout.LightController : null;
         if (ctrl != null) ctrl.ClearOverrides(this);
@@ -76,15 +80,22 @@ public class MetroClockAnomaly : MonoBehaviour
     private void Update()
     {
         if (GamePause.Paused) return;
-        if (blackout == null || !blackout.PlayerInZone) return;
 
+        // 报时进行中优先做离站 / 末班进站互斥清理，绝不把光环或惩罚留成脏状态
         if (active)
         {
+            if (blackout == null || !blackout.PlayerInZone
+                || (lastArrival != null && (lastArrival.Running || lastArrival.Fired))
+                || (rush != null && rush.IsRushing))
+            {
+                EndEcho(false, false, true);
+                return;
+            }
             TickActiveEcho();
             return;
         }
 
-        // 末班进站或撤离冲刺段不打架
+        if (blackout == null || !blackout.PlayerInZone) return;
         if (lastArrival != null && (lastArrival.Running || lastArrival.Fired)) return;
         if (rush != null && rush.IsRushing) return;
 
@@ -100,7 +111,8 @@ public class MetroClockAnomaly : MonoBehaviour
     public bool TriggerNow()
     {
         if (active) return false;
-        if (lastArrival != null && lastArrival.Running) return false;
+        if (lastArrival != null && (lastArrival.Running || lastArrival.Fired)) return false;
+        if (rush != null && rush.IsRushing) return false;
 
         var player = PlayerRef.Root;
         if (player == null) return false;
@@ -111,7 +123,10 @@ public class MetroClockAnomaly : MonoBehaviour
 
         active = true;
         activeUntil = Time.time + echoWindowSeconds;
+        judgeGraceUntil = Time.time + 0.75f;
         calmTimer = 0f;
+        speedWindowTime = 0f;
+        speedWindowDist = 0f;
         lastPlayerPos = player.position;
 
         if (sfxSource != null)
@@ -133,30 +148,57 @@ public class MetroClockAnomaly : MonoBehaviour
         if (player == null || Time.time >= activeUntil)
         {
             // 超时未达成但也没乱跑：温和结束
-            EndEcho(false, false);
+            EndEcho(false, false, false);
             return;
         }
 
-        // 水平速度 + Shift 冲刺检测
-        float dt = Mathf.Max(0.0001f, Time.deltaTime);
+        float dt = Time.deltaTime;
+        // 单帧长卡顿 / 暂停恢复（dt > 0.5s）或 0.75s 反应宽限期：不误判奔跑，但静默仍照常推进
+        if (dt <= 0.0001f || dt > 0.5f || Time.time < judgeGraceUntil)
+        {
+            lastPlayerPos = player.position;
+            speedWindowTime = 0f;
+            speedWindowDist = 0f;
+            calmTimer += Mathf.Clamp(dt, 0f, 0.25f);
+            UpdateHalo();
+            if (calmTimer >= calmRequiredSeconds) ResolveSuccess(player.position);
+            return;
+        }
+
         Vector3 delta = player.position - lastPlayerPos;
         delta.y = 0f;
-        float speed = delta.magnitude / dt;
         lastPlayerPos = player.position;
 
-        bool sprinting = (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) && speed > 0.6f;
-        if (speed > maxCalmSpeed || sprinting)
+        // 0.25s 滑动窗口平滑测速：屏蔽单帧物理推搡/瞬移跳变，仍稳定识别持续奔跑（4m/s）
+        if (delta.magnitude > 4f)
         {
-            // 惊慌奔跑 → 触发时间失步惩罚
-            PenaltiesTriggered++;
-            if (BatterySystem.Instance != null) BatterySystem.Instance.Drain(runPenaltyDrain);
-            CameraShake.Impulse(0.10f, 0.5f, 22f);
-            TensionMeter.Add(0.14f);
-            if (sfxSource != null && chimeClip != null) sfxSource.PlayOneShot(chimeClip, 1.0f);
-            HintToast.Show("你惊动了 03:15 的回声——报时期间别奔跑！（电量 -" + Mathf.RoundToInt(runPenaltyDrain) + "）", 3.8f);
-            StartCoroutine(DesyncBlackoutRoutine());
-            EndEcho(false, true);
-            return;
+            speedWindowTime = 0f;
+            speedWindowDist = 0f;
+        }
+        else
+        {
+            speedWindowTime += dt;
+            speedWindowDist += delta.magnitude;
+            if (speedWindowTime >= 0.25f)
+            {
+                float avgSpeed = speedWindowDist / speedWindowTime;
+                speedWindowTime = 0f;
+                speedWindowDist = 0f;
+
+                bool sprinting = (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) && avgSpeed > 0.6f;
+                if (avgSpeed > maxCalmSpeed || sprinting)
+                {
+                    PenaltiesTriggered++;
+                    if (BatterySystem.Instance != null) BatterySystem.Instance.Drain(runPenaltyDrain);
+                    CameraShake.Impulse(0.10f, 0.5f, 22f);
+                    TensionMeter.Add(0.14f);
+                    if (sfxSource != null && chimeClip != null) sfxSource.PlayOneShot(chimeClip, 1.0f);
+                    HintToast.Show("你惊动了 03:15 的回声——报时期间别奔跑！（电量 -" + Mathf.RoundToInt(runPenaltyDrain) + "）", 3.8f);
+                    StartCoroutine(DesyncBlackoutRoutine());
+                    EndEcho(false, true, false);
+                    return;
+                }
+            }
         }
 
         // 保持冷静：推进静默进度（光环越收越亮，给玩家明确视觉进度反馈）
@@ -182,36 +224,55 @@ public class MetroClockAnomaly : MonoBehaviour
         {
             spawnsThisVisit++;
             Vector3 drop = ComputeSafeDropPos(playerPos);
-            spawned = Instantiate(echoRewardPrefab, drop + Vector3.up * 0.08f, Quaternion.Euler(0f, 35f, 0f));
+            spawned = Instantiate(echoRewardPrefab, drop + Vector3.up * 0.04f, Quaternion.Euler(0f, 35f, 0f), transform);
             spawned.name = "03:15_停摆铜铃";
             lastSpawnedReward = spawned;
         }
 
+        string where = playerPos.y > 99f ? "身边地面" : "安全岛上";
         HintToast.Show(spawned != null
-            ? "回声平息——安全岛上凝结出「03:15 停摆铜铃」（20 点废料），应急补电 +" + Mathf.RoundToInt(calmRechargeBonus) + "%！"
+            ? "回声平息——" + where + "凝结出「03:15 停摆铜铃」（20 点废料），应急补电 +" + Mathf.RoundToInt(calmRechargeBonus) + "%！"
             : "回声平息——应急电容补电 +" + Mathf.RoundToInt(calmRechargeBonus) + "%！",
             4.2f);
 
-        EndEcho(true, false);
+        EndEcho(true, false, false);
     }
 
     private Vector3 ComputeSafeDropPos(Vector3 playerPos)
     {
-        // 固定落在安全岛（x ∈ [-49.5, -45.6]）玩家前方 1.4m 处，绝不落到带电轨排上
-        float z = Mathf.Clamp(playerPos.z + 1.4f, 45f, 152f);
-        float x = Mathf.Clamp(safeIslandCenterXZ.x, -49.4f, -45.6f);
-        Vector3 candidate = new Vector3(x, playerPos.y + 0.5f, z);
+        var root = PlayerRef.Root;
+        Vector3 fwd = root != null ? root.forward : Vector3.forward;
+        fwd.y = 0f;
+        if (fwd.sqrMagnitude < 0.01f) fwd = Vector3.forward;
+        else fwd.Normalize();
+
+        Vector3 target;
+        if (playerPos.y > 99f)
+        {
+            // 上层 L2：就地落在玩家前方 1.4m 同层地板上，不跨 55m 扔回一层
+            target = playerPos + fwd * 1.4f;
+        }
+        else
+        {
+            // 一层隧道：夹在安全岛黄线内，避开街机（x=-49.45, z=139.5）且离玩家不超过 1.5m
+            float z = Mathf.Clamp(playerPos.z + fwd.z * 1.4f, 45f, 152f);
+            float x = Mathf.Clamp(playerPos.x + fwd.x * 0.6f, -49.0f, -45.6f);
+            if (Mathf.Abs(z - 139.5f) < 1.6f && x < -48.0f) x = -47.2f;
+            target = new Vector3(x, playerPos.y + 0.5f, z);
+        }
+
         RaycastHit hit;
-        if (Physics.Raycast(candidate, Vector3.down, out hit, 4f, ~0, QueryTriggerInteraction.Ignore))
-            return new Vector3(x, hit.point.y + 0.05f, z);
-        return new Vector3(x, 94.08f, z);
+        if (Physics.Raycast(target + Vector3.up * 0.5f, Vector3.down, out hit, 4f, ~0, QueryTriggerInteraction.Ignore))
+            return new Vector3(target.x, hit.point.y + 0.05f, target.z);
+        return new Vector3(target.x, playerPos.y + 0.05f, target.z);
     }
 
-    private void EndEcho(bool resolved, bool penalized)
+    private void EndEcho(bool resolved, bool penalized, bool silent)
     {
         active = false;
+        if (silent && activeClock != null) activeClock.StopHands();
         CleanupHalo();
-        if (!resolved && !penalized)
+        if (!silent && !resolved && !penalized)
             HintToast.Show("03:15 的钟声消散在了隧道深处……", 2.5f);
         var ctrl = blackout != null ? blackout.LightController : null;
         if (ctrl != null) ctrl.ClearOverrides(this);

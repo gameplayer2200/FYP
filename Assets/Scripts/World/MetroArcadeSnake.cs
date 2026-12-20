@@ -463,15 +463,17 @@ public class MetroArcadeSnake : MonoBehaviour, IInteractable
 
     private void HandleSokobanLevelClear()
     {
+        bool isFinalBonus = sokoban.LevelNumber >= MetroArcadeSokoban.TotalLevels && !sokobanBatteryBonusGiven;
         PlayTone(988f, 0.12f, 0.55f);
-        StartCoroutine(ClearChimeRoutine());
+        if (!isFinalBonus) StartCoroutine(ClearChimeRoutine());
+
         if (sokoban.LevelNumber >= MetroArcadeSokoban.TokenClearLevel && !rewardedThisVisit)
         {
             rewardedThisVisit = true;
             rewardedThisGame = true;
             DispenseToken();
         }
-        if (sokoban.LevelNumber >= MetroArcadeSokoban.TotalLevels && !sokobanBatteryBonusGiven)
+        if (isFinalBonus)
         {
             sokobanBatteryBonusGiven = true;
             if (BatterySystem.Instance != null) BatterySystem.Instance.Recharge(30f);

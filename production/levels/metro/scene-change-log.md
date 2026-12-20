@@ -18,7 +18,7 @@
 | 5 | `MetroGameplay/相位残迹/相位残迹_隧道中段` **(新)** | — | (−49.20, 94.07, 76.00) | 探测器扫描 / 信号强闪显形出 25 点「相位干扰核心」并解锁残档 `metro_b7` | Stage13 |
 | 6 | `MetroGameplay/相位残迹/相位残迹_上层L2` **(新)** | — | (−21.00, 108.84, 184.00) | 同上，给上层 L2 探索提供探测器扫描回报 | Stage13 |
 
-验收（2026-12-20）：`Verify13` 通过（relays=2 / clockAnomaly=OK / hiddenAnomalies=2 / archivesTotal=8）；`PT_Snake` 20/20、`PT_ArcadeDual` 7/7、`PT_NewMechanics` 8/8 全过；控制台 0 Error；优化后贪吃蛇实测 136.5 FPS（avg 7.33ms / p99 12.22ms / max 24.00ms / 0 帧 >33ms / Update max 0.322ms）。截图：`PortalDumps/metro_v13_{arcade_cabinet_fp,arcade_menu,snake_96x64,sokoban_play,sokoban_clear,sokoban_allclear,signal_relay,echo_bell,hidden_phase}.png`。
+验收（2026-12-20，含 `shantai-review` 7 项修复复测）：`Verify13` 通过（relays=2 / clockAnomaly=OK / hiddenAnomalies=2 / archivesTotal=8 / 3 枚独立奖励图标 `token`/`echo_bell`/`phase_core` 生成）；`PT_Snake` 20/20、`PT_ArcadeDual` 9/9、新机制全路径（含实帧 4m/s 奔跑惩罚、上层 L2 同层掉落、离站静默清理、继电柱光色切换）全过；控制台 0 Error；连续吃食物+转向复测 133.6 FPS（avg 7.48ms / p99 9.79ms / max 9.79ms / 0 帧 >33ms / Update max 0.218ms）。详细交接见 `production/levels/metro/HANDOVER-metro-v3.md`，截图：`PortalDumps/metro_v13_{arcade_cabinet_fp,arcade_menu,snake_96x64,sokoban_play,sokoban_clear,sokoban_allclear,signal_relay,echo_bell,hidden_phase}.png`。
 
 ---
 

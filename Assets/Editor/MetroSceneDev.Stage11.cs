@@ -45,7 +45,8 @@ public static partial class MetroSceneDev
         var so = new SerializedObject(sp);
         so.FindProperty("scrapName").stringValue = "游戏代币";
         so.FindProperty("pointValue").intValue = 15;
-        so.FindProperty("iconName").stringValue = "scrap";
+        so.FindProperty("iconName").stringValue = "token";
+        so.FindProperty("weight").floatValue = 1.0f;
         so.FindProperty("pickupHint").stringValue = "拾取「游戏代币」——带回收容台兑换点数";
         so.ApplyModifiedPropertiesWithoutUndo();
         SetText(go.AddComponent<InteractionLabel>(), "text", "拾取 游戏代币");

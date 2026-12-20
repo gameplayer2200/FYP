@@ -109,6 +109,7 @@ public class MetroTrackHazard : MonoBehaviour
             ghost.OnPeakEnd -= HandlePeakEnd;
         }
         IsArrivalPeak = false;
+        activeGroundZones.Clear();
     }
 
     private void HandleRestored() { IsLive = true; }
@@ -194,11 +195,12 @@ public class MetroTrackHazard : MonoBehaviour
     private void Update()
     {
         if (GamePause.Paused) return;
-        if (activeGroundZones.Count > 0) TickGroundZones();
         if (cooldown > 0f) cooldown -= Time.deltaTime;
         if (pushing) return;
         var root = PlayerRef.Root;
         if (root == null || blackout == null || !blackout.PlayerInZone) return;
+
+        if (activeGroundZones.Count > 0) TickGroundZones();
 
         Vector3 p = root.position;
         if (!InDanger(p) || cooldown > 0f) return;

@@ -99,6 +99,7 @@ public sealed class MetroArcadeSokoban
     private int gridW, gridH;
     private int levelIndex;
     private int steps;
+    private int totalSteps;
     private int levelsClearedThisRun;
     private bool levelCleared;
     private float clearTimer;
@@ -115,6 +116,7 @@ public sealed class MetroArcadeSokoban
 
     public int LevelNumber { get { return levelIndex + 1; } }
     public int Steps { get { return steps; } }
+    public int TotalSteps { get { return totalSteps; } }
     public int LevelsCleared { get { return levelsClearedThisRun; } }
     public bool IsLevelCleared { get { return levelCleared; } }
     public bool IsAllCleared { get { return allCleared; } }
@@ -135,6 +137,7 @@ public sealed class MetroArcadeSokoban
     public void StartNewGame()
     {
         levelsClearedThisRun = 0;
+        totalSteps = 0;
         allCleared = false;
         LoadLevel(0);
     }
@@ -222,7 +225,16 @@ public sealed class MetroArcadeSokoban
             }
             return;
         }
-        if (allCleared) return;
+        if (allCleared)
+        {
+            if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return))
+            {
+                StartNewGame();
+                reset = true;
+                dirty = true;
+            }
+            return;
+        }
 
         // 读取方向输入（支持同帧按新键覆盖连发）
         Vector2Int pressed = Vector2Int.zero;
@@ -300,6 +312,7 @@ public sealed class MetroArcadeSokoban
         history.Push(step);
         player = next;
         steps++;
+        totalSteps++;
         moved = true;
         dirty = true;
 
@@ -333,6 +346,7 @@ public sealed class MetroArcadeSokoban
         for (int i = 0; i < boxes.Count && i < goals.Count; i++)
             boxes[i] = goals[i];
         steps = Mathf.Max(steps, 12);
+        totalSteps += 12;
         levelCleared = true;
         clearTimer = 0f;
         levelsClearedThisRun = Mathf.Max(levelsClearedThisRun, levelIndex + 1);
@@ -469,7 +483,7 @@ public sealed class MetroArcadeSokoban
     {
         c.DrawTextCentered("ALL 5 SECTORS", 46, MetroArcadeCanvas.GreenDone);
         c.DrawTextCentered("DISPATCHED", 38, MetroArcadeCanvas.Teal);
-        c.DrawTextCentered("TOTAL STP:" + steps.ToString("000"), 30, MetroArcadeCanvas.Amber);
+        c.DrawTextCentered("TOTAL STP:" + totalSteps.ToString("000"), 30, MetroArcadeCanvas.Amber);
         c.DrawTextCentered("AUX CAP +30%", 22, MetroArcadeCanvas.White);
         c.DrawTextCentered("03:15 - DO NOT WAIT", 14, MetroArcadeCanvas.AmberDim);
         c.DrawTextCentered("SPACE/R:REPLAY  E:EXIT", 5, MetroArcadeCanvas.TealMid);

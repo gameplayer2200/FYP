@@ -213,18 +213,20 @@ public class MetroSignalRelay : MonoBehaviour, IInteractable
 
     private void EnsureStrobeLight()
     {
-        if (strobeLight != null) return;
-        var go = new GameObject("继电频闪灯");
-        go.transform.SetParent(transform, false);
-        go.transform.localPosition = new Vector3(0f, 2.25f, 0f);
-        var l = go.AddComponent<Light>();
-        l.type = LightType.Point;
-        l.range = groundMode ? 22f : 26f;
-        l.color = groundMode ? new Color(0.45f, 0.85f, 1f) : new Color(0.55f, 1f, 0.92f);
-        l.shadows = LightShadows.None;
-        l.renderMode = LightRenderMode.ForcePixel;
-        l.cullingMask = CopyWorldMask();
-        strobeLight = l;
+        if (strobeLight == null)
+        {
+            var go = new GameObject("继电频闪灯");
+            go.transform.SetParent(transform, false);
+            go.transform.localPosition = new Vector3(0f, 2.26f, 0f);
+            strobeLight = go.AddComponent<Light>();
+            strobeLight.type = LightType.Point;
+            strobeLight.shadows = LightShadows.None;
+            strobeLight.renderMode = LightRenderMode.ForcePixel;
+            strobeLight.cullingMask = CopyWorldMask();
+        }
+        // 每次按当前模式同步颜色与射程（复明前强闪=冷青 26m，复明后接地=冷蓝 22m）
+        strobeLight.range = groundMode ? 22f : 26f;
+        strobeLight.color = groundMode ? new Color(0.45f, 0.85f, 1f) : new Color(0.55f, 1f, 0.92f);
     }
 
     private void SetStrobeLight(bool on)
