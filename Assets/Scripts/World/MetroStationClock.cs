@@ -23,6 +23,7 @@ public class MetroStationClock : MonoBehaviour
     private float fromHours;
     private float elapsed;
     private float duration;
+    private bool reversing;
 
     private void OnEnable()
     {
@@ -35,7 +36,26 @@ public class MetroStationClock : MonoBehaviour
         fromHours = frozenHours;
         elapsed = 0f;
         duration = Mathf.Max(0.1f, seconds);
+        reversing = false;
         Ticking = true;
+    }
+
+    /// <summary>异常报时：让指针倒转抽动 seconds 秒，随后停在 03:15。</summary>
+    public void BeginReverseSpin(float seconds)
+    {
+        fromHours = finalHours;
+        elapsed = 0f;
+        duration = Mathf.Max(0.2f, seconds);
+        reversing = true;
+        Ticking = true;
+    }
+
+    /// <summary>停止走针并回到默认死停时刻（报时中断 / 离站清理用）。</summary>
+    public void StopHands()
+    {
+        Ticking = false;
+        reversing = false;
+        SetTime(frozenHours);
     }
 
     /// <summary>测试 / 调试：直接把指针拨到某个时刻。</summary>
@@ -50,8 +70,21 @@ public class MetroStationClock : MonoBehaviour
         if (!Ticking || GamePause.Paused) return;
         elapsed += Time.deltaTime;
         float k = Mathf.Clamp01(elapsed / duration);
-        SetTime(Mathf.Lerp(fromHours, finalHours, k));
-        if (k >= 1f) Ticking = false;
+        if (reversing)
+        {
+            float jitter = Mathf.Sin(elapsed * 28f) * 0.03f;
+            SetTime(Mathf.Lerp(fromHours, frozenHours, k) + jitter);
+        }
+        else
+        {
+            SetTime(Mathf.Lerp(fromHours, finalHours, k));
+        }
+        if (k >= 1f)
+        {
+            Ticking = false;
+            reversing = false;
+            if (fromHours > finalHours) SetTime(finalHours);
+        }
     }
 
     private void ApplyHands()
