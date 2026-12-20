@@ -64,7 +64,9 @@
 - `Assets/Scripts/World/MetroSignalRelay.cs` — 信号频闪 / 轨排接地双模式继电柱
 - `Assets/Scripts/World/MetroClockAnomaly.cs` — 03:15 异常报时与静默凝视规则
 - `Assets/Scripts/World/MetroHiddenAnomaly.cs` — 相位隐匿异常残迹（扫描 / 强闪显形）
-- `Assets/Editor/MetroSceneDev.Stage13.cs` — 阶段 13 幂等场景搭建、图标生成、`Verify13`、`PT_ArcadeDual`、`PT_NewMechanics`
+- `Assets/Scripts/World/MetroGuideController.cs` — Metro 非人拟人引导者「03:15 车头值班员」（非战斗对话、状态感知播报、极简 `Idle ⇄ Talk` 点头动画）
+- `Assets/Editor/MetroSceneDev.Stage13.cs`、`Stage14.cs` — 阶段 13（街机与新机制）与阶段 14（引导者 FBX 导入、21 套线性 PBR 材质、`MetroGuide.controller`、预制件与 `Metro.unity` 落盘、`Verify14`/`PT_MetroGuide`）
+- `Assets/Art/Characters/MetroGuide/`（`metro_guide.fbx`、`MetroGuide.controller`、`Textures/MG_*.png`）、`Assets/Material/MetroGuide/`、`Assets/Prefab/Metro/MetroGuide.prefab`、`production/art/metro-guide/`（Blender 源工程 `metro_guide.blend` 与生成脚本）
 - `Assets/Prefab/Metro/EchoBell.prefab` — 「03:15 停摆铜铃」废料预制件（20 点，`iconName = "echo_bell"`）
 - `Assets/Resources/UI/Icons/token.png`、`echo_bell.png`、`phase_core.png`（及 `.meta`）
 - `production/levels/metro/HANDOVER-metro-v3.md`（本文档）
@@ -75,7 +77,7 @@
 - `Assets/Scripts/World/MetroTrackHazard.cs` — 新增临时接地保护区 `RegisterGroundZone` / `IsGroundedAt`（带 `PlayerInZone` 隔离与 `OnDisable` 清空）
 - `Assets/Scripts/World/MetroShadowStalker.cs` — 新增 `RepelByRelay(origin, radius)` 供继电柱强闪逼退暗影
 - `Assets/Scripts/World/MetroStationClock.cs` — 新增 `BeginReverseSpin(seconds)` 与 `StopHands()`
-- `Assets/Scripts/World/MetroArchiveTable.cs` — 登记 `metro_b7`、`metro_b8`
+- `Assets/Scripts/World/MetroArchiveTable.cs` — 登记 `metro_b7`、`metro_b8`、`metro_b9`（引导者观察残档）
 - `Assets/Material/MetroCustom/MC_ArcadeScreen.mat`、`MC_ArcadeMarquee.mat`、`Assets/Art/Props/MetroCustom/metro_arcade_marquee.png` — 屏幕抗反光 + `METRO-OS` 新灯箱
 - `Assets/Prefab/Metro/GameToken.prefab` — `iconName` 改为 `"token"`
 - `Assets/Editor/MetroSceneDev.Stage10.cs`、`Stage11.cs` — 同步新灯箱文案、终端提示文案与 `PT_Snake` 选单流程

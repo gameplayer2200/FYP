@@ -4,6 +4,19 @@
 > **总监口述的布置改动也登记在这里**（来源写「总监口述」），坐标以场景实测为准。
 > 坐标为世界坐标（y 已含 +93.9 抬高），旋转为欧拉角 (x,y,z)。「脚本」列 = 负责生成 / 挪位的 `MetroSceneDev` 阶段，改场景请改脚本再重跑，别手摆。
 
+## 2026-12-20 · 非人拟人引导者「03:15 车头值班员」建模导入与站台对话落地
+
+来源：总监 12-20 需求——用 Blender MCP 建一个非人但人形、带 Metro 站怪异感的引导者 NPC（无攻击、仅简单点头对话，不做复杂挥手动作），经预览审查通过后导入 Unity 并落盘到 `Metro.unity`。
+重跑脚本：`MetroSceneDev.Stage14_Run()`（幂等，重建材质/状态机/预制件并更新场景实例）；校验：`MetroSceneDev.Verify14()` / `MetroSceneDev.PT_MetroGuide()`。
+
+| # | 对象（场景路径） | 原坐标 / 旋转 | 新坐标 / 旋转 | 原因 | 脚本 |
+|---|---|---|---|---|---|
+| 1 | `MetroGameplay/引导者/MetroGuide` **(新)** | — | (−48.95, 94.03, 136.25) / (0,126,0) | 站在安全岛西侧黄线内、归途门西北 3.7m / 街机南 3.3m，玩家出归途门即可看见；按 E 触发 CRT 终端对话（仅 `Idle ⇄ Talk` 温和点头动画），随停电/复电/03:15 报时状态动态给站台守则提示并首次收录残档 `metro_b9` | Stage14 |
+
+验收（2026-12-20）：`Verify14` 通过（pos=(−48.95,94.03,136.25) / rot=(0,126,0) / ctrl=True / col=True / lbl=True / anim=MetroGuide / renderers=178 / nullMats=0 / prefab=True / controllerAsset=True）；`PT_MetroGuide` 9/9 全过（含对话锁、翻页、残档 `metro_b9` 收录、关闭解锁），控制台 0 Error、新增代码 0 Warning；实机截图 `PortalDumps/metro_v14_guide_{scene,talk,dialogue_ui}.png` 验证材质线性色值、冷青提灯近光与 5 格物品栏零重叠。
+
+---
+
 ## 2026-12-20 · 街机双游戏（贪吃蛇优化 + 终端风推箱子）与 Metro 三项创意新机制
 
 来源：总监 12-20 需求——只开发 Metro、不加复杂地形的前提下新增创意机制；排查街机贪吃蛇是否卡顿并附截图证据；街机新增终端风推箱子游戏。
