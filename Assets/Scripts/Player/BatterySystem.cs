@@ -12,6 +12,8 @@ public class BatterySystem : MonoBehaviour
 
     [Header("电量")]
     [SerializeField] private float maxBattery = 100f;
+    [Tooltip("机体改装「备用电芯」提供的额外上限")]
+    [SerializeField] private float reserveCellBonus = 25f;
     [SerializeField] private float hitDrain = 20f;             // 每次受创掉电（数值待定，Inspector 可调）
     [SerializeField] private float restartBattery = 30f;      // 瘫倒重启时的电量
     [SerializeField] private float chargeRate = 5f;           // 充电速度/秒
@@ -39,7 +41,10 @@ public class BatterySystem : MonoBehaviour
     private float terminalDrain;
 
     public float Battery { get; private set; }
-    public float MaxBattery { get { return maxBattery; } } // 供 UI / 充电桩判定满电，避免各处硬编码 100
+    public float MaxBattery
+    {
+        get { return maxBattery + (PlayerGear.HasReserveCell ? Mathf.Max(0f, reserveCellBonus) : 0f); }
+    } // 供 UI / 充电桩判定满电，避免各处硬编码 100
     public bool SprintEnabled { get { return !IsDead && Battery > sprintLockThreshold; } }
     public bool JumpEnabled { get { return !IsDead && Battery > jumpLockThreshold; } }
     public bool IsDead { get; private set; }
@@ -55,6 +60,7 @@ public class BatterySystem : MonoBehaviour
     private bool lastSprint, lastJump;
     private float recoverUntil;   // 起身结束时刻（Time.time 基准）
     private bool restored;        // 读档已经写回过电量：Start 不再用满电覆盖它
+    private float appliedMaxBattery = -1f;
 
     private void Awake()
     {
@@ -65,7 +71,11 @@ public class BatterySystem : MonoBehaviour
 
     private void Start()
     {
-        if (!restored) Battery = maxBattery;
+        bool wasRestored = restored;
+        appliedMaxBattery = MaxBattery;
+        if (!wasRestored) Battery = appliedMaxBattery;
+        else Battery = Mathf.Min(Battery, appliedMaxBattery);
+        restored = false;   // 之后的容量变化都代表玩家刚装上新电芯，要即时并入当前电量
         Notify();
     }
 
@@ -75,7 +85,10 @@ public class BatterySystem : MonoBehaviour
     /// </summary>
     public void Restore(float battery)
     {
-        Battery = Mathf.Clamp(battery, restartBattery, maxBattery);
+        // 这里只按机体的绝对上限收口（基础 + 备用电芯）；真正的当前上限要等 GearComponents.Sync
+        // 在所有存档分节还原后对齐，免得两节的遍历顺序决定这份存档能不能保住扩容后的电量。
+        float absoluteMax = maxBattery + Mathf.Max(0f, reserveCellBonus);
+        Battery = Mathf.Clamp(battery, restartBattery, absoluteMax);
         IsDead = false;
         IsRecovering = false;
         restored = true;
@@ -202,6 +215,8 @@ public class BatterySystem : MonoBehaviour
 
     private void Update()
     {
+        SyncMaxBattery();
+
         // 起身计时到点 → 放行动画出口 + 恢复移动
         if (IsRecovering && Time.time >= recoverUntil) EndRecover();
 
@@ -216,9 +231,10 @@ public class BatterySystem : MonoBehaviour
 
         if (IsCharging && !IsDead)
         {
-            Battery = Mathf.Min(maxBattery, Battery + chargeRate * Time.deltaTime);
+            float cap = MaxBattery;
+            Battery = Mathf.Min(cap, Battery + chargeRate * Time.deltaTime);
             Notify();
-            if (Battery >= maxBattery)
+            if (Battery >= cap)
             {
                 if (anim != null) anim.SetCharging(false);
                 IsCharging = false;
@@ -227,8 +243,41 @@ public class BatterySystem : MonoBehaviour
         }
 
         // 机体供电 → 准心（唯一写入者）：镜头亮度跟着电量走，见底时掉帧
-        Crosshair.SetSignal(maxBattery > 0f ? Battery / maxBattery : 0f);
+        float max = MaxBattery;
+        Crosshair.SetSignal(max > 0f ? Battery / max : 0f);
     }
+
+    /// <summary>
+    /// 上限变了就把差额并进当前电量：买到「备用电芯」当场多一格可用电，
+    /// 读档时 Core 与 Player 分节的还原顺序也不会把多出来的容量吞掉。
+    /// </summary>
+    private void SyncMaxBattery()
+    {
+        float cap = MaxBattery;
+        if (appliedMaxBattery < 0f)
+        {
+            appliedMaxBattery = cap;
+            if (restored) Battery = Mathf.Clamp(Battery, 0f, cap);
+            return;
+        }
+        float delta = cap - appliedMaxBattery;
+        if (Mathf.Abs(delta) <= 0.001f) return;
+        appliedMaxBattery = cap;
+        if (!IsDead)
+        {
+            Battery = restored
+                ? Mathf.Clamp(Battery, 0f, cap)
+                : Mathf.Clamp(Battery + delta, 0f, cap);
+            Notify();
+        }
+        else
+        {
+            Battery = Mathf.Min(Battery, cap);
+        }
+    }
+
+    /// <summary>读档 / 商店装配后立即对齐当前上限；即使本帧还没进 Update 也能读到正确电量。</summary>
+    public void SyncUpgradeState() { SyncMaxBattery(); }
 
     private void Notify()
     {
@@ -245,7 +294,8 @@ public class BatterySystem : MonoBehaviour
 
         // 左上角：能源舱——电池图标 + 紧挨着的百分比 + 冲刺 / 跳跃机能灯（不画长条、不画蓄力格）。
         // 常态完全静止：没有任何常驻动画，视线只在需要读数时才回到这里。
-        float ratio = maxBattery > 0f ? Mathf.Clamp01(Battery / maxBattery) : 0f;
+        float max = MaxBattery;
+        float ratio = max > 0f ? Mathf.Clamp01(Battery / max) : 0f;
         Color c = IsCharging ? CrtTheme.Done : (ratio > 0.5f ? CrtTheme.Done : (ratio > 0.25f ? CrtTheme.Warn : CrtTheme.Danger));
 
         float x = CrtTheme.Px(22f);

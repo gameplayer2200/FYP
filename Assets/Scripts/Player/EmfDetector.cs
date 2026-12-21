@@ -44,6 +44,8 @@ public partial class EmfDetector : MonoBehaviour
     [SerializeField] private float longRetract = 2.2f;
     [Tooltip("一次深度扫描的耗电")]
     [SerializeField] private float longDrain = 8f;
+    [Tooltip("机体改装「回波腔」的扫描耗电倍率")]
+    [SerializeField] private float echoChamberDrainScale = 0.6f;
     [Tooltip("深度扫描时额外扫的环境宿主（留空 = 只扫 ScanTarget 标记的物体）。\n它的渲染器只在扫描期间换成显隐材质，收回阶段还原")]
     [SerializeField] private Transform envRoot;
     [Tooltip("环境换材的渲染器上限，防止大场景一次换几千个")]
@@ -315,7 +317,9 @@ public partial class EmfDetector : MonoBehaviour
         scanMaterial.SetFloat("_Scan_Softness", edgeSoftness);
         scanMaterial.SetFloat("_Scan_Intensity", intensity);
 
-        battery.Drain(deep ? longDrain : shortDrain);
+        float scanDrain = deep ? longDrain : shortDrain;
+        if (PlayerGear.HasEchoChamber) scanDrain *= Mathf.Clamp(echoChamberDrainScale, 0f, 1f);
+        battery.Drain(scanDrain);
 
         // 扫描波发出的一瞬间广播（2026-12-16 第 2 批）：波里的异常物自动上传图鉴（ScanPulse → SpecimenPickup）
         ScanPulse.Pulse(ResolveOrigin(), activeMaxRadius);
@@ -324,7 +328,7 @@ public partial class EmfDetector : MonoBehaviour
 
         phase = Phase.Expand;
         phaseTimer = 0f;
-        HintToast.Show(deep ? "深度扫描——全场线路显形" : "近距脉冲——手边的异常显形");
+        HintToast.Show(deep ? "深扫 · 整间屋子的线路醒了过来" : "脉冲 · 手边有什么闪了一下");
     }
 
     private void FeedNoise()

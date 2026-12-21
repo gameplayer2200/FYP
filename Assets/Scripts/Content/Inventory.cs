@@ -157,7 +157,7 @@ public partial class Inventory : MonoBehaviour
         return true;
     }
 
-    /// <summary>异常物拾取物调用：随身收容一件异常物（档案可缺省，缺省显示"未登记样本"）。</summary>
+    /// <summary>异常物拾取物调用：随身收容一件异常物（档案可缺省，缺省显示"未登记异常物"）。</summary>
     public bool AddSpecimen(SpecimenArch arch) { return AddSpecimen(arch, null); }
 
     /// <summary>
@@ -184,15 +184,15 @@ public partial class Inventory : MonoBehaviour
         return false;
     }
 
-    /// <summary>随身是否已有该图标的废料（同类按图标只 1 件）。</summary>
-    public bool HasScrapWithIcon(string icon)
+    /// <summary>
+    /// 这件实体是否已经在身上。判重只认源物件，不按图标或名字整类拦下——
+    /// 五格一物一格，同图标的两件不同杂物当然可以各占一格（与《致命公司》废料一致）。
+    /// </summary>
+    public bool HasScrapFromSource(GameObject source)
     {
-        string key = string.IsNullOrEmpty(icon) ? "scrap" : icon;
+        if (source == null) return false;
         for (int i = 0; i < scrap.Count; i++)
-        {
-            string k = string.IsNullOrEmpty(scrap[i].icon) ? "scrap" : scrap[i].icon;
-            if (k == key) return true;
-        }
+            if (ReferenceEquals(scrap[i].source, source)) return true;
         return false;
     }
 
@@ -209,7 +209,7 @@ public partial class Inventory : MonoBehaviour
         return true;
     }
 
-    /// <summary>废料拾取物调用：随身收一件杂物（无功能），一格一件、同类按图标只 1 件。</summary>
+    /// <summary>废料拾取物调用：随身收一件杂物（无功能），一格一件、同一实体只收一次。</summary>
     public bool AddScrap(string icon, string displayName, int pointValue)
     {
         return AddScrap(icon, displayName, pointValue, null);
@@ -223,7 +223,7 @@ public partial class Inventory : MonoBehaviour
     public bool AddScrap(string icon, string displayName, int pointValue, GameObject source,
         float weight = 0f, bool twoHanded = false)
     {
-        if (HasScrapWithIcon(icon)) return false;
+        if (HasScrapFromSource(source)) return false;
         if (SlotsFull) return false;
         string iconKey = string.IsNullOrEmpty(icon) ? "scrap" : icon;
         scrap.Add(new ScrapEntry
@@ -490,6 +490,31 @@ public partial class Inventory : MonoBehaviour
 
     /// <summary>箱内暂存总数（异常物 + 废料），提示文案用。</summary>
     public int StagedTotalCount { get { return staged.Count + stagedScrap.Count; } }
+
+    /// <summary>箱内暂存的异常物件数。</summary>
+    public int StagedSpecimenCount { get { return staged.Count; } }
+
+    /// <summary>箱内暂存废料的票面总值（封盖结算前给玩家一个可预期的数）。</summary>
+    public int StagedScrapValue
+    {
+        get
+        {
+            int total = 0;
+            for (int i = 0; i < stagedScrap.Count; i++) total += stagedScrap[i].points;
+            return total;
+        }
+    }
+
+    /// <summary>随身废料此刻的账面总值（未入箱、未结算）。</summary>
+    public int CarriedScrapValue
+    {
+        get
+        {
+            int total = 0;
+            for (int i = 0; i < scrap.Count; i++) total += scrap[i].points;
+            return total;
+        }
+    }
 
     /// <summary>箱内暂存档案（结算前的展示用）。</summary>
     public IReadOnlyList<SpecimenArch> Staged { get { return staged; } }

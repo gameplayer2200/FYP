@@ -125,6 +125,54 @@ public static class PlayerGear
         if (OnLanternAcquired != null) OnLanternAcquired();
     }
 
+    // ─────────────────────────────────────────────────────────────
+    // 机体改装（实验室回收商店的永久项目）：不占物品栏格、瘫倒不丢，随存档保存。
+    // 数值读取分在 Player 层：备用电芯 → BatterySystem、聚光环 → Flashlight、
+    // 回波腔 → EmfDetector。Core 只记「装过没有」，不反向依赖上层。
+    // ─────────────────────────────────────────────────────────────
+
+    public const int UpgradeKeyReserveCell = 1;
+    public const int UpgradeKeyFocusLens = 2;
+    public const int UpgradeKeyEchoChamber = 3;
+
+    public static bool HasReserveCell { get; private set; }
+    public static bool HasFocusLens { get; private set; }
+    public static bool HasEchoChamber { get; private set; }
+
+    /// <summary>按改装键查询是否已装配。</summary>
+    public static bool HasUpgrade(int upgradeKey)
+    {
+        switch (upgradeKey)
+        {
+            case UpgradeKeyReserveCell: return HasReserveCell;
+            case UpgradeKeyFocusLens: return HasFocusLens;
+            case UpgradeKeyEchoChamber: return HasEchoChamber;
+            default: return false;
+        }
+    }
+
+    /// <summary>装配一项机体改装。已拥有或键无效返回 false，不重复发事件。</summary>
+    public static bool AcquireUpgrade(int upgradeKey)
+    {
+        switch (upgradeKey)
+        {
+            case UpgradeKeyReserveCell:
+                if (HasReserveCell) return false;
+                HasReserveCell = true;
+                return true;
+            case UpgradeKeyFocusLens:
+                if (HasFocusLens) return false;
+                HasFocusLens = true;
+                return true;
+            case UpgradeKeyEchoChamber:
+                if (HasEchoChamber) return false;
+                HasEchoChamber = true;
+                return true;
+            default:
+                return false;
+        }
+    }
+
     /// <summary>
     /// 是否解锁了超级跳（蓄力跳）。
     ///
@@ -318,6 +366,33 @@ public static class PlayerGear
     /// </summary>
     public static int SelectedGearKey { get { return GearKeyAt(SelectedIndex); } }
 
+    /// <summary>
+    /// 把选中格切到某件已在身上的道具上。
+    /// 拾取 / 商店刚发下来的道具会直接落到选中格，玩家按 F（或 Q）就能马上试，不必先滚轮找格子。
+    /// 道具不在身上或不在前五格内返回 false，不改当前选中格。
+    /// </summary>
+    public static bool SelectGear(int itemKey)
+    {
+        int at = 0;
+        for (int i = 0; i < gearDefs.Length; i++)
+        {
+            int key = gearDefs[i].key;
+            if (!IsGearHeld(key)) continue;
+            if (key == itemKey)
+            {
+                if (at >= SlotCount) return false;
+                if (SelectedIndex != at)
+                {
+                    SelectedIndex = at;
+                    if (OnSelectionChanged != null) OnSelectionChanged();
+                }
+                return true;
+            }
+            at++;
+        }
+        return false;
+    }
+
     // ─────────────────────────────────────────────────────────────
     // 存档接口（SaveSystem 的 Core 分节调用）
     //
@@ -329,6 +404,7 @@ public static class PlayerGear
     public class Snapshot
     {
         public bool multimeter, flashlight, emfDetector, orderTerminal, shiftWatch, lantern;
+        public bool reserveCell, focusLens, echoChamber;
         public int selected;
         public int[] heldKeys;      // 与 heldCounts 一一对应
         public int[] heldCounts;
@@ -345,6 +421,9 @@ public static class PlayerGear
             orderTerminal = HasOrderTerminal,
             shiftWatch = HasShiftWatch,
             lantern = HasLantern,
+            reserveCell = HasReserveCell,
+            focusLens = HasFocusLens,
+            echoChamber = HasEchoChamber,
             selected = SelectedIndex,
             heldKeys = new int[heldCount.Count],
             heldCounts = new int[heldCount.Count]
@@ -374,6 +453,9 @@ public static class PlayerGear
         HasOrderTerminal = s.orderTerminal;
         HasShiftWatch = s.shiftWatch;
         HasLantern = s.lantern;
+        HasReserveCell = s.reserveCell;
+        HasFocusLens = s.focusLens;
+        HasEchoChamber = s.echoChamber;
         SelectedIndex = Mathf.Clamp(s.selected, 0, SlotCount - 1);
         if (s.heldKeys == null || s.heldCounts == null) return;
         for (int i = 0; i < s.heldKeys.Length && i < s.heldCounts.Length; i++)
@@ -382,6 +464,18 @@ public static class PlayerGear
 
     /// <summary>清回开局状态（新游戏）。不动事件订阅——界面在场景装载后已经订阅好了。</summary>
     public static void ResetAll()
+    {
+        ResetHeldGear();
+        HasReserveCell = false;
+        HasFocusLens = false;
+        HasEchoChamber = false;
+    }
+
+    /// <summary>
+    /// 只清「此刻随身」的装备（瘫倒全掉落用）：道具、开关状态与选中格归零，
+    /// 机体改装留在机体上，不会因为一次瘫倒被剥掉。
+    /// </summary>
+    public static void ResetHeldGear()
     {
         HasMultimeter = false;
         HasFlashlight = false;

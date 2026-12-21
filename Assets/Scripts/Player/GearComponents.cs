@@ -32,6 +32,11 @@ public static class GearComponents
             if (carrier == null) carrier = go.AddComponent<PlayerCarriedLantern>();
             carrier.EquipFromDefaults();
         }
+
+        // 改装可能在灯开着时买下：把新的耗电倍率推给正在工作的手电。
+        var flash = go.GetComponentInChildren<Flashlight>(true);
+        if (flash != null) flash.RefreshUpgrade();
+        if (BatterySystem.Instance != null) BatterySystem.Instance.SyncUpgradeState();
     }
 
     /// <summary>

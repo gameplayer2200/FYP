@@ -146,6 +146,8 @@ public class DroppedGearPickup : MonoBehaviour, IInteractable
         }
 
         HintToast.Show("捡起「" + displayName + "」", 2f);
+        if (gearKey != PlayerGear.ItemKeyShiftWatch && gearKey != PlayerGear.ItemKeyLantern)
+            PlayerGear.SelectGear(gearKey);
         Destroy(gameObject);
     }
 

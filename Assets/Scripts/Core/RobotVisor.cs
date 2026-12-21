@@ -152,9 +152,9 @@ public class RobotVisor : MonoBehaviour
         GUI.Label(new Rect(rx, bottom - rowH, colW, rowH),
             "方位 " + yaw.ToString("000") + "°", dimR);
 
-        // 左下：机体钢印（这台机器自己的编号）——与右下遥测对称，把画面收成"一台设备"
+        // 左下：机体钢印（这台机器自己的名字 noname）——与右下遥测对称，把画面收成"一台设备"
         GUI.Label(new Rect(inset + pad, bottom, CrtTheme.Px(260f), rowH),
-            "UNIT FYP-07 // 机体", CrtTheme.DataStyle(9, CrtTheme.InkFaint, TextAnchor.MiddleLeft));
+            "noname // 机体", CrtTheme.DataStyle(9, CrtTheme.InkFaint, TextAnchor.MiddleLeft));
     }
 
     // ── 开机自检：每次 Play 一次，3 秒后淡出 ──

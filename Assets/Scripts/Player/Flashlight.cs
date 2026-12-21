@@ -22,8 +22,17 @@ public class Flashlight : MonoBehaviour
     [SerializeField] private float fillRange = 4.5f;
     [SerializeField] private float fillIntensity = 0.7f;
 
+    [Tooltip("机体改装「聚光环」的手电耗电倍率")]
+    [SerializeField] private float focusLensDrainScale = 0.6f;
+
     private Light spot;
     private Light fill;
+
+    /// <summary>当前实际每秒耗电（聚光环在背后把灯芯压省 40%）。</summary>
+    public float EffectiveDrain
+    {
+        get { return Mathf.Max(0f, drainPerSecond) * (PlayerGear.HasFocusLens ? Mathf.Clamp(focusLensDrainScale, 0f, 1f) : 1f); }
+    }
 
     private void Update()
     {
@@ -83,12 +92,19 @@ public class Flashlight : MonoBehaviour
         ApplyState();
     }
 
+    /// <summary>买到 / 读到聚光环后刷新正在开的耗电通道；未开灯时什么都不做。</summary>
+    public void RefreshUpgrade()
+    {
+        if (PlayerGear.FlashlightOn && BatterySystem.Instance != null)
+            BatterySystem.Instance.SetFlashlightDrain(EffectiveDrain);
+    }
+
     private void ApplyState()
     {
         ApplyVisual();
         if (BatterySystem.Instance != null)
-            BatterySystem.Instance.SetFlashlightDrain(PlayerGear.FlashlightOn ? drainPerSecond : 0f);
-        HintToast.Show(PlayerGear.FlashlightOn ? "手电筒：开（耗电中）" : "手电筒：关");
+            BatterySystem.Instance.SetFlashlightDrain(PlayerGear.FlashlightOn ? EffectiveDrain : 0f);
+        HintToast.Show(PlayerGear.FlashlightOn ? "手电 · 已接通" : "手电 · 已熄灭");
     }
 
     private void OnDisable()

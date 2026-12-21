@@ -46,7 +46,8 @@ public class PlayerDeathDrop : MonoBehaviour
 
         if (dropped <= 0) return;
 
-        PlayerGear.ResetAll();
+        // 只卸随身道具；机体改装是永久项目，不随瘫倒丢失。
+        PlayerGear.ResetHeldGear();
         GearComponents.StripAll();
         HintToast.Show("瘫倒——随身 " + dropped + " 件道具全部掉在了原地", 3.5f);
     }
