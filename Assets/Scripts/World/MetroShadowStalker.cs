@@ -337,6 +337,18 @@ public class MetroShadowStalker : MonoBehaviour
         SetVisible(false);
     }
 
+    /// <summary>信号继电柱强闪调用：若暗影此刻在 origin 半径 radius 内显形，直接将其强光逼退。返回是否命中。</summary>
+    public bool RepelByRelay(Vector3 origin, float radius)
+    {
+        if (!manifest) return false;
+        Vector3 d = transform.position - origin;
+        d.y = 0f;
+        if (d.sqrMagnitude > radius * radius) return false;
+        if (fxSource != null && repelClip != null) fxSource.PlayOneShot(repelClip, 0.9f);
+        Banish(repelCooldown);
+        return true;
+    }
+
     private void SetVisible(bool on)
     {
         if (visualRoot != null) visualRoot.SetActive(on);

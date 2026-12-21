@@ -4,6 +4,37 @@
 > **总监口述的布置改动也登记在这里**（来源写「总监口述」），坐标以场景实测为准。
 > 坐标为世界坐标（y 已含 +93.9 抬高），旋转为欧拉角 (x,y,z)。「脚本」列 = 负责生成 / 挪位的 `MetroSceneDev` 阶段，改场景请改脚本再重跑，别手摆。
 
+## 2026-12-20 · 非人拟人引导者「03:15 车头值班员」建模导入与站台对话落地
+
+来源：总监 12-20 需求——用 Blender MCP 建一个非人但人形、带 Metro 站怪异感的引导者 NPC（无攻击、仅简单点头对话，不做复杂挥手动作），经预览审查通过后导入 Unity 并落盘到 `Metro.unity`。
+重跑脚本：`MetroSceneDev.Stage14_Run()`（幂等，重建材质/状态机/预制件并更新场景实例）；校验：`MetroSceneDev.Verify14()` / `MetroSceneDev.PT_MetroGuide()`。
+
+| # | 对象（场景路径） | 原坐标 / 旋转 | 新坐标 / 旋转 | 原因 | 脚本 |
+|---|---|---|---|---|---|
+| 1 | `MetroGameplay/引导者/MetroGuide` **(新)** | — | (−48.95, 94.03, 136.25) / (0,126,0) | 站在安全岛西侧黄线内、归途门西北 3.7m / 街机南 3.3m，玩家出归途门即可看见；按 E 触发 CRT 终端对话（仅 `Idle ⇄ Talk` 温和点头动画），随停电/复电/03:15 报时状态动态给站台守则提示并首次收录残档 `metro_b9` | Stage14 |
+
+验收（2026-12-20）：`Verify14` 通过（pos=(−48.95,94.03,136.25) / rot=(0,126,0) / ctrl=True / col=True / lbl=True / anim=MetroGuide / renderers=178 / nullMats=0 / prefab=True / controllerAsset=True）；`PT_MetroGuide` 9/9 全过（含对话锁、翻页、残档 `metro_b9` 收录、关闭解锁），控制台 0 Error、新增代码 0 Warning；实机截图 `PortalDumps/metro_v14_guide_{scene,talk,dialogue_ui}.png` 验证材质线性色值、冷青提灯近光与 5 格物品栏零重叠。
+
+---
+
+## 2026-12-20 · 街机双游戏（贪吃蛇优化 + 终端风推箱子）与 Metro 三项创意新机制
+
+来源：总监 12-20 需求——只开发 Metro、不加复杂地形的前提下新增创意机制；排查街机贪吃蛇是否卡顿并附截图证据；街机新增终端风推箱子游戏。
+重跑脚本：`MetroSceneDev.Stage13_Run()`（幂等，含 `Stage11_Run` 文案同步 + 刷新 `METRO-OS` 灯箱）。
+
+| # | 对象（场景路径） | 原坐标 / 旋转 | 新坐标 / 旋转 | 原因 | 脚本 |
+|---|---|---|---|---|---|
+| 1 | `MC_ArcadeMarquee` 材质 / `MetroArcadeSnake` | 仅单游戏 LINE SNAKE（48×32） | 升级 96×64 终端风「METRO-OS」双游戏选单（LINE SNAKE 零卡顿重构 + BOX SHIFT 5 关推箱子） | 排查贪吃蛇性能并优化至 136.5 FPS / Update max 0.322ms；新增推箱子（撤销/重置/死锁警示/第 3 关吐币/全 5 关补电 +30%） | Stage10 / Stage11 / Stage13 |
+| 2 | `MetroGameplay/信号继电柱/信号柱_中段` **(新)** | — | (−45.45, 94.03, 102.00) / (0,−90,0) | 复明前耗 8 电强闪逼退 22m 暗影；复明后耗 8 电临时接地 48m 轨排 15 秒供玩家急穿 | Stage13 |
+| 3 | `MetroGameplay/信号继电柱/信号柱_北段` **(新)** | — | (−45.45, 94.03, 152.00) / (0,−90,0) | 同上，布置在站厅与车厢过轨板 N 咽喉段 | Stage13 |
+| 4 | `MetroGameplay/异常/03:15回声报时` **(新)** | — | (−46.60, 94.03, 134.00) | 挂载 `MetroClockAnomaly`：听见 03:15 报时须停步静默 3.5s（补电 +15 + 安全岛凝结 20 点「停摆铜铃」），奔跑则惊扰扣电并短黑 | Stage13 |
+| 5 | `MetroGameplay/相位残迹/相位残迹_隧道中段` **(新)** | — | (−49.20, 94.07, 76.00) | 探测器扫描 / 信号强闪显形出 25 点「相位干扰核心」并解锁残档 `metro_b7` | Stage13 |
+| 6 | `MetroGameplay/相位残迹/相位残迹_上层L2` **(新)** | — | (−21.00, 108.84, 184.00) | 同上，给上层 L2 探索提供探测器扫描回报 | Stage13 |
+
+验收（2026-12-20，含 `shantai-review` 7 项修复复测）：`Verify13` 通过（relays=2 / clockAnomaly=OK / hiddenAnomalies=2 / archivesTotal=8 / 3 枚独立奖励图标 `token`/`echo_bell`/`phase_core` 生成）；`PT_Snake` 20/20、`PT_ArcadeDual` 9/9、新机制全路径（含实帧 4m/s 奔跑惩罚、上层 L2 同层掉落、离站静默清理、继电柱光色切换）全过；控制台 0 Error；连续吃食物+转向复测 133.6 FPS（avg 7.48ms / p99 9.79ms / max 9.79ms / 0 帧 >33ms / Update max 0.218ms）。详细交接见 `production/levels/metro/HANDOVER-metro-v3.md`，截图：`PortalDumps/metro_v13_{arcade_cabinet_fp,arcade_menu,snake_96x64,sokoban_play,sokoban_clear,sokoban_allclear,signal_relay,echo_bell,hidden_phase}.png`。
+
+---
+
 ## 2026-12-19 · 总监三问修正（机制前置 / 街机挪位 / 过轨板）
 
 来源：总监 12-19 反馈——地图小、机制来得晚、东西浮在空中；街机找不到；复电后两条轨带电却没有木板走不了。

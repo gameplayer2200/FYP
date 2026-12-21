@@ -118,6 +118,14 @@ public class BatterySystem : MonoBehaviour
         else Notify();
     }
 
+    /// <summary>一次性补充电量（不播充电桩动画，用于应急补电 / 奖励回复）。</summary>
+    public void Recharge(float amount)
+    {
+        if (IsDead || amount <= 0f) return;
+        Battery = Mathf.Min(maxBattery, Battery + amount);
+        Notify();
+    }
+
     private void Die()
     {
         IsDead = true;
