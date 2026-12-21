@@ -77,6 +77,24 @@ public static class GameSettings
         }
     }
 
+    /// <summary>
+    /// 临时视野倍率（1 = 不干预）。给"推镜头"类的局部演出用——Metro 街机游玩时把视野收窄到屏幕上
+    /// （MetroArcadeSnake）。由 <see cref="ApplyFov"/> 每帧乘进目标值：相机视野仍然只有这一个写入者，
+    /// 演出方不要直接写 fieldOfView（GameFlow.Update 每帧 ApplyFov 会把它冲回去）。用完必须设回 1。
+    /// </summary>
+    public static float FovScale
+    {
+        get { return fovScale; }
+        set
+        {
+            float v = Mathf.Clamp(value, 0.1f, 1f);
+            if (Mathf.Approximately(v, fovScale)) return;
+            fovScale = v;
+            ApplyFov();
+        }
+    }
+    private static float fovScale = 1f;
+
     private static void Ensure()
     {
         if (data == null) data = new Data();
@@ -110,7 +128,7 @@ public static class GameSettings
             fovCam = cam;
             fovDefault = cam.fieldOfView;
         }
-        float target = data.fov > 0f ? data.fov : fovDefault;
+        float target = (data.fov > 0f ? data.fov : fovDefault) * fovScale;
         if (!Mathf.Approximately(cam.fieldOfView, target)) cam.fieldOfView = target;
     }
 

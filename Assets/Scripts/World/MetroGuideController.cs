@@ -64,10 +64,13 @@ public class MetroGuideController : MonoBehaviour, IInteractable
         if (blackout == null) blackout = FindObjectOfType<MetroBlackout>(true);
         if (clockAnomaly == null) clockAnomaly = FindObjectOfType<MetroClockAnomaly>(true);
         EnsureChimeClip();
+        // 交互中枢只从登记表选目标，不登记 = 永远按不到 E（走查 2026-12-20 第 1 条）
+        InteractionRegistry.Register(this);
     }
 
     private void OnDisable()
     {
+        InteractionRegistry.Unregister(this);
         if (talking) CloseDialogue(true);
     }
 
@@ -242,7 +245,7 @@ public class MetroGuideController : MonoBehaviour, IInteractable
         currentPages = new[]
         {
             "滴……这里是 03:15 站台广播。欢迎来到本站……噢，这条线的末班车其实已经停运十一年了。",
-            "别一直盯着我的表盘看，它只是坏在了三点十五分。现在整座站都停着电，顺着安全岛往南走，去配电房合上两处电闸。",
+            "别一直盯着我的表盘看，它只是坏在了三点十五分。现在整座站都停着电：先上东侧楼梯，到上层合上副闸；再顺着安全岛往南，去配电房推上主闸。",
             "要是黑暗里有什么东西贴近你，安全岛中段和北段立着【信号继电柱】——拍一下耗 8 点电，频闪能把它直接逼退。"
         };
     }
@@ -267,14 +270,16 @@ public class MetroGuideController : MonoBehaviour, IInteractable
         {
             bodyStyle = CrtTheme.Style(16, CrtTheme.Ink, wrap: true, pixel: false, bold: true);
             subStyle = CrtTheme.Style(12, CrtTheme.Done, wrap: false, pixel: false, bold: true);
-            footerStyle = CrtTheme.Style(12, CrtTheme.InkFaint, wrap: false, pixel: false, bold: false);
+            // 底部按键说明要能读：粗体 + 正常墨色（走查 2026-12-20 第 15 条）
+            footerStyle = CrtTheme.Style(12, CrtTheme.Ink, wrap: false, pixel: false, bold: true);
         }
 
         float W = CrtTheme.Px(640f);
         float H = CrtTheme.Px(186f);
-        var panel = new Rect((Screen.width - W) * 0.5f, Screen.height - H - CrtTheme.Px(152f), W, H);
+        // 底边压在提示条上方：HintToast 固定从屏高 0.74 起（HintToast.cs），原偏移 152 会让两者重叠（走查第 15 条）
+        var panel = new Rect((Screen.width - W) * 0.5f, Screen.height * 0.74f - CrtTheme.Px(14f) - H, W, H);
 
-        // 装甲终端对话框，稳稳落在 5 格物品栏上方，互不遮挡
+        // 装甲终端对话框：落在提示条之上、准心之下，三者互不遮挡
         var prev = GUI.color;
         CrtChassis.Plate(panel, 10f, 0.94f);
         CrtChassis.Nameplate(new Rect(panel.x, panel.y, panel.width, CrtTheme.Px(28f)),

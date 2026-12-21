@@ -134,6 +134,7 @@ Assets/Material/     FYP 自制材质
   - 快照里的 `world` / `position` / `yaw` / `pitch` / `playedSeconds` 目前**只用于档位卡的展示与统计，不参与落位**（`SaveSystem.TakePlacement()` 暂无调用方）：`SaveSystem` 的类注释描述过「World 层落位器按快照把人放回原位」，与本节「读档回实验室出生点」冲突时**以本节为准**；要改成回原位需先改这条规则并补 World 层落位器。
   - 删档 = 主菜单 `ARCHIVE` 子页里删对应档位（`SaveSystem.Delete(slot)`）；删空后该行副行显示 `SLOT n · EMPTY` 并变回 `NEW GAME`。删档不动 `settings.json`，也不动其他档位。
 - **暂停**：`GamePause`（Core 静态闸门）冻结 `Time.timeScale`、`AudioListener.pause`；**凡是直接读 `Input` 的脚本都要在开头 `if (GamePause.Paused) return;`**（只把时间归零挡不住按键）。新增输入点时照抄。指针的放出 / 锁回只由暂停菜单和回收商店管。
+- **相机视野（FOV）只有一个写入者**：`GameFlow.Update` **每帧**调 `GameSettings.ApplyFov()` 把设置里的视野写回玩家相机。局部"推镜头"（如 Metro 街机游玩时收窄视野）**不要直接写 `cam.fieldOfView`**（下一帧就被冲回去），改写 `GameSettings.FovScale`（默认 1，`ApplyFov` 会乘进目标值；用完设回 1）。
 - **UI 视觉语言（2026-12-19 重画：机体装甲 + 机器视觉）**：屏幕是机器人自己的视觉系统，所以 UI 画成**它身上的零件**——面板 = 装甲板（`CrtChassis.Plate`：炭钢底 + 上下板厚倒角 + 内嵌暗缝 + 机柜网格 `CrtTheme.Scan` + 四角铆钉 + **双线**切角框 `CrtTheme.Frame`），标题带 = 铭牌（`CrtChassis.Nameplate`：冷青竖标 + 散热格栅 + 状态灯），按钮悬停 = 一对机械卡爪夹上来（`CrtChassis.Clamps`），不是"发光"。配色不变：冷白刻印字 `Ink` / **冷青光学色** `Done` / 烧橙 `Warn` / 锈红 `Danger`（**主色禁用暖黄/琥珀**，橙只作警示）。`CrtTheme.Panel` / `LightPanel` 已按此实现，HUD 面板、订单板、残档窗、播报、暂停与设置、交互标签全部继承。回收商店是全屏机构报表式列表。
   - **动效基础设施（2026-12-19，用户明确"动效满意"，改 UI 别把动效改没了）**：`Core/UiMotion`（按键指数平滑 `To` / 入场进度 `Progress` / 翻转检测 `SetFlag` / 错峰 `Stagger`，全部 unscaled，暂停时照常播；**键名由调用方拼，同一屏内不重名**）+ `Core/UiFx`（斜纹 `Hazard`、扫光 `Sweep`、扫描线 `ScanLine`、示波线 `Wave`、刻度尺 `Ruler`、点阵环 / 扫描臂、浮尘、面板开机 `PanelBoot` / 遮罩 `Veil`）。已接线：按钮悬停平滑 + 进入瞬间扫光 + 按下回弹；主菜单入场（标题逐字打出、按钮错峰滑入、扫描终端主图开机）；暂停菜单 / 主菜单各模态页换页时的面板开机；滑条显示值平滑。**逐帧变化的透明度一律走 `GUI.color`，不要逐帧改颜色去建 `GUIStyle`**（样式按颜色缓存，会被撑爆）。
   - **主菜单主图 = 手持扫描终端**（`MainMenu.DrawScannerArt`）：装甲外壳 + 上下滚动斜纹带 + 镜筒（点阵环 + 切角镜座 + 扫描臂 + 回波点）+ 示波窗 + 刻度游标 + 传感桅杆 / 两侧关节模块 / 底部线缆。**不画门**（主题是《致命公司》那一路的工业终端，不是"门缝透光"）。
@@ -207,6 +208,7 @@ return ok + " :: " + (string)args[0];
 18. **Unity 在后台时锁指针报 `Failed to confine the cursor - ClipCursor failed: 拒绝访问。`**：引擎自己打的 error，只在编辑器不在前台时出现（MCP 自动化 Play 的常态），前台手动 Play 不会；与脚本无关，`Cursor.lockState` 照样报 Locked。
 19. **Console 开了 Collapse**：内容相同的日志被合并成一条——世界第二次预载时 `[WorldStreamer] 开始预载世界 …` 不再显示。别据此断定"没执行"，要看带时间 / 帧号的日志或直接读状态。
 20. **场景切换类操作别用 `GameFlow` 之外的写法**：直接 `SceneManager.LoadScene` 会留下上一局的装卸记账、`WorldPresence`、张力 / 撤离窗口等静态状态（主菜单里张力导演会继续跑）。一律走 `GameFlow.StartNewGame / LoadSavedGame / GoToMenu`。
+21. **已入库的 Standard 材质一调 `SetTexture` / `SetColor` 再存盘，`_EMISSION` 关键字会被剥掉**（2026-12-20 实测，全新内存材质不会）：Metro 末班头灯「黑方块」的根因就是创建时开了关键字、随后 `SetTexture(_EmissionMap)` 又抹了。编辑器脚本改这类材质时**关键字放最后开**、判断用 `shaderKeywords` 列表（`IsKeywordEnabled` 连全局状态一起算，会误判成"已开"）；使用方（`MetroLastArrival` / `MetroClockAnomaly`）另有运行时 `EnableKeyword` 兜底。
 
 
 ## 8. 当前状态

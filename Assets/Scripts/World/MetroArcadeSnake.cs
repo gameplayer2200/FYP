@@ -11,6 +11,7 @@ using UnityEngine;
 ///       2. 《轨箱调度 (BOX SHIFT)》：5 关经典推箱子，WASD 推箱、Z 撤销、R 重置、死角警示，过第 3 关吐代币，全 5 关通关额外应急补电 +30；
 ///   · 性能优化：按需脏标记重绘（倒计时仅变字时重绘、闪烁按固定 0.22s 节拍）+ 预缓存 8-bit 方波音效池（零 GC 抖动）；
 ///   · 游玩期间复用 <see cref="PlayerInputGate"/> 冻结移动，随时按 E 退出并解锁（离屏 3.5m / 组件下线自动解锁）。
+///   · 游玩时视野经 <see cref="GameSettings.FovScale"/> 收窄到屏幕上（不挪相机），退出平滑还原到玩家设置的视野。
 /// </summary>
 [DisallowMultipleComponent]
 public class MetroArcadeSnake : MonoBehaviour, IInteractable
@@ -58,11 +59,19 @@ public class MetroArcadeSnake : MonoBehaviour, IInteractable
     [SerializeField] private string recordHint = "机器记下了你的成绩。";
     [SerializeField] private string sokobanBonusHint = "轨箱调度全 5 关通过！备用电容应急补电 +30%。";
 
+    [Header("镜头（走查 2026-12-20 第 13 条：屏幕太小、看不清）")]
+    [Tooltip("游玩时视野收窄到玩家设置视野的这个倍率。不挪相机：挪相机会穿柜体、看见自己机体")]
+    [SerializeField] private float focusFovScale = 0.45f;
+    [Tooltip("收窄 / 还原的过渡秒数")]
+    [SerializeField] private float focusFovSeconds = 0.35f;
+
     // —— 运行时状态 ——
     private State state = State.Idle;
     private MetroArcadeCanvas canvas;
     private MaterialPropertyBlock block;
     private readonly MetroArcadeSokoban sokoban = new MetroArcadeSokoban();
+    private float focusBlend;      // 0 = 视野还原，1 = 完全收窄
+    private bool focusApplied;     // FovScale 当前是否被本组件改写过（需要还原）
 
     private readonly List<Vector2Int> snake = new List<Vector2Int>(64);
     private Vector2Int dir, lastQueued;
@@ -135,6 +144,7 @@ public class MetroArcadeSnake : MonoBehaviour, IInteractable
         MetroBlackout.OnPowerRestored -= HandlePowerRestored;
         ReleaseLock();
         RestoreScreen();
+        ResetFocusFov();
     }
 
     private void HandlePowerRestored() { RefreshLabel(); }
@@ -203,9 +213,36 @@ public class MetroArcadeSnake : MonoBehaviour, IInteractable
         lockedByMe = false;
     }
 
+    // ------------------------------------------------------------------ 镜头
+
+    /// <summary>游玩时把视野平滑收窄到屏幕上；退出时平滑还原。只改 GameSettings.FovScale，不直接写相机。</summary>
+    private void TickFocusFov(bool focus)
+    {
+        if (!focusApplied && !focus) return;
+        float step = focusFovSeconds > 0f ? Time.unscaledDeltaTime / focusFovSeconds : 1f;
+        focusBlend = Mathf.Clamp01(focusBlend + (focus ? step : -step));
+        if (focusBlend <= 0f)
+        {
+            ResetFocusFov();
+            return;
+        }
+        float k = focusBlend * focusBlend * (3f - 2f * focusBlend);   // smoothstep：起收都缓
+        GameSettings.FovScale = Mathf.Lerp(1f, focusFovScale, k);
+        focusApplied = true;
+    }
+
+    private void ResetFocusFov()
+    {
+        focusBlend = 0f;
+        focusApplied = false;
+        GameSettings.FovScale = 1f;
+    }
+
     private void Update()
     {
         if (GamePause.Paused) return;
+        // Idle 态也要跑：退出后的视野还原没人推进就会一直窄着
+        TickFocusFov(state != State.Idle);
         if (state == State.Idle) return;
 
         if (PlayerRef.Root != null && screenRenderer != null
