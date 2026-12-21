@@ -36,7 +36,16 @@ public static partial class MetroSceneDev
     [MenuItem(ReviewMenu + "19 街机状态灯")]
     public static void RF19_ArcadeLamp() { RunReviewFix("19", EnsureArcadeStatusLamp); }
 
-    [MenuItem(ReviewMenu + "全部执行（3/4/9/10/16/19）")]
+    [MenuItem(ReviewMenu + "11 三色线缆同色自发光")]
+    public static void RF11_WireCables() { RunReviewFix("11", FixWireCableEmission); }
+
+    [MenuItem(ReviewMenu + "11 玩家手电参数同步到类默认值（在 SpecimenLab 场景执行）")]
+    public static void RF11_FlashlightDefaults() { RunReviewFix("11", FixFlashlightDefaults); }
+
+    [MenuItem(ReviewMenu + "17 复明级联音效接线")]
+    public static void RF17_CascadeClip() { RunReviewFix("17", WireRestoreCascadeClip); }
+
+    [MenuItem(ReviewMenu + "全部执行（3/4/9/10/16/19/11/17）")]
     public static void RF_All()
     {
         RF03_HeadlightGlow();
@@ -45,6 +54,20 @@ public static partial class MetroSceneDev
         RF10_DoorSpot();
         RF16_ExitPlate();
         RF19_ArcadeLamp();
+        RF11_WireCables();
+        RF17_CascadeClip();
+    }
+
+    /// <summary>走查第 17 条：给场景里的 MetroBlackout 接上复明级联的继电器合闸声（与主闸同一条 breaker_surge.wav）。</summary>
+    public static string WireRestoreCascadeClip()
+    {
+        var bo = UnityEngine.Object.FindObjectOfType<MetroBlackout>(true);
+        if (bo == null) return "MetroBlackout NOT FOUND";
+        var clip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Metro/breaker_surge.wav");
+        SetPrivate(bo, "restoreCascadeClip", clip);
+        EditorUtility.SetDirty(bo);
+        EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
+        return "MetroBlackout.restoreCascadeClip = " + (clip != null ? clip.name + " (" + clip.length.ToString("F2") + "s)" : "null");
     }
 
     /// <summary>走查修复 9：两座落地站钟各转 180°，钟盘从「各朝来路」改成都朝门区——出生点第一眼看得到钟盘，03:15 倒转也看得见。</summary>
@@ -95,5 +118,32 @@ public static partial class MetroSceneDev
         }
         if (n > 0) EditorSceneManager.MarkSceneDirty(scene);
         return "door-area kit spots tuned: " + n + sb;
+    }
+
+    /// <summary>
+    /// 走查第 11 条：Flashlight 的开角 / 强度 / 近身补光改在类默认值里，但 SpecimenLab 的 player 上有一个
+    /// 场景级新增的 Flashlight 组件序列化着旧值（36 / 3.6 / 0.7）——改类默认值对它无效。
+    /// 把当前打开场景里所有 Flashlight 组件的这三项同步成类默认值（幂等；在 SpecimenLab 场景执行）。
+    /// </summary>
+    public static string FixFlashlightDefaults()
+    {
+        var defaults = new Flashlight();
+        var F = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+        float angle = (float)typeof(Flashlight).GetField("spotAngle", F).GetValue(defaults);
+        float inten = (float)typeof(Flashlight).GetField("intensity", F).GetValue(defaults);
+        float fill = (float)typeof(Flashlight).GetField("fillIntensity", F).GetValue(defaults);
+        int n = 0;
+        foreach (var fl in UnityEngine.Object.FindObjectsOfType<Flashlight>(true))
+        {
+            var so = new SerializedObject(fl);
+            so.FindProperty("spotAngle").floatValue = angle;
+            so.FindProperty("intensity").floatValue = inten;
+            so.FindProperty("fillIntensity").floatValue = fill;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(fl);
+            n++;
+        }
+        if (n > 0) EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
+        return "flashlight comps synced to class defaults (" + angle + "° / " + inten + " / fill " + fill + "): " + n + " in " + SceneManager.GetActiveScene().name;
     }
 }

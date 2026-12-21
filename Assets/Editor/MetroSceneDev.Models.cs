@@ -150,9 +150,28 @@ public static partial class MetroSceneDev
         CreateFlatMat("MC_CableRed", "B3261E", 0.05f, 0.4f);
         CreateFlatMat("MC_CableYellow", "D6A412", 0.05f, 0.4f);
         CreateFlatMat("MC_CableBlue", "1F4FA8", 0.05f, 0.4f);
+        // 走查 2026-12-20 第 11 条：三色线在手电下分不出颜色——给线缆一点同色自发光
+        FixWireCableEmission();
         AssetDatabase.SaveAssets();
         sb.AppendLine("materials synced: " + n + " -> " + MatDir);
         return sb.ToString();
+    }
+
+    /// <summary>三色线缆同色自发光（走查 2026-12-20 第 11 条）。关键字放最后开：Standard 材质 SetColor 后存盘会剥掉 _EMISSION（AGENTS.md §7 #21）。</summary>
+    public static string FixWireCableEmission()
+    {
+        var sb = new StringBuilder();
+        foreach (var name in new[] { "MC_CableRed", "MC_CableYellow", "MC_CableBlue" })
+        {
+            var mat = McMaterial(name);
+            if (mat == null) { sb.Append(name + "=MISSING "); continue; }
+            mat.SetColor("_EmissionColor", mat.color * 0.55f);
+            if (Array.IndexOf(mat.shaderKeywords, "_EMISSION") < 0) mat.EnableKeyword("_EMISSION");
+            EditorUtility.SetDirty(mat);
+            sb.Append(name + "=" + mat.GetColor("_EmissionColor").ToString("F2") + " ");
+        }
+        AssetDatabase.SaveAssets();
+        return sb.ToString().Trim();
     }
 
     // =====================================================================

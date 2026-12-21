@@ -6,7 +6,7 @@
 
 ## 2026-12-20 · 玩家视角走查修复（第一、二组）
 
-来源：`player-review-2026-12-20.md` 第一、二组 13 条（总监口头「建议直接做的先做」；第三组拍板项未动）。重跑：菜单 `FYP/Metro/走查修复(2026-12-20)/全部执行`（`MetroSceneDev.Review20261220.cs`，幂等；生成层面的修正已写回 Stage8 / Stage9 / Stage13，重跑阶段脚本不会改回去）。
+来源：`player-review-2026-12-20.md` 第一、二组 13 条（总监口头「建议直接做的先做」）+ 第三组已拍板 4 条（8 / 11 / 17 / 20，仍挂起 6 / 12 / 3-射灯 / 18）。重跑：菜单 `FYP/Metro/走查修复(2026-12-20)/全部执行`（`MetroSceneDev.Review20261220.cs`，幂等；生成层面的修正已写回 Stage7 / Stage8 / Stage9 / Stage13 / Models，重跑阶段脚本不会改回去）。
 
 | # | 对象（场景路径） | 原坐标 / 旋转 / 值 | 新坐标 / 旋转 / 值 | 原因 | 脚本 |
 |---|---|---|---|---|---|
@@ -20,6 +20,9 @@
 | 8 | `MetroGameplay/相位残迹/相位残迹_隧道中段/相位微芒`、`…_上层L2/相位微芒` | scale 0.14 | scale 0.20 | 微芒几乎看不见（第 14 条）；HDR 倍率 2.2 在 `MetroHiddenAnomaly.moteBrightness` | Stage13 |
 | 9 | `MetroGameplay/复明显形/轨排带电指示` 网格 `metro_rail_live_indicators.asset` | 顶点含世界高度 → 包围盒中心 y 188.3 | 本地坐标 → 世界 y 94.42 | 挂点父链已抬 +93.9，灯落在轨道上方 94 m（第 4 条） | Stage9 `BuildRailIndicatorMesh(Transform)` / `RebakeRailIndicators` |
 | 10 | `MC_HeadlightGlow.mat`（末班头灯光斑 + 03:15 回声光环共用） | Opaque、无 `_EMISSION`、贴图 A=255 | Fade（_Mode 2 / 5-10 混合 / 队列 3000）、`_EMISSION`、贴图 A 柔边 | 头灯是黑方块（第 3 条）；根因与运行时兜底见走查文档 §11 | Stage9 `HeadlightGlowMaterial` / `FixHeadlightGlow` |
+| 11 | `线_红线 / 线_黄线 / 线_蓝线` 的线缆材质 `MC_CableRed / MC_CableYellow / MC_CableBlue` | 平涂、无自发光 | 加同色自发光 ×0.55，`_EMISSION` 关键字最后开 | 三色线在手电下分不出颜色（第 11 条 Metro 半） | Models `FixWireCableEmission` |
+| 11 | `SpecimenLab.unity` → `player` 上的 `Flashlight`（场景级新增组件） | 开角 36 / 强度 3.6 / 近身补光 0.7 | 55 / 4.0 / 1.5（= 类默认值） | 改类默认值对场景里已序列化的组件无效（第 11 条） | `FixFlashlightDefaults`（在 SpecimenLab 场景执行） |
+| 17 | `MetroBlackout` 组件（`MetroGameplay`） | 复明 = 瞬时 `RestoreAllBase` | `restoreCascadeClip` = `breaker_surge.wav`，间隔 0.35 秒，音量 0.4；级联代码在 `MetroBlackout.RestoreCascadeRoutine` | 复明要有看得见听得着的反馈（第 17 条） | Stage7 / `WireRestoreCascadeClip` |
 
 验收（2026-12-20）：编译 0 Error；Play 抽查第 1/3/4/5/7/10/13/14/15/16/19 条通过（截图在本机 `Temp/MetroReview/`，未入库）；一键菜单六项全部幂等重跑通过。
 

@@ -102,12 +102,33 @@ public class MetroLightController : MonoBehaviour
         ApplyGroup(index, flicker);
     }
 
-    /// <summary>唯一由 MetroBlackout.RestoreAll 调用：全站复明并清理所有旧异常覆写。</summary>
+    /// <summary>全站瞬时复明并清理所有旧异常覆写：MetroBlackout.RestoreAll 的非 Play 路径与级联收尾兜底。</summary>
     public void RestoreAllBase()
     {
         EnsureInitialized();
         if (baseLit == null) return;
+        ClearRestoreBlocks();
         for (int i = 0; i < baseLit.Length; i++) baseLit[i] = true;
+        for (int i = 0; i < baseLit.Length; i++)
+        {
+            if (groups[i] != null) groups[i].SetOn(true, false);
+        }
+    }
+
+    /// <summary>
+    /// 复明级联的第一步（走查 2026-12-20 第 17 条）：只清掉异常覆写 / EMF / 事件锁，逻辑供电不动——
+    /// 轮到的灯组由 MetroBlackout 逐组 SetBaseState(true) 再闪两下。
+    /// 不能像瞬时复明那样提前把 baseLit 全置真：级联期间任何 ApplyGroup（暗影退场的 ClearOverrides、
+    /// 继电柱收尾……）都会把还没轮到的组直接点亮，级联就散了。
+    /// </summary>
+    public void BeginRestoreCascade()
+    {
+        EnsureInitialized();
+        ClearRestoreBlocks();
+    }
+
+    private void ClearRestoreBlocks()
+    {
         overrides.Clear();
         if (activeEmfStormOwner != null)
         {
@@ -115,10 +136,6 @@ public class MetroLightController : MonoBehaviour
             activeEmfStormOwner = null;
         }
         activeEventOwner = null;
-        for (int i = 0; i < baseLit.Length; i++)
-        {
-            if (groups[i] != null) groups[i].SetOn(true, false);
-        }
     }
 
     /// <summary>大型异常互斥锁（电磁风暴 / 幽灵进站），同一时刻只放行一个。</summary>
