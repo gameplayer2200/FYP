@@ -296,6 +296,7 @@
 | 现象 | 根因（实测复现） | 修法 | 复测 |
 |---|---|---|---|
 | 走到南端堆梯旁读「配电纸条」后人物卡死、动不了 | `ArchiveReader.Update` 的 E / Esc 关窗分支只做了 `entry = null`，没有还原输入闸门；而它打开期间每帧 `PlayerInputGate.Set(true)`，`PlayerMovement` 见 `Locked` 就早退——**读任何残档都会卡**，只是总监恰好在南端第一次读 | 关窗分支改走 `ShutDown()`（置空 + `Set(hadLockBefore)`）；AGENTS.md §7 #23 记成通用规则 | Play 复现：修前关窗后 `Locked=true / CanAct=false` 持续；修后关窗分支、静态 `Close()`、`OnDisable` 三条路径 `CanAct` 均恢复为 true。真实 E 键需人手确认（编辑器里键盘事件送不进 `Input`） |
+| （review 发现）归途门在黑暗中自发光——第 11 条的运行时兜底 `PowerCabinet.EnsureWireEmissionKeywords` / `MetroPoweredReveal.EnsureEmissionKeywords` 沿渲染器摸到**共享材质** `MetroWire_2`（隐藏的蓝线宿主圆柱、绝缘子 glb 模型与归途门门体共用），开了 `_EMISSION`；且 `MetroWire_0/1/2.mat` 被存盘写入了关键字 | 两处兜底改为只碰 `MC_` 开头的自制材质；三份 `MetroWire_*.mat` 回滚到上一提交 | 灯组全灭对比截图：修前门是一块均匀发亮的浅蓝（`13c_review_door_emission_dark.png`），修后是受门口信标灯照亮、有明暗层次的深蓝（`14_review_fix_door_dark.png`）；`MC_Cable*` / `MC_RailLive` 的兜底不受影响 |
 
 ---
 

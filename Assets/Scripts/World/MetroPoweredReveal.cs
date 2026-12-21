@@ -43,8 +43,10 @@ public class MetroPoweredReveal : MonoBehaviour
     }
 
     /// <summary>
-    /// 复明显形用的自发光材质（轨排带电指示灯的 MC_RailLive 等）在编辑器里一存盘就可能被剥掉 _EMISSION
-    ///（AGENTS.md §7 #21）——点亮时兜底开一次，别让指示灯变成黑板。只动共享材质的关键字，不改颜色。
+    /// 复明显形用的自制自发光材质（轨排带电指示灯的 MC_RailLive 等）在编辑器里一存盘就可能被剥掉 _EMISSION
+    ///（AGENTS.md §7 #21）——点亮时兜底开一次，别让指示灯变成黑板。只动关键字，不改颜色。
+    /// 只碰 MC_ 开头的材质：复明显形里还有 glb 模型（绝缘子等）带着 glTFast 导入的 MetroWire_*，
+    /// 那是和归途门共用的共享材质，开了关键字门就会自发光（2026-12-20 review 发现的回归）。
     /// </summary>
     private void EnsureEmissionKeywords()
     {
@@ -56,6 +58,7 @@ public class MetroPoweredReveal : MonoBehaviour
                 foreach (var m in r.sharedMaterials)
                 {
                     if (m == null || !m.HasProperty("_EmissionColor")) continue;
+                    if (!m.name.StartsWith("MC_", System.StringComparison.Ordinal)) continue;
                     if (m.GetColor("_EmissionColor").maxColorComponent > 0f
                         && System.Array.IndexOf(m.shaderKeywords, "_EMISSION") < 0)
                         m.EnableKeyword("_EMISSION");

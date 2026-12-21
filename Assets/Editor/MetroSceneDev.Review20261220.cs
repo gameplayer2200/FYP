@@ -127,11 +127,14 @@ public static partial class MetroSceneDev
     /// </summary>
     public static string FixFlashlightDefaults()
     {
-        var defaults = new Flashlight();
         var F = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+        // 别用 new Flashlight()：Unity 会报「You are trying to create a MonoBehaviour using the 'new' keyword」
+        var tmp = new GameObject("__flashlight_defaults");
+        var defaults = tmp.AddComponent<Flashlight>();
         float angle = (float)typeof(Flashlight).GetField("spotAngle", F).GetValue(defaults);
         float inten = (float)typeof(Flashlight).GetField("intensity", F).GetValue(defaults);
         float fill = (float)typeof(Flashlight).GetField("fillIntensity", F).GetValue(defaults);
+        UnityEngine.Object.DestroyImmediate(tmp);
         int n = 0;
         foreach (var fl in UnityEngine.Object.FindObjectsOfType<Flashlight>(true))
         {
