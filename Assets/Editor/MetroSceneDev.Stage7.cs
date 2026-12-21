@@ -243,6 +243,14 @@ public static partial class MetroSceneDev
             SetPrivate(cab, "restoreClip", clipSurge);
             sb.AppendLine("PowerCabinet wired -> subBreaker + arc/surge SFX");
         }
+        // 走查 2026-12-20 第 17 条：复明级联（灯组从配电室往北依次点亮）的继电器合闸声，与主闸同一条 breaker_surge
+        var blackout = UnityEngine.Object.FindObjectOfType<MetroBlackout>(true);
+        if (blackout != null)
+        {
+            SetPrivate(blackout, "restoreCascadeClip", clipSurge);
+            EditorUtility.SetDirty(blackout);
+            sb.AppendLine("MetroBlackout wired -> restoreCascadeClip");
+        }
 
         // 4) 6 处可回收废料（ScrapPickup，接入实验室 SalvageShop 经济闭环）
         var scrapsRoot = EnsureChild(root, "废料");

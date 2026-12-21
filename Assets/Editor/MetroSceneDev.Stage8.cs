@@ -365,6 +365,7 @@ public static partial class MetroSceneDev
                     {
                         KeepOnlyNode(vis, "ExitBox");
                         vis.name = "MC_EXIT牌";
+                        ApplyExitPlate(vis);   // 走查 2026-12-20 第 16 条：套件牌面带朝左箭头，换成无箭头牌面
                         sb.AppendLine("exit sign above door @ " + vis.transform.position.ToString("F2") + " (door top " + b.max.y.ToString("F2") + ")");
                     }
                 }
@@ -386,6 +387,77 @@ public static partial class MetroSceneDev
         EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
         AssetDatabase.SaveAssets();
         return sb.ToString();
+    }
+
+    // ---------- EXIT 牌面（走查 2026-12-20 第 16 条）----------
+
+    private const string ExitPlateTexPath = "Assets/Art/Props/MetroCustom/metro_exit_plate.png";
+    private const string ExitPlateMatPath = "Assets/Material/MetroCustom/MC_ExitPlate.mat";
+
+    /// <summary>无箭头 EXIT 牌面：沿用套件牌面的橄榄绿底（图集采样 #49582D）+ 像素字 EXIT 居中放大，去掉那枚朝左的箭头。</summary>
+    private static Texture2D ExitPlateTexture()
+    {
+        const int w = 119, h = 61;   // 与图集里原牌面同尺寸
+        var px = new Color32[w * h];
+        var bg = Px("49582D"); var bgDark = Px("3C4A25"); var frame = Px("2E3820"); var ink = Px("E9E4DC");
+        Fill(px, bg);
+        var rnd = new System.Random(20261220);
+        for (int i = 0; i < px.Length; i++) if (rnd.NextDouble() < 0.10) px[i] = bgDark;   // 套件像素牌那种脏点
+        for (int x = 0; x < w; x++) { px[x] = frame; px[(h - 1) * w + x] = frame; }
+        for (int y = 0; y < h; y++) { px[y * w] = frame; px[y * w + w - 1] = frame; }
+        const int s = 7;   // 3×5 像素字 ×7：EXIT 宽 4×4×7−7 = 105，高 35
+        DrawText(px, w, h, "EXIT", (w - (4 * 4 * s - s)) / 2, (h - 5 * s) / 2, ink, s);
+        return SavePixelTexture(ExitPlateTexPath, px, w, h);
+    }
+
+    /// <summary>从套件的 MC_ExitG 复制一份，换贴图，并把 _MainTex_ST 从图集子区改回整张（牌面网格 UV 本来就是 0~1）。</summary>
+    private static Material EnsureExitPlateMaterial()
+    {
+        var tex = ExitPlateTexture();
+        var m = AssetDatabase.LoadAssetAtPath<Material>(ExitPlateMatPath);
+        if (m == null)
+        {
+            var src = AssetDatabase.LoadAssetAtPath<Material>("Assets/Material/MetroCustom/MC_ExitG.mat");
+            m = src != null ? new Material(src) : new Material(Shader.Find("Standard"));
+            m.name = "MC_ExitPlate";
+            AssetDatabase.CreateAsset(m, ExitPlateMatPath);
+        }
+        m.SetTexture("_MainTex", tex);
+        m.SetTextureScale("_MainTex", Vector2.one);
+        m.SetTextureOffset("_MainTex", Vector2.zero);
+        if (m.HasProperty("_EmissionMap"))
+        {
+            m.SetTexture("_EmissionMap", tex);
+            m.SetTextureScale("_EmissionMap", Vector2.one);
+            m.SetTextureOffset("_EmissionMap", Vector2.zero);
+        }
+        if (System.Array.IndexOf(m.shaderKeywords, "_EMISSION") < 0) m.EnableKeyword("_EMISSION");
+        EditorUtility.SetDirty(m);
+        AssetDatabase.SaveAssets();
+        return m;
+    }
+
+    private static void ApplyExitPlate(GameObject vis)
+    {
+        var mat = EnsureExitPlateMaterial();
+        int n = 0;
+        foreach (var r in vis.GetComponentsInChildren<Renderer>(true))
+        {
+            if (!r.name.EndsWith("MC_ExitG", StringComparison.Ordinal)) continue;
+            r.sharedMaterial = mat;
+            n++;
+        }
+        if (n == 0) Debug.LogWarning("MC_EXIT牌：没找到 *MC_ExitG 牌面渲染器");
+    }
+
+    /// <summary>走查修复 16：给场景里现成的 MC_EXIT牌 换无箭头牌面（幂等）。</summary>
+    public static string FixExitPlate()
+    {
+        var go = GameObject.Find("MC_EXIT牌");
+        if (go == null) return "MC_EXIT牌 NOT FOUND";
+        ApplyExitPlate(go);
+        EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
+        return "exit plate -> " + ExitPlateMatPath + " + " + ExitPlateTexPath;
     }
 
     /// <summary>一套 GLB 里含多个独立节点时，只留下指定节点的网格并把它们归到原点。</summary>

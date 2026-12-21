@@ -53,6 +53,11 @@ public class MetroTrackHazard : MonoBehaviour
     [SerializeField] private float railPush = 1.2f;
     [SerializeField] private float railCooldown = 2f;
     [SerializeField] private string railText = "轨排带电！（电量 -15）过轨要走板子。";
+    [Header("复电预警")]
+    [Tooltip("合闸瞬间给一次预警（设计稿 gameplay-v2 §4.2「合闸瞬间提示」），不等玩家踩轨才教")]
+    [SerializeField] private string railLiveText = "轨排已带电——过轨走板子；拍信号继电柱可让附近钢轨短路 15 秒。";
+    [Tooltip("延后这么久再弹：合闸那条「电闸合上」提示条同一帧先占屏，提示条是单槽、新的盖旧的")]
+    [SerializeField] private float railLiveHintDelay = 2.6f;
 
     [Header("末班进站")]
     [SerializeField] private float surgeDrain = 40f;
@@ -112,7 +117,18 @@ public class MetroTrackHazard : MonoBehaviour
         activeGroundZones.Clear();
     }
 
-    private void HandleRestored() { IsLive = true; }
+    private void HandleRestored()
+    {
+        IsLive = true;
+        StartCoroutine(ShowRailLiveHintRoutine());
+    }
+
+    private IEnumerator ShowRailLiveHintRoutine()
+    {
+        yield return new WaitForSeconds(railLiveHintDelay);
+        if (IsLive) HintToast.Show(railLiveText, 4f);
+    }
+
     private void HandlePeakBegin() { IsArrivalPeak = true; taughtThisPeak = false; }
     private void HandlePeakEnd() { IsArrivalPeak = false; }
 

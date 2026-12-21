@@ -23,6 +23,8 @@ public class MetroHiddenAnomaly : MonoBehaviour
     [SerializeField] private string archiveIdToUnlock = "metro_b7";
     [SerializeField] private float scanRadiusBonus = 1.5f;
     [SerializeField] private string revealHint = "扫描波锁定相位残迹——显形出「相位干扰核心」（25 点废料）！";
+    [Tooltip("未显形时青光微芒的 HDR 亮度倍率（走查 2026-12-20 第 14 条：原亮度在暗场景里几乎看不见）")]
+    [SerializeField] private float moteBrightness = 2.2f;
 
     private static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
 
@@ -105,23 +107,33 @@ public class MetroHiddenAnomaly : MonoBehaviour
             // 未显形时：淡青相位锚点低频呼吸闪烁
             if (moteRenderer != null)
             {
-                float k = 0.25f + 0.55f * Mathf.Abs(Mathf.Sin(Time.time * 2.4f));
+                float k = (0.25f + 0.55f * Mathf.Abs(Mathf.Sin(Time.time * 2.4f))) * moteBrightness;
                 moteRenderer.GetPropertyBlock(block);
                 block.SetColor(EmissionColor, new Color(0.18f, 0.95f, 0.82f) * k);
                 moteRenderer.SetPropertyBlock(block);
             }
 
-            // 玩家首次靠近 10m 内给一次微弱提示，引导按 F 扫描
+            // 玩家首次靠近 10m 内给一次提示：有探测器教扫描；没有则指向继电柱强闪
+            // （复电后继电柱切到接地模式、不再广播强闪，所以复电后不能再指过去）
             if (!hintGiven && hintCooldown <= 0f && PlayerRef.Root != null)
             {
                 if (Vector3.Distance(PlayerRef.Root.position, transform.position) <= 10f)
                 {
                     hintGiven = true;
                     hintCooldown = 30f;
-                    HintToast.Show("空气里有相位畸变的滋滋声——切到探测器按 F 扫一扫附近。", 3.2f);
+                    HintToast.Show(BuildApproachHint(), 3.6f);
                 }
             }
         }
+    }
+
+    private string BuildApproachHint()
+    {
+        if (PlayerGear.HasEmfDetector)
+            return "空气里有相位畸变的滋滋声——切到探测器按 F 扫一扫附近。";
+        if (MetroBlackout.PowerRestored)
+            return "空气里有相位畸变的滋滋声——没有探测器读不出它，下次从实验室带一台再来。";
+        return "空气里有相位畸变的滋滋声——手边没有探测器？拍一下附近的信号继电柱，强闪也能把它逼出来。";
     }
 
     private void ApplyPhaseState(bool solid)

@@ -219,6 +219,9 @@ public class MetroLastArrival : MonoBehaviour
             glow.transform.localScale = Vector3.one * glowSize;
             var r = glow.GetComponent<Renderer>();
             r.sharedMaterial = glowMaterial;
+            // 走查 2026-12-20 第 3 条：这份 Standard 材质在编辑器里一存盘就会被剥掉 _EMISSION（光斑成黑方块），
+            // 运行时在这里兜底开一次——光环（MetroClockAnomaly）那边同样处理
+            glowMaterial.EnableKeyword("_EMISSION");
             r.shadowCastingMode = ShadowCastingMode.Off;
             r.receiveShadows = false;
             glow.SetActive(false);

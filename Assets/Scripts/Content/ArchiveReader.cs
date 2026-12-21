@@ -78,7 +78,10 @@ public class ArchiveReader : MonoBehaviour
             }
             else
             {
-                entry = null;
+                // 关窗必须走 ShutDown：它在置空 entry 的同时把输入闸门还原成打开前的状态。
+                // 以前这里只写 entry = null——可上面每帧都在 Set(true)，关窗后再没人解开，
+                // 人物就卡在原地动不了（2026-12-20 实测：南端堆梯旁读「配电纸条」后必现）。
+                ShutDown();
             }
             return;
         }

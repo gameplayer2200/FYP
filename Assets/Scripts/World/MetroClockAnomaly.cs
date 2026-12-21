@@ -326,6 +326,8 @@ public class MetroClockAnomaly : MonoBehaviour
         activeHalo.transform.position = pos;
         var r = activeHalo.GetComponent<Renderer>();
         r.sharedMaterial = haloMaterial;
+        // 走查 2026-12-20 第 3 条：与末班头灯共用的光斑材质，编辑器存盘会丢 _EMISSION，运行时兜底开一次
+        haloMaterial.EnableKeyword("_EMISSION");
         r.shadowCastingMode = ShadowCastingMode.Off;
         r.receiveShadows = false;
     }

@@ -1,3 +1,4 @@
+using System.Collections;
 using System;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -49,6 +50,15 @@ public class MetroBlackout : MonoBehaviour
     [Tooltip("玩家离最近灯组不超过该距离视为身处该区段")]
     [SerializeField] private float segmentRadius = 18f;
 
+    [Header("复明演出（走查 2026-12-20 第 17 条）")]
+    [Tooltip("灯组从配电室（南）往北依次点亮，每组间隔秒")]
+    [SerializeField] private float restoreCascadeStep = 0.35f;
+    [Tooltip("每组点亮时一声继电器合闸（3D，落在灯组位置）；开头那声全站低涌也用它。Stage7 接 breaker_surge.wav")]
+    [SerializeField] private AudioClip restoreCascadeClip;
+    [SerializeField] private float restoreCascadeVolume = 0.4f;
+
+    private Coroutine cascadeRoutine;
+
     private int killedCount;
     private float timer;
     private bool restored;
@@ -74,6 +84,12 @@ public class MetroBlackout : MonoBehaviour
     private void OnDisable()
     {
         SceneManager.sceneLoaded -= HandleSingleSceneLoaded;
+        // 级联半途被卸载：把还没点亮的灯组一次性对齐到逻辑态，别留半明半暗
+        if (cascadeRoutine != null)
+        {
+            cascadeRoutine = null;
+            if (lightController != null) lightController.RestoreAllBase();
+        }
     }
 
     private void HandleSingleSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -165,7 +181,7 @@ public class MetroBlackout : MonoBehaviour
         if (BatterySystem.Instance != null) BatterySystem.Instance.SetAmbientDrain(rate);
     }
 
-    /// <summary>配电室电闸合对线后调用：全站复明、停止环境耗电、广播事件。</summary>
+    /// <summary>配电室电闸合对线后调用：全站复明（灯组从配电室往北依次点亮）、停止环境耗电、广播事件。</summary>
     public void RestoreAll()
     {
         if (restored) return;
@@ -175,7 +191,8 @@ public class MetroBlackout : MonoBehaviour
         EnsureLightController();
         if (lightController != null)
         {
-            lightController.RestoreAllBase();
+            if (Application.isPlaying && isActiveAndEnabled) cascadeRoutine = StartCoroutine(RestoreCascadeRoutine());
+            else lightController.RestoreAllBase();
         }
         else if (groups != null)
         {
@@ -186,6 +203,62 @@ public class MetroBlackout : MonoBehaviour
         PowerRestored = true;
         ContractSystem.NotifyFact(ContractWorldFact.MetroPower);
         if (OnPowerRestored != null) OnPowerRestored();
-        Debug.Log("[MetroBlackout] 电闸合上——全站复明");
+        Debug.Log("[MetroBlackout] 电闸合上——全站复明（灯组从配电室往北依次点亮）");
+    }
+
+    /// <summary>
+    /// 复明级联（走查 2026-12-20 第 17 条）：先清掉异常覆写（BeginRestoreCascade），
+    /// 再按 z 从南（配电室一侧）往北逐组「置真 + 闪两下」，每组一声继电器合闸——玩家站在配电平台上，
+    /// 看见、听见电从脚下往站厅涌过去。结尾 RestoreAllBase 兜底对齐。
+    /// </summary>
+    private IEnumerator RestoreCascadeRoutine()
+    {
+        lightController.BeginRestoreCascade();
+
+        var order = new int[groups == null ? 0 : groups.Length];
+        for (int i = 0; i < order.Length; i++) order[i] = i;
+        System.Array.Sort(order, (a, b) =>
+        {
+            var ga = groups[a]; var gb = groups[b];
+            float za = ga != null ? ga.transform.position.z : float.MaxValue;
+            float zb = gb != null ? gb.transform.position.z : float.MaxValue;
+            return za.CompareTo(zb);
+        });
+
+        // 开头一声全站低涌：合闸那一下的电流涌动，不管玩家站在哪都听得见
+        PlayCascadeSound(transform.position, 0.75f, restoreCascadeVolume * 0.9f, false);
+        for (int k = 0; k < order.Length; k++)
+        {
+            var g = groups[order[k]];
+            if (g == null) continue;
+            // 逻辑供电跟着灯走：轮到这组才置真。提前全置真会被级联期间的 ApplyGroup 直接点亮
+            lightController.SetBaseState(order[k], true, false);
+            g.PlayRestoreFlicker();
+            PlayCascadeSound(g.transform.position, 1.3f + k * 0.06f, restoreCascadeVolume, true);
+            yield return new WaitForSeconds(restoreCascadeStep);
+        }
+        yield return new WaitForSeconds(0.35f);   // 等最后一组闪完再对齐，别把它的演出掐掉
+        lightController.RestoreAllBase();
+        cascadeRoutine = null;
+    }
+
+    /// <summary>级联里的每一声：临时音源，放完自毁；3D 的落在灯组位置。挂进本物体的场景，别落进当前活动场景——世界音频隔离按场景静音。</summary>
+    private void PlayCascadeSound(Vector3 pos, float pitch, float volume, bool spatial)
+    {
+        if (restoreCascadeClip == null) return;
+        var go = new GameObject("复明级联声");
+        go.transform.position = pos;
+        if (gameObject.scene.IsValid()) SceneManager.MoveGameObjectToScene(go, gameObject.scene);
+        var src = go.AddComponent<AudioSource>();
+        src.clip = restoreCascadeClip;
+        src.pitch = pitch;
+        src.volume = volume;
+        src.spatialBlend = spatial ? 1f : 0f;
+        src.rolloffMode = AudioRolloffMode.Linear;
+        src.minDistance = 4f;
+        src.maxDistance = 70f;
+        src.dopplerLevel = 0f;
+        src.Play();
+        Destroy(go, restoreCascadeClip.length / Mathf.Max(0.3f, pitch) + 0.2f);
     }
 }

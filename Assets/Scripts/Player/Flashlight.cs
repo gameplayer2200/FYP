@@ -16,11 +16,13 @@ public class Flashlight : MonoBehaviour
     [Tooltip("开灯时每秒额外耗电")]
     [SerializeField] private float drainPerSecond = 0.5f;
     [SerializeField] private float range = 18f;
-    [SerializeField] private float spotAngle = 36f;
-    [SerializeField] private float intensity = 3.6f;
-    [Tooltip("近场补偿点光：低多边形暗材质下保证手电'摸黑也有光'的体感")]
+    [Tooltip("开角（走查 2026-12-20 第 11 条：36° 时脚下约 2 米是盲区、地上的残档看不见）")]
+    [SerializeField] private float spotAngle = 55f;
+    [Tooltip("开角变大后中心会变暗，强度同步 3.6 → 4.0 补偿")]
+    [SerializeField] private float intensity = 4.0f;
+    [Tooltip("近场补偿点光：低多边形暗材质下保证手电'摸黑也有光'的体感（0.7 → 1.5：脚下 1~2 米要看得见）")]
     [SerializeField] private float fillRange = 4.5f;
-    [SerializeField] private float fillIntensity = 0.7f;
+    [SerializeField] private float fillIntensity = 1.5f;
 
     [Tooltip("机体改装「聚光环」的手电耗电倍率")]
     [SerializeField] private float focusLensDrainScale = 0.6f;

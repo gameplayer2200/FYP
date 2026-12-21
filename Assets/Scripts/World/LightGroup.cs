@@ -78,6 +78,28 @@ public class LightGroup : MonoBehaviour
         flickerRoutine = null;
     }
 
+    /// <summary>复明演出（走查 2026-12-20 第 17 条）：闪两下再稳亮。只动视觉；逻辑供电仍由仲裁中枢管。</summary>
+    public void PlayRestoreFlicker(float step = 0.07f)
+    {
+        if (flickerRoutine != null) StopCoroutine(flickerRoutine);
+        on = true;
+        flickerRoutine = StartCoroutine(FlickerIn(step));
+    }
+
+    private IEnumerator FlickerIn(float step)
+    {
+        ApplyVisual(true);
+        yield return new WaitForSeconds(step);
+        ApplyVisual(false);
+        yield return new WaitForSeconds(step * 1.2f);
+        ApplyVisual(true);
+        yield return new WaitForSeconds(step * 0.8f);
+        ApplyVisual(false);
+        yield return new WaitForSeconds(step * 0.5f);
+        ApplyVisual(true);
+        flickerRoutine = null;
+    }
+
     private void ApplyVisual(bool lit)
     {
         if (lights != null)

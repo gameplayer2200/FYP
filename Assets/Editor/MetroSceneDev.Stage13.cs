@@ -153,6 +153,7 @@ public static partial class MetroSceneDev
 
         // 0) 刷新街机灯箱图、生成三枚独立奖励图标 & 同步 Stage11 接线/文案（不与普通 "scrap" 冲突）
         RefreshArcadeMarquee();
+        sb.AppendLine(EnsureArcadeStatusLamp());   // 走查 2026-12-20 第 19 条：灯条兼作有电/没电状态灯
         EnsureRewardIcon("token", new Color32(180, 125, 42, 255), new Color32(230, 175, 68, 255), new Color32(215, 65, 58, 255));
         EnsureRewardIcon("echo_bell", new Color32(150, 110, 48, 255), new Color32(45, 190, 165, 255), new Color32(110, 255, 220, 255));
         EnsureRewardIcon("phase_core", new Color32(30, 110, 120, 255), new Color32(45, 200, 180, 255), new Color32(255, 185, 72, 255));
@@ -318,7 +319,7 @@ public static partial class MetroSceneDev
             mote.name = "相位微芒";
             UnityEngine.Object.DestroyImmediate(mote.GetComponent<Collider>());
             mote.transform.SetParent(visHidden.transform, false);
-            mote.transform.localScale = Vector3.one * 0.14f;
+            mote.transform.localScale = Vector3.one * 0.2f;   // 走查 2026-12-20 第 14 条：0.14 在暗场景里几乎看不见
             var mr = mote.GetComponent<Renderer>();
             if (floppyMat != null) mr.sharedMaterial = floppyMat;
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -369,6 +370,21 @@ public static partial class MetroSceneDev
         EditorSceneManager.MarkSceneDirty(scene);
         sb.AppendLine(SaveAll());
         return sb.ToString();
+    }
+
+    /// <summary>走查修复 19：街机面板的青色灯条挂状态灯（停电暗红 / 复电冷青），幂等。</summary>
+    public static string EnsureArcadeStatusLamp()
+    {
+        var arcade = UnityEngine.Object.FindObjectOfType<MetroArcadeSnake>(true);
+        if (arcade == null) return "arcade NOT FOUND";
+        foreach (var r in arcade.GetComponentsInChildren<Renderer>(true))
+        {
+            if (!r.name.EndsWith("MC_LampCyan", StringComparison.Ordinal)) continue;
+            var lamp = EnsureComp<MetroArcadeStatusLamp>(r.gameObject);
+            EditorUtility.SetDirty(lamp);
+            return "arcade status lamp on " + r.name + " @ " + r.bounds.center.ToString("F2");
+        }
+        return "arcade lamp strip (*MC_LampCyan) NOT FOUND";
     }
 
     /// <summary>阶段 13 验收（只读）。</summary>
