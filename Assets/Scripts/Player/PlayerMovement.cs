@@ -183,13 +183,16 @@ public partial class PlayerMovement : MonoBehaviour
 
         // 视角跟随 Head 骨骼：位置完全同步（含动画摆动），旋转仍由鼠标控制（避免动画晃镜头）
         // 保险丝：Animator 初始化/重定向的瞬态会把骨骼采样到建模姿势（实测飘出 6m），
-        // 骨骼离玩家根超过 1.5m 一律视为无效采样，相机保持本地位——防开场视角被拽飞
+        // 保险丝阈值按新机体身高放宽到 2.2m（站立/行走时头骨约在根上 1.5~1.6m）：
+        // 重定向瞬态仍会明显超过它；过紧的 1.5m 会让相机在跟随与固定机位之间来回跳
         if (headBone != null && camTransform != null)
         {
-            bool headSane = (headBone.position - transform.position).sqrMagnitude < 1.5f * 1.5f;
+            bool headSane = (headBone.position - transform.position).sqrMagnitude < 2.2f * 2.2f;
             if (headSane)
             {
-                var eyePos = headBone.position + headBone.up * 0.05f;
+                // 新机体的 Head.up 是 Tripo 骨骼轴、不是解剖学朝上，不能用它抬镜头；
+                // 沿世界向上补 0.16m，待机时回到设计眼高约 1.68m，蹲伏时仍随头骨下降。
+                var eyePos = headBone.position + Vector3.up * 0.16f;
                 camTransform.position = eyePos;
             }
             else
