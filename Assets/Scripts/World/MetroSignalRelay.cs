@@ -40,6 +40,7 @@ public class MetroSignalRelay : MonoBehaviour, IInteractable
     private float activeUntil = -1f;
     private bool groundMode;
     private int activationCount;
+    private bool archiveMarked;   // 首次激活（任一模式）即把 metro_b8《信号继电柱操作手册》标为已读——b8 无拾取物，拍柱即读；实例布尔防重复
 
     public float InteractionRange { get { return interactionRange; } }
     public Transform GetInteractionPoint() { return beaconRenderer != null ? beaconRenderer.transform : transform; }
@@ -102,6 +103,11 @@ public class MetroSignalRelay : MonoBehaviour, IInteractable
     public void Activate()
     {
         activationCount++;
+        if (!archiveMarked)
+        {
+            archiveMarked = true;
+            ArchiveLog.MarkRead("metro_b8");
+        }
         groundMode = MetroBlackout.PowerRestored;
         activeUntil = Time.time + (groundMode ? groundSeconds : strobeSeconds);
         cooldownUntil = activeUntil + cooldownSeconds;

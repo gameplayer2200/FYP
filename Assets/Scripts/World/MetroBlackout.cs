@@ -7,18 +7,37 @@ using UnityEngine.SceneManagement;
 /// Metro「渐渐熄灭」规则中枢：玩家在 Metro 期间，灯组按顺序每 segmentInterval 秒熄一组；
 /// 停电开始后玩家缓慢掉电（baseDrain/秒），所在区段已熄灭时再乘 darknessMultiplier；
 /// 配电室电闸合对线后 RestoreAll()：全站复明、停止环境耗电、广播 OnPowerRestored
-/// （尾节车厢锁、充电桩供电都订阅它）。数值全部 Inspector 可调。
+/// （尾节车厢锁、充电桩供电都订阅它）。玩家进站（PlayerInZone 上升沿）广播 OnVisitBegin
+/// （重访重武装：威胁层一次性标记各自复位，灯组进度保留）。数值全部 Inspector 可调。
 /// </summary>
 public class MetroBlackout : MonoBehaviour
 {
     /// <summary>全站复明时触发一次。晚加载的对象请同时查 PowerRestored 静态快照。</summary>
     public static event Action OnPowerRestored;
 
+    /// <summary>
+    /// 玩家进站（PlayerInZone false→true 上升沿）时触发一次——重访重武装（P1-5，口径 B）：
+    /// 订阅方只复位「威胁层」的一次性标记（街机代币 / 暗影堵路提示 / 末班进站 / 报时铜铃…），
+    /// 灯组进度、谜题、拾取物、显形一律不动（穿门不复位任何玩法状态，第二次进站不该是空站）。
+    /// static 事件，唯一写者 = MetroBlackout 实例的 PlayerInZone setter（上升沿处 Invoke，别处不许 Invoke）。
+    /// </summary>
+    public static event Action OnVisitBegin;
+
     /// <summary>静态快照：电已恢复则为真（供后订阅/后加载的对象对齐状态）。</summary>
     public static bool PowerRestored { get; private set; }
 
-    /// <summary>玩家当前是否身处 Metro（每帧刷新；异常事件用它做触发门槛）。</summary>
-    public bool PlayerInZone { get; private set; }
+    /// <summary>玩家当前是否身处 Metro（每帧刷新；异常事件用它做触发门槛）。private set 是唯一写者，上升沿处发 OnVisitBegin。</summary>
+    public bool PlayerInZone
+    {
+        get { return playerInZone; }
+        private set
+        {
+            if (playerInZone == value) return;
+            playerInZone = value;
+            if (value) HandleVisitBegin();
+        }
+    }
+    private bool playerInZone;
 
     /// <summary>已熄灭的灯组数（>0 = 停电进行中）。</summary>
     public int KilledGroups { get { return killedCount; } }
@@ -50,6 +69,12 @@ public class MetroBlackout : MonoBehaviour
     [Tooltip("玩家离最近灯组不超过该距离视为身处该区段")]
     [SerializeField] private float segmentRadius = 18f;
 
+    [Header("重访重武装（P1-5 口径 B：只复位威胁层，灯组进度保留）")]
+    [Tooltip("停电中重进站的缓冲：下一组灯至少还要多少秒才熄（timer 夹到 segmentInterval − 该值，只往下夹）")]
+    [SerializeField] private float revisitGraceSeconds = 10f;
+    [Tooltip("停电中重进站的提示；{0} = 缓冲秒数")]
+    [SerializeField] private string revisitBlackoutHint = "站还是你离开时的样子——下一组灯 {0} 秒后熄";
+
     [Header("复明演出（走查 2026-12-20 第 17 条）")]
     [Tooltip("灯组从配电室（南）往北依次点亮，每组间隔秒")]
     [SerializeField] private float restoreCascadeStep = 0.35f;
@@ -67,6 +92,7 @@ public class MetroBlackout : MonoBehaviour
     private static void ResetStaticState()
     {
         OnPowerRestored = null;
+        OnVisitBegin = null;
         PowerRestored = false;
     }
 
@@ -107,6 +133,7 @@ public class MetroBlackout : MonoBehaviour
     private void OnDestroy()
     {
         OnPowerRestored = null;
+        OnVisitBegin = null;
         PowerRestored = false;
     }
 
@@ -149,6 +176,24 @@ public class MetroBlackout : MonoBehaviour
             SetDrain(dark ? baseDrain * darknessMultiplier : baseDrain);
         }
         else SetDrain(0f);
+    }
+
+    /// <summary>
+    /// 进站上升沿（唯一调用点 = PlayerInZone setter）。停电中重进站先把 timer 夹到 segmentInterval − revisitGraceSeconds
+    /// （XF-revisit §5 B：原本「更黑、更狠、没有任何提示的继续」，现在至少 10 s 才熄下一组 + 一句提示），
+    /// 再广播 OnVisitBegin 让威胁层各自复位一次性标记。灯组进度 / 谜题 / 拾取物 / 显形一律不动。
+    /// </summary>
+    private void HandleVisitBegin()
+    {
+        if (killedCount > 0)
+        {
+            // 只往下夹：原本就早于缓冲期的 timer 不动（那本来就更宽裕），别把重进站变成「延长停电」
+            float cap = Mathf.Max(0f, segmentInterval - revisitGraceSeconds);
+            if (timer > cap) timer = cap;
+            HintToast.Show(string.Format(revisitBlackoutHint, Mathf.RoundToInt(revisitGraceSeconds)), 3f);
+            Debug.Log("[MetroBlackout] 停电中重进站——timer 夹到 " + timer.ToString("F1") + "s（已熄 " + killedCount + " 组）");
+        }
+        if (OnVisitBegin != null) OnVisitBegin();
     }
 
     /// <summary>盒形世界判定：Metro 的 Z 区间与实验室天然分离（双世界常驻、零重叠）。</summary>

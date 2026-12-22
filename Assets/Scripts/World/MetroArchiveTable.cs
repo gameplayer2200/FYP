@@ -18,7 +18,7 @@ public static class MetroArchiveTable
 
         ArchiveLog.Register(new ArchiveLog.Entry(
             "metro_b5", "站钟", "站务日志 · 摘抄", "Metro",
-            "站厅两座钟停在 03:15。检修科来换过三次机芯，换完第二天又停回 03:15。后来就不换了。",
+            "站厅两座钟停在 03:12，差三分钟到 03:15；旁边的数码牌是末班的点——11:55，一直没变。检修科来换过三次机芯，换完第二天又停回 03:12。后来就不换了。",
             "哪天它走了，就别站在轨道上。"));
 
         ArchiveLog.Register(new ArchiveLog.Entry(

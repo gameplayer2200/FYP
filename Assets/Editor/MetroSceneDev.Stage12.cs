@@ -42,6 +42,10 @@ public static partial class MetroSceneDev
         place(find("道具_万用表"), new Vector3(-9.7f, 109.34f, 160.3f), "万用表");
         //    夜班须知 → 门前托盘面（y 94.44）
         place(archs.Find("残档_夜班须知"), new Vector3(-47.4f, 94.46f, 137.6f), "夜班须知");
+        //    2026-12-22 P0-8（提案 §4）：《值班记录》b1 原在 (−44.8, 94.09, 136.5)，骑在轨排 A 判定边 x −44.80 上——
+        //    与同一张「值班桌面」的夜班须知分家。挪 1 m 到托盘旁（−45.8, 94.09, 136.5）：离开轨排、仍在站厅、不出黄线；
+        //    y 不变（94.09 = 地面 94.03 + 拾取物离地 6 cm，脚下托面 = 地面）。t5 复检见 P0Wave ⑥ / Verify12。
+        place(archs.Find("残档_值班记录"), new Vector3(-45.8f, 94.09f, 136.5f), "值班记录");
 
         // 2) 复读磁带：原悬在西轨正上方 1.3m。站厅东北角垫一个原生 Props_Box_T2（复制软盘 #1 那个），和北口站钟成组
         var tape = items.Find("Specimen_复读磁带");
@@ -110,7 +114,7 @@ public static partial class MetroSceneDev
         System.Func<string, Transform> find = n => root.Find(n) ?? (GameObject.Find(n) != null ? GameObject.Find(n).transform : null);
         string[] paths =
         {
-            "道具_手电筒_Metro", "道具_万用表", "Items/Specimen_复读磁带", "残档/残档_夜班须知",
+            "道具_手电筒_Metro", "道具_万用表", "Items/Specimen_复读磁带", "残档/残档_夜班须知", "残档/残档_值班记录",
             "废料/废料_探头_上层L2西北", "废料/废料_挂钟_隧道A", "街机/MC_街机模型",
         };
         foreach (var p in paths)

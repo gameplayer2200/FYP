@@ -97,11 +97,10 @@ Assets/Material/     FYP 自制材质
 ## 4. 关键数值与不变量（改前必读）
 
 - 门根 `localScale = 0.6048`；`raw = 门局部 z × scale`（米）——raw 为负 = 门前方（玩家侧）。
-- **八扇门 = 链式四对**（对象名与坐标以场景为准）：
-  - SpecimenLab：`anywhere-door-Metro-A` @ (3.78, 0.02, 5.14)、`anywhere-door-FactoryDay-A` @ (6.17, 0, −4.34)；
-  - Metro：`anywhere-door-Metro` @ (−47.89, **94.03**, 132.69)（**Metro 世界整体抬高 +93.9**，根对象 `__EA_ART__`/`__EA_SYSTEM__`/`MetroGameplay` 均在 y≈93.9）；
-  - FactoryDay：`anywhere-door-FactoryDay` @ (−4324, ≈0, 0)、`anywhere-door-FactoryNight`（去往工厂夜）；
-  - FactoryNight：`anywhere-door-FactoryNight-A`、`anywhere-door-Flooded-Grounds` @ (10473, ≈1.7, ...)；
+- **八扇门 = 链式四对**（对象名与坐标以场景为准；2026-12-22 按 `Metro.unity` / `SpecimenLab.unity` 复核了 Metro 一对——门是根级预制件实例，名字在同一段 `propertyPath: m_Name` 的下一行 `value:`，坐标在同一段 `m_LocalPosition.x/y/z`——其余三对只按场景统一了名字）：
+  - SpecimenLab：`anywhere-door-Metro` @ (3.78, −1023.98, 5.14)、`anywhere-door-Factory` @ (6.17, −1024, −4.34)（实验室内容根对象 `SpecimenLab` 整体在 y=−1024，门根落地；旧文写的 y≈0 与现值正好差 −1024，是整世界下移前的值）；
+  - Metro：`anywhere-door-Metro-A` @ (−46.244, **94.031**, 133.874)，yaw 180（**Metro 世界整体抬高 +93.9**，根对象 `__EA_ART__`/`__EA_SYSTEM__`/`MetroGameplay` 均在 y≈93.9）。⚠️ 旧值 (−47.89, 94.03, 132.69) **不是门**：那是门旁 `MetroGameplay/DoorBeaconLight`（常亮暖黄点光，世界 (−47.9, 97.3, 132.7)）的 x/z，按旧值找门会找到信标灯；
+  - Factory：`anywhere-door-Factory-A`（回实验室）、`anywhere-door-Flooded-Grounds`（去水淹区）——坐标未在 2026-12-22 复核，以场景为准；
   - Flooded_Grounds：`anywhere-door-Flooded-Grounds-A` @ (402, 2147.83, 330)（内容整体抬高 y+2134，地面 ≈2147.81）；
   - **门后必须留 ≥4.5m 净空**：取景相机在对门后方 ≈ 玩家到门的距离处，门后贴墙会取景进墙内（门洞一片扁平纯色）。
 - 门洞 ≈ 1.225 × 2.106 m；`Cube.001` 两个材质槽：**槽 0 = 门洞内板（投影屏，必须填 0）**；槽 1 = 门框环（填 1 会「门框消失」）。
