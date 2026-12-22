@@ -99,6 +99,7 @@ public class StartupDeployment : MonoBehaviour
         targets.Clear();
         foreach (string world in WorldStreamer.PreloadWindow) targets.Add(world);
         foreach (string world in WorldStreamer.ResidentWorlds) targets.Add(world);
+        if (!string.IsNullOrEmpty(WorldStreamer.RestoreWorld)) targets.Add(WorldStreamer.RestoreWorld);
 
         int total = 0, done = 0;
         foreach (string world in targets)
@@ -115,7 +116,8 @@ public class StartupDeployment : MonoBehaviour
         bool allReady = done >= total;
         bool shownLongEnough = Time.unscaledTime - startedAt >= MinBootSeconds;
         bool timedOut = Time.unscaledTime - startedAt > TimeoutSeconds;
-        if ((allReady && shownLongEnough) || timedOut)
+        // 读档落位没完成前一直盖着黑幕：玩家不该先瞟一眼实验室出生点再被瞬移到存档世界
+        if ((allReady && shownLongEnough && !GameFlow.RestorePending) || timedOut)
         {
             if (timedOut && done < total)
                 Debug.LogWarning("[StartupDeployment] 部署超时（" + done + "/" + total + "），先放开玩家，未就绪的世界走到门前再激活。");

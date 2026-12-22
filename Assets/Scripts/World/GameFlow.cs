@@ -8,12 +8,15 @@ using UnityEngine.SceneManagement;
 /// 世界装卸器随时可能有邻居世界在途（预载到一半、停在 0.9 等激活）。直接整场景替换会被它们卡住，
 /// 所以先让装卸器把在途的排空（<see cref="WorldStreamer.DrainForSceneSwitch"/>），再替换场景；替换完成后清账并复位。
 ///
-/// 【读档 / 新游戏为什么都是"回到实验室"】
-/// 见 <see cref="SaveSystem"/>：存档只存已落袋的进度，异世界状态一概不存。所以两种操作都是把实验室整场景
-/// 重新装载一遍（异世界随之全部卸掉），区别只在装载完成后"还原存档"还是"清回开局"。
+/// 【读档 / 新游戏】
+/// 两者都先整场景重装实验室（玩家与 HUD 都住在起始世界，异世界随之全部卸掉），区别在装载完成后：
+/// 新游戏清回开局；读档还原存档后，由本类的落位器按快照把玩家送回保存时所在的世界与落点
+/// （<see cref="SaveSystem.TakePlacement"/> + <see cref="WorldStreamer.BeginRestore"/>），
+/// 世界内部状态仍按新的一局重置（见 <see cref="SaveSystem"/>）。
 ///
-/// 【自动存档】回到实验室的那一刻存一次、退出游戏时存一次。只在本局的起始世界确实是实验室时才自动存——
-/// 从异世界直接 Play 做测试时起始世界是那个异世界，那种会话不该动正式存档。
+/// 【自动存档】回到实验室、退出游戏、离开前各存一次；游玩期间每 30 秒也存一次（实时落盘当前世界与位置）。
+/// 只在本局的起始世界确实是实验室时才自动存——从异世界直接 Play 做测试时起始世界是那个异世界，
+/// 那种会话不该动正式存档。
 /// </summary>
 [DefaultExecutionOrder(32990)]
 public class GameFlow : MonoBehaviour
@@ -24,6 +27,12 @@ public class GameFlow : MonoBehaviour
     /// <summary>排空等待的上限。超时就直接替换场景——宁可冒一次险，也不能把玩家永远留在"切换中"。</summary>
     private const float SwitchTimeoutSeconds = 6f;
 
+    /// <summary>游玩期间实时自动存档的间隔（秒）。</summary>
+    private const float AutoSaveInterval = 30f;
+
+    /// <summary>读档落位等待目标世界就绪的上限（秒）；超时退回实验室出生点。</summary>
+    private const float RestoreTimeoutSeconds = 20f;
+
     private enum AfterLoad { None, ApplySave, NewGame, RestartAtLab }
 
     private static GameFlow instance;
@@ -31,9 +40,17 @@ public class GameFlow : MonoBehaviour
     private string targetScene;          // 排空后要切到的场景；空 = 没有切换在排队
     private float switchRequestedAt;
     private AfterLoad afterLoad;         // 新场景装载完成后要做的事（由 sceneLoaded 消费）
+    private static SaveSystem.Snapshot placement;  // 读档快照，等目标世界就绪后落位
+    private float restoreRequestedAt;
+    private float lastAutoSaveAt;
+    private bool autoSaveTimerValid;
+    private float noAutoSaveUntil;       // 刚读档时别把实验室出生点反写回存档
     private bool wasInHome;
     private string status;
     private float statusUntil = -1f;
+
+    /// <summary>读档落位尚未完成（开局部署应等落位结束再亮画面）。</summary>
+    public static bool RestorePending { get { return placement != null; } }
 
     /// <summary>此刻是否在主菜单场景。</summary>
     public static bool InMenu
@@ -71,7 +88,7 @@ public class GameFlow : MonoBehaviour
         Queue(HomeSceneName, AfterLoad.NewGame);
     }
 
-    /// <summary>读档：绑到指定档位、读入并回到实验室还原。该档位没有存档时给一句提示并返回 false。</summary>
+    /// <summary>读档：绑到指定档位、读入后还原存档并落位到保存时的世界与位置。</summary>
     public static bool LoadSavedGame(int slot)
     {
         if (!SaveSystem.Read(slot))
@@ -118,10 +135,17 @@ public class GameFlow : MonoBehaviour
     private static void Queue(string scene, AfterLoad after)
     {
         if (instance == null || Switching) return;
+        AbortRestore();
         instance.targetScene = scene;
         instance.afterLoad = after;
         instance.switchRequestedAt = Time.unscaledTime;
         WorldStreamer.BeginSceneSwitch();
+    }
+
+    private static void AbortRestore()
+    {
+        placement = null;
+        WorldStreamer.EndRestore();
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -137,6 +161,7 @@ public class GameFlow : MonoBehaviour
     private static void ResetStatics()
     {
         instance = null;
+        placement = null;
     }
 
     private void OnEnable()
@@ -170,6 +195,8 @@ public class GameFlow : MonoBehaviour
         // 玩家引用在场景切换后会换人：每帧对一次视野（有差才真的写相机）
         GameSettings.ApplyFov();
 
+        TickPlacementRestore();
+
         if (!string.IsNullOrEmpty(targetScene))
         {
             bool drained = WorldStreamer.DrainForSceneSwitch();
@@ -187,10 +214,87 @@ public class GameFlow : MonoBehaviour
             return;
         }
 
+        // 游玩期间实时自动存档（当前世界与落点），并累计游玩时长
+        TickAutoSave();
+
         // 回到实验室自动存档（上升沿：从"不在实验室"变成"在实验室"）
-        bool inHome = CanAutoSave && WorldPresence.InHome;
+        bool inHome = CanAutoSave && WorldPresence.InHome && !RestorePending
+                      && Time.unscaledTime >= noAutoSaveUntil;
         if (inHome && !wasInHome) SaveSystem.Write();
         wasInHome = inHome;
+    }
+
+    /// <summary>
+    /// 读档落位：实验室整场景装载完毕、存档还原后，把玩家送回快照记录的世界与位置。
+    /// 目标世界由装卸器按需激活；开局部署的黑幕会一直盖着直到落位完成（见 StartupDeployment）。
+    /// </summary>
+    private void TickPlacementRestore()
+    {
+        var snap = placement;
+        if (snap == null || !PlayerRef.IsReady) return;
+
+        string world = snap.world;
+        if (WorldStreamer.RestoreBlocked)
+        {
+            Debug.LogWarning("[GameFlow] 读档目标世界不可用：" + world + "，退回实验室出生点");
+            FailRestore();
+            return;
+        }
+        if (!WorldStreamer.IsWorldReady(world))
+        {
+            WorldStreamer.RequestActivation(world);
+            if (Time.unscaledTime - restoreRequestedAt > RestoreTimeoutSeconds)
+            {
+                Debug.LogWarning("[GameFlow] 读档目标世界就绪超时：" + world + "，退回实验室出生点");
+                FailRestore();
+            }
+            return;
+        }
+
+        Vector3 pos = new Vector3(snap.x, snap.y, snap.z);
+        Quaternion rot = Quaternion.Euler(0f, snap.yaw, 0f);
+        PlayerRef.Teleport(pos, rot);
+        var pm = PlayerRef.Root.GetComponent<PlayerMovement>();
+        if (pm != null) pm.SetLook(snap.yaw, snap.pitch);
+
+        WorldStreamer.NotifyCrossed(world);         // 世界快照 / HUD / 音频随人切过去
+        WorldStreamer.ResetAllCrossBaselines();     // 别让落位被门误判成"刚跨过门"
+        WorldStreamer.EndRestore();
+        placement = null;
+        autoSaveTimerValid = false;
+        Debug.Log("[GameFlow] 读档落位完成：" + world + " @ " + pos.ToString("F1")
+                  + " yaw=" + snap.yaw.ToString("F1") + " pitch=" + snap.pitch.ToString("F1"));
+    }
+
+    private void FailRestore()
+    {
+        AbortRestore();
+        noAutoSaveUntil = Time.unscaledTime + 2f;   // 别把退回实验室的出生点反写回存档
+        autoSaveTimerValid = false;
+    }
+
+    private void TickAutoSave()
+    {
+        bool playable = CanAutoSave && SaveSystem.IsBound && !GamePause.Paused && !Switching
+                        && !RestorePending && !PlayerInputGate.Locked && PlayerRef.IsReady
+                        && Time.unscaledTime >= noAutoSaveUntil;
+        if (!playable)
+        {
+            autoSaveTimerValid = false;
+            return;
+        }
+        SaveSystem.PlayedSeconds += Time.unscaledDeltaTime;
+        if (!autoSaveTimerValid)
+        {
+            autoSaveTimerValid = true;
+            lastAutoSaveAt = Time.unscaledTime;
+            return;
+        }
+        if (Time.unscaledTime - lastAutoSaveAt >= AutoSaveInterval)
+        {
+            SaveSystem.Write();
+            lastAutoSaveAt = Time.unscaledTime;
+        }
     }
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -207,6 +311,23 @@ public class GameFlow : MonoBehaviour
             {
                 SaveSystem.Apply();
                 GearComponents.Sync();     // 读档只还原持有状态，道具组件要在这里补挂
+                placement = SaveSystem.TakePlacement();
+                noAutoSaveUntil = Time.unscaledTime + 2f;
+                autoSaveTimerValid = false;
+                if (placement != null && !string.IsNullOrEmpty(placement.world)
+                    && placement.world != HomeSceneName)
+                {
+                    restoreRequestedAt = Time.unscaledTime;
+                    WorldStreamer.BeginRestore(placement.world);
+                    Debug.Log("[GameFlow] 读档落位等待世界：" + placement.world + " @ ("
+                              + placement.x.ToString("F1") + ", " + placement.y.ToString("F1")
+                              + ", " + placement.z.ToString("F1") + ")");
+                }
+                else
+                {
+                    placement = null;
+                    WorldStreamer.EndRestore();
+                }
                 SetStatus("已读取存档 " + SaveSystem.Slot + " · " + SaveSystem.SavedAtText(SaveSystem.Slot), 4f);
             }
             else if (afterLoad == AfterLoad.NewGame)
@@ -235,6 +356,7 @@ public class GameFlow : MonoBehaviour
     /// <summary>整局重来时清掉不随场景销毁的进度状态（异世界的状态不存档，见 SaveSystem）。</summary>
     private static void ResetSessionStatics()
     {
+        placement = null;
         FloodedLoopState.ResetAll();     // 水淹区闭环：进门锁死 → 保险箱 → 钥匙，整局重来
         ExtractionClock.Reset();         // 撤离窗口：回实验室即复位
         TensionMeter.Reset();

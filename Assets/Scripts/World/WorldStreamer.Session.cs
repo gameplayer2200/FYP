@@ -94,6 +94,9 @@ public static partial class WorldStreamer
 
     public static bool Restoring { get { return !string.IsNullOrEmpty(restoreWorld); } }
 
+    /// <summary>读档落位的目标世界名（供开局部署把它计入装载进度）。</summary>
+    public static string RestoreWorld { get { return restoreWorld; } }
+
     /// <summary>
     /// 开始读档落位：让装卸器只装载并激活 world。
     /// 这期间玩家还站在实验室出生点，身边的门都在预载半径内——不拦一下，Metro / 工厂会排在目标世界前面，
