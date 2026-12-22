@@ -83,12 +83,21 @@ public partial class PlayerMovement : MonoBehaviour
             baseCamLocalPos = camTransform.localPosition;
             camTransform.localRotation = Quaternion.Euler(camPitch, 0f, 0f);
             worldCam = camTransform.GetComponent<Camera>();
-            if (worldCam != null && worldCam.nearClipPlane > 0.3f) worldCam.nearClipPlane = 0.1f;
+            // 近裁剪面收到 0.05：胶囊贴墙时相机离碰撞面只有 ~0.29~0.38m，
+            // 墙面贴图/窗框等装饰还会再往外凸 0.1~0.2m，相机实际离可见面可能只有 ~0.15m。
+            // 0.3 的近裁剪面 + 斜视时近裁剪面向外张（半宽/半高按 FOV 张开）会越过墙面
+            // 看到墙后（「人物过不去、视野穿墙」）。
+            // 旧写法 `> 0.3f` 在默认值恰为 0.3 时永远不成立，等于没生效。
+            if (worldCam != null && worldCam.nearClipPlane > 0.05f) worldCam.nearClipPlane = 0.05f;
         }
         // 抓 Head 骨骼（视角位置跟随用）
         foreach (var s2 in GetComponentsInChildren<SkinnedMeshRenderer>())
             foreach (var b2 in s2.bones)
                 if (b2 != null && b2.name == "Head") { headBone = b2; break; }
+        // 近裁剪面收小后，自己的躯干网格会进入第一人称画面（以前靠 0.3 的近裁剪「自然遮住」）。
+        // 躯干改为只投影不渲染：画面里看不到自己，地面阴影照旧。
+        foreach (var bodyRenderer in GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            bodyRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
         standHeight = controller.height;
         standCenter = controller.center;
         lastPosForTeleport = transform.position;

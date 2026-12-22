@@ -53,6 +53,9 @@ public class FloodedWaterLevel : MonoBehaviour
     /// <summary>当前水面世界高度。</summary>
     public float CurrentY { get { return currentY; } }
 
+    /// <summary>场景里那片水面的变换（水下视角用来挂「从水下看」的水面片）。</summary>
+    public Transform WaterSurface { get { return waterSurface; } }
+
     /// <summary>最低 / 最高水位（外部调参用）。</summary>
     public float LowY { get { return lowY; } }
     public float HighY { get { return highY; } }
