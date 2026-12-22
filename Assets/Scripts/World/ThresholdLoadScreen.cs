@@ -7,10 +7,10 @@ using UnityEngine;
 /// 激活那一帧要同步实例化整个场景，快则几帧、慢则一两秒。这段等待必须有一个
 /// 明确的视觉解释，否则看起来像"卡了"。
 ///
-/// 版式（2026-12-16 重做）：**机体启动序列**。屏幕正中一枚光学环（60 段点阵），
-/// 已完成的段随进度点亮，另有一个与进度无关的白色扫描头绕着环转——
-/// 环下面依次打出开机自检三行，再往下是真实进度条与读数。
-/// 不摆角标、不铺网格、不写长日志：等待页只回答"还要多久"。
+/// 版式（2026-12-22 去文字化）：**纯视觉遮蔽**。屏幕正中一枚光学环（60 段点阵），
+/// 已完成的段随进度点亮，另有一个与进度无关的白色扫描头绕着环转，
+/// 环下方是一条进度条。不显示任何文字、读数或世界名——"装载层域"这类系统文案
+/// 会把玩家从情境里拽出来，等待页只靠光与进度回答"还要多久"。
 ///
 /// 进度有两种来源：开局部署报真实 N/M；门阈只有"还没好/好了"，进度条按固定节奏爬行。
 ///
@@ -26,12 +26,8 @@ public class ThresholdLoadScreen : MonoBehaviour
     private const float CrawlSeconds = 1.1f;
     private const float MaxShownProgress = 0.92f;
 
-    /// <summary>开机自检三行：出现时刻（秒，从面板可见起算）。</summary>
-    private static readonly float[] LineAt = { 0.20f, 0.75f, 1.35f };
-
     private static ThresholdLoadScreen instance;
 
-    private static string worldName;
     private static float shownAt;
     private static bool active;
 
@@ -45,12 +41,10 @@ public class ThresholdLoadScreen : MonoBehaviour
     /// </summary>
     private static bool deploymentMode;
     private static float deploymentProgress;
-    private static string deploymentLine = "";
 
     /// <summary>开始遮蔽：对面世界正在激活。</summary>
-    public static void Show(string world)
+    public static void Show()
     {
-        worldName = string.IsNullOrEmpty(world) ? "未知层域" : world;
         shownAt = Time.unscaledTime;
         deploymentMode = false;
         active = true;
@@ -58,29 +52,25 @@ public class ThresholdLoadScreen : MonoBehaviour
     }
 
     /// <summary>开局部署：进入真实进度模式。</summary>
-    public static void ShowDeployment(string title)
+    public static void ShowDeployment()
     {
-        worldName = string.IsNullOrEmpty(title) ? "开局部署" : title;
         shownAt = Time.unscaledTime;
         deploymentMode = true;
         deploymentProgress = 0f;
-        deploymentLine = "";
         active = true;
         Ensure();
     }
 
-    /// <summary>更新部署进度（0~1）与下面的说明行。</summary>
-    public static void SetDeploymentProgress(float progress, string line)
+    /// <summary>更新部署进度（0~1）。</summary>
+    public static void SetDeploymentProgress(float progress)
     {
         deploymentProgress = Mathf.Clamp01(progress);
-        if (!string.IsNullOrEmpty(line)) deploymentLine = line;
     }
 
     /// <summary>结束遮蔽。重复调用安全（门可能因为别的原因提前收手）。</summary>
     public static void Hide()
     {
         active = false;
-        worldName = null;
         revealAt = -1f;
     }
 
@@ -170,56 +160,20 @@ public class ThresholdLoadScreen : MonoBehaviour
 
         float colW = Mathf.Min(CrtTheme.Px(420f), w - CrtTheme.Px(96f));
         float x = Mathf.Round((w - colW) * 0.5f);
-        float y = Mathf.Round(h * 0.5f - CrtTheme.Px(150f));
 
-        // 顶：启动序列标签
-        CrtTheme.Tracked(new Rect(x, y, colW, CrtTheme.Px(14f)), "视觉系统 · 启动序列",
-            CrtTheme.Style(10, CrtTheme.InkDim, false, false, TextAnchor.MiddleCenter), 1.2f, TextAnchor.MiddleCenter);
-
-        // 光学环
+        // 光学环（纯视觉，不带文字）
         float cx = Mathf.Round(w * 0.5f);
-        float cy = y + CrtTheme.Px(96f);
+        float cy = Mathf.Round(h * 0.5f - CrtTheme.Px(24f));
         DrawBootRing(cx, cy, progress, waited);
 
-        // 标题
-        string title = deploymentMode ? "开局部署" : "门阈校准";
-        float ty = cy + CrtTheme.Px(74f);
-        CrtTheme.Tracked(new Rect(x, ty, colW, CrtTheme.Px(34f)), title,
-            CrtTheme.Style(26, CrtTheme.Ink, false, false, TextAnchor.MiddleCenter), 0.6f, TextAnchor.MiddleCenter);
-
-        // 开机自检：逐行打出，当前行亮、旧行暗
-        string[] lines = { "电源链路 接通", "视觉子系统 上线", "眼机标定 完成" };
-        float ly = ty + CrtTheme.Px(42f);
-        int last = -1;
-        for (int i = 0; i < lines.Length; i++)
-            if (waited - GraceSeconds >= LineAt[i]) last = i;
-
-        for (int i = 0; i <= last; i++)
-        {
-            string typed = CrtTheme.Reveal(lines[i], waited - GraceSeconds - LineAt[i], 30f);
-            if (string.IsNullOrEmpty(typed)) continue;
-            bool current = i == last;
-            GUI.Label(new Rect(x, ly + i * CrtTheme.Px(18f), colW, CrtTheme.Px(16f)),
-                "> " + typed,
-                CrtTheme.Style(11, current ? CrtTheme.Ink : CrtTheme.InkFaint, false, false, TextAnchor.MiddleCenter));
-        }
-
-        // 进度条 + 百分比
-        float barY = ly + lines.Length * CrtTheme.Px(18f) + CrtTheme.Px(12f);
+        // 进度条
+        float barY = cy + CrtTheme.Px(96f);
         float barW = colW * 0.64f;
         float barX = Mathf.Round(x + (colW - barW) * 0.5f);
         float barH = Mathf.Max(2f, Mathf.Round(CrtTheme.Px(3f)));
         CrtTheme.Fill(new Rect(barX, barY, barW, barH),
             new Color(CrtTheme.Ink.r, CrtTheme.Ink.g, CrtTheme.Ink.b, 0.12f));
         CrtTheme.Fill(new Rect(barX, barY, Mathf.Round(barW * Mathf.Clamp01(progress)), barH), CrtTheme.Done);
-
-        // 底部状态：部署报真实行，门阈报目的地
-        string status = deploymentMode
-            ? (string.IsNullOrEmpty(deploymentLine) ? "读取层域数据" : deploymentLine)
-            : "校准通往「" + worldName + "」的门阈";
-        GUI.Label(new Rect(x, barY + CrtTheme.Px(12f), colW, CrtTheme.Px(16f)),
-            CrtTheme.Reveal(status, waited - GraceSeconds, 34f) + "  " + Mathf.RoundToInt(progress * 100f) + "%",
-            CrtTheme.Style(10, CrtTheme.InkFaint, false, false, TextAnchor.MiddleCenter));
     }
 
     /// <summary>整屏压黑（alpha = 1 时完全不透）。</summary>
