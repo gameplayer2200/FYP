@@ -303,6 +303,7 @@ public class GameFlow : MonoBehaviour
 
         GamePause.Set(false);
         WorldStreamer.ResetSession();
+        WorldLightIsolation.ResetSession();   // 新场景的灯要重新收敛，否则实验室灯照进工厂夜层
         ResetSessionStatics();
 
         if (scene.name == HomeSceneName)

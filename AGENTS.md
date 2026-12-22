@@ -8,7 +8,7 @@
 ## 0. 项目速览
 
 - **《门阈行动 (Operation: Threshold)》**：第一人称心理恐怖游戏。玩家从实验室接单出发，推开一扇门进入异世界（层域），回收异常物，在归途门锁死前撤回实验室。
-- 当前仓库 = MVP 纵向切片 + Metro / 工厂昼夜双世界玩法闭环：**链式六世界**（实验室 ↔ Metro；实验室 ↔ 工厂昼 ↔ 工厂夜 ↔ 水淹区）、完整门系统（实时取景 + 穿行传送 + 开关同步 + `autoPair` 自动配对）、WorldStreamer 世界装卸裁决、玩家基础（电量 / 降级 / 瘫倒 / 起身）、交互与背包、CRT 终端风 HUD、接单任务板 / 收容图鉴 / 值班播报（电费账单已于 2026-12-12 移除）、**存档 / 读档 + 主菜单 + 暂停与设置**（2026-12-12，规则见 §4「存档规则」，切换流程见 §3 末条）。
+- 当前仓库 = MVP 纵向切片 + Metro / 工厂昼夜双世界玩法闭环：**链式六世界**（实验室 ↔ Metro；实验室 ↔ 工厂昼 ↔ 工厂夜 ↔ 水淹区）、完整门系统（实时取景 + 穿行传送 + 开关同步 + `autoPair` 自动配对）、WorldStreamer 世界装卸裁决、玩家基础（电量 / 降级 / 瘫倒 / 起身）、交互与背包、CRT 终端风 HUD、接单任务板 / 收容图鉴 / 值班播报（电费账单已于 2026-12-12 移除）、**存档 / 读档 + 主菜单 + 暂停与设置**（2026-12-12，规则见 §4「存档规则」，切换流程见 §3 末条）、**电子幽灵 AFTERIMAGE-07 观测异常**（2026-12-22，规则见 `design/art/afterimage07-spec.md`）。
 - 内容方向与扩展规划见 `FYP_Game_Proposal.md`（四支柱：主世界 + 三大世界 + 探索道具 + 异常体道具；单次流程 30~45 分钟）；素材许可规范见 `Docs/ASSET-SOURCING.md`，美术素材盘点（体积 / 引用 / 可回收）见 `Docs/ART-ASSETS.md`。
 
 ## 1. 环境与工具链
@@ -36,6 +36,7 @@ Assets/Scripts/     按程序集分层
                 UiMotion（动效按键/入场进度）UiFx（斜纹/扫光/扫描线/示波/刻度/面板开机）
                 CrtChassis（机体装甲板/铆钉/格栅/铭牌/机械卡爪）
                 GamePause（暂停闸门）GameSettings（设置落盘）SaveSystem（存档分节登记 + CoreSaveSections）
+                Afterimage07State（电子幽灵全局观测态 / 穿门计数 / 用电道具禁用闸门）
   Player/       PlayerMovement BatterySystem Flashlight PlayerAnimatorProxy EmfDetector
                 GearComponents（读档后按持有状态补挂道具组件）
   Interaction/  IInteractable InteractionRegistry InteractionRunner（唯一 E 键）
@@ -46,10 +47,12 @@ Assets/Scripts/     按程序集分层
                 Metro 玩法（MetroBlackout/LightGroup/ExtractionTimer/Power*/Breaker*）
                 工厂玩法（FactoryShiftController/ShiftScheduleBoard/MachinePowerSwitch/ShiftGate/*）
                 异常（EmfStorm/GhostArrival/UnreachableLight/ChalkTrail/GhostProduction/PatrolBeam）
+                Afterimage07Director（自动常驻 / 出没与溶解）Afterimage07Ghost（R1–R5 观测行为）
                 EnemyGhoul（敌人 AI，详见 Docs/ENEMY-AI.md）
   Content/      Inventory(+ .Save 收容图鉴存档) InventorySaveSections InventoryUI OrderBoard Specimen* Archive* ScrapPickup DutyBriefing
 Assets/Scenes/        MainMenu.unity（只有一台相机 + 一个 MainMenu 组件）
 Assets/Editor/       MetroSceneDev FactorySceneDev DoorLinkAutoRepair DoorPairFixer
+                     Afterimage07Importer（GLB → 6 段动画 + Animator + Resources 成品 prefab）
                      ItemIconBaker PortalDiagnostics SceneOptimizer WorldSlotAudit ...
 Assets/Prefab/       player.prefab door/ Tables/ ChargeStation/ Enemy/ Build/
 Assets/WorldLinks/   8 条门配对（autoPair 后只作参数兜底）
@@ -130,6 +133,7 @@ Assets/Material/     FYP 自制材质
   - **档位绑定（`SaveSystem.Slot` / `IsBound`）**：一局只属于一个档位。主菜单 `CONTINUE · SLOT N` 读该档并绑定、`NEW GAME · SLOT N` 清回开局并绑定；编辑器直接从任意场景 Play 是**未绑定**会话（`Slot = 0`），自动存档一律不写盘（曾经把空开局覆盖掉真存档，2026-12-12 实测）。暂停菜单 `SAVE PROGRESS` 走 `GameFlow.SaveNow()`：未绑定时落到档位 1 并从此绑定——手动保存是玩家的明确动作。
   - **只存已落袋的进度 + 实时处境快照**：回收点数、装备持有、收容图鉴、电量、以及快照 `world` / `position` / `yaw` / `pitch` / `phase` / `playedSeconds`。**不存**：异世界内部状态（谜题 / 门 / 拾取物 / 张力 / 撤离窗口 / 换班钟）、随身未收容的东西（按规则本来就不保留）。读档后异世界按新的一局重新装载，但人放回保存时所在的世界与落点。
   - 自动存档：游玩期间每 30 秒（`GameFlow.TickAutoSave`）、回到实验室的上升沿、退出游戏时、`MAIN MENU` 离开前；写的都是**本局绑定的那个档位**（未绑定则 `SaveSystem.Write()` 返回 false，不写盘）。暂停菜单 `SAVE PROGRESS` 是手动档。**只有本局起始世界 = SpecimenLab 的会话才自动存**（`GameFlow.CanAutoSave`）——从异世界直接 Play 做测试不会碰正式存档，手动 `SAVE PROGRESS` 仍会写。
+  - 整场景替换后必须调 `WorldLightIsolation.ResetSession()`（在 `GameFlow.OnSceneLoaded`）：否则该静态账本（`applied`/`homeBitsApplied`/`worldBits`）沿用上一局，`Sync()` 跳过 `ApplyHome`，新装的实验室灯带着默认 `cullingMask=-1` 照进异世界——实测读档后工厂夜班不再一片黑。
   - 读档 / 新游戏都先**整场景重装实验室**（玩家与 HUD 都住在起始世界，异世界随之卸掉），读档后 `GearComponents.Sync()` 按持有状态补挂道具组件；读档再由 `GameFlow.TickPlacementRestore()`（落位器）按 `SaveSystem.TakePlacement()` 快照把玩家送回保存时的世界与落点（经 `WorldStreamer.BeginRestore` 优先激活目标世界、`PlayerRef.Teleport` + `PlayerMovement.SetLook` 落位、`WorldStreamer.NotifyCrossed` 更新世界快照，`ResetAllCrossBaselines` 清门基准）。目标世界不可用或 20s 超时则退回实验室出生点。开局部署的黑幕会等落位完成才淡入（`GameFlow.RestorePending`）。已知且有意保留：异世界里的免费测试拾取物会随世界重载重新出现。
   - 删档 = 主菜单 `ARCHIVE` 子页里删对应档位（`SaveSystem.Delete(slot)`）；删空后该行副行显示 `SLOT n · EMPTY` 并变回 `NEW GAME`。删档不动 `settings.json`，也不动其他档位。
 - **暂停**：`GamePause`（Core 静态闸门）冻结 `Time.timeScale`、`AudioListener.pause`；**凡是直接读 `Input` 的脚本都要在开头 `if (GamePause.Paused) return;`**（只把时间归零挡不住按键）。新增输入点时照抄。指针的放出 / 锁回只由暂停菜单和回收商店管。

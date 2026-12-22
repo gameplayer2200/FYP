@@ -93,6 +93,22 @@ public static class WorldLightIsolation
     /// <summary>世界图层位并集（调试/验收用）。</summary>
     public static int WorldLayerBits { get { return worldBits; } }
 
+    /// <summary>
+    /// 整场景替换后清账（读档 / 新游戏 / 回主菜单 / 瘫倒重启）。
+    /// 不清的后果：新装进来的实验室灯带着默认 cullingMask=-1（照所有层），而账上
+    /// homeBitsApplied == worldBits 让 Sync 跳过 ApplyHome——实验室灯照进异世界，
+    /// 工厂夜班不再一片黑（读档后实测：一堆 lab 灯从 -1921 退化成 -1）。
+    /// </summary>
+    public static void ResetSession()
+    {
+        applied.Clear();
+        jobs.Clear();
+        worldBits = 0;
+        homeBitsApplied = -1;
+        preRegistered = false;       // 让 PreRegister 把内置世界图层位重新并进 worldBits
+        warnedExhausted = false;
+    }
+
     public static void Sync(string homeWorld)
     {
         if (string.IsNullOrEmpty(homeWorld)) return;
