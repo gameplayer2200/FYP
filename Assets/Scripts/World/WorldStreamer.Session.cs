@@ -77,6 +77,7 @@ public static partial class WorldStreamer
         framesSinceActivate = 999;
         calmFrames = 0;
         activateGateFrames = 0;
+        ResetMenuPreload();      // 场景换掉后，主菜单若再次出现要能重新预载
 
         ScheduleUnloadSweep();   // 整局换掉之后，把上一局的纹理网格真正还给内存
     }

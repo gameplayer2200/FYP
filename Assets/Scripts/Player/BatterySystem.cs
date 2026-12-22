@@ -40,6 +40,10 @@ public class BatterySystem : MonoBehaviour
     // 任务提示板耗电通道（电/秒）。OrderTerminal 组件设定；同样独立叠加。
     private float terminalDrain;
 
+    // 异常吸取通道（电/秒）。电子幽灵 AFTERIMAGE-07 经 SetAnomalyDrain 设定；
+    // 与环境/手电/终端三条通道独立叠加，不覆盖既有耗电语义（规格 §3.3 / §8）。
+    private float anomalyDrain;
+
     public float Battery { get; private set; }
     public float MaxBattery
     {
@@ -221,6 +225,12 @@ public class BatterySystem : MonoBehaviour
         terminalDrain = Mathf.Max(0f, ratePerSecond);
     }
 
+    /// <summary>异常吸取通道（电/秒）：电子幽灵在吸取半径内时设定，离开或消失时置 0。</summary>
+    public void SetAnomalyDrain(float ratePerSecond)
+    {
+        anomalyDrain = Mathf.Max(0f, ratePerSecond);
+    }
+
     private void Update()
     {
         SyncMaxBattery();
@@ -228,8 +238,8 @@ public class BatterySystem : MonoBehaviour
         // 起身计时到点 → 放行动画出口 + 恢复移动
         if (IsRecovering && Time.time >= recoverUntil) EndRecover();
 
-        // 持续耗电：停电/黑暗等世界规则 + 手电筒 + 任务提示板。充电与瘫倒期间不耗。
-        float drain = ambientDrain + flashlightDrain + terminalDrain;
+        // 持续耗电：停电/黑暗等世界规则 + 手电筒 + 任务提示板 + 电子幽灵吸取。充电与瘫倒期间不耗。
+        float drain = ambientDrain + flashlightDrain + terminalDrain + anomalyDrain;
         if (!IsDead && !IsCharging && drain > 0f)
         {
             Battery = Mathf.Max(0f, Battery - drain * Time.deltaTime);

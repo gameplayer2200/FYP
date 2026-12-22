@@ -33,12 +33,17 @@ public class GameFlow : MonoBehaviour
     /// <summary>读档落位等待目标世界就绪的上限（秒）；超时退回实验室出生点。</summary>
     private const float RestoreTimeoutSeconds = 20f;
 
+    /// <summary>从主菜单进入时等预载好的实验室激活的上限（秒）。</summary>
+    private const float MenuEntryTimeoutSeconds = 15f;
+
     private enum AfterLoad { None, ApplySave, NewGame, RestartAtLab }
 
     private static GameFlow instance;
 
     private string targetScene;          // 排空后要切到的场景；空 = 没有切换在排队
     private float switchRequestedAt;
+    private bool menuEntry;              // 从主菜单以预载方式进入实验室（不整场景替换）
+    private float menuEntryAt;
     private AfterLoad afterLoad;         // 新场景装载完成后要做的事（由 sceneLoaded 消费）
     private static SaveSystem.Snapshot placement;  // 读档快照，等目标世界就绪后落位
     private float restoreRequestedAt;
@@ -85,7 +90,8 @@ public class GameFlow : MonoBehaviour
     public static void StartNewGame(int slot)
     {
         SaveSystem.Bind(slot);
-        Queue(HomeSceneName, AfterLoad.NewGame);
+        if (InMenu) BeginFromMenu(AfterLoad.NewGame);
+        else Queue(HomeSceneName, AfterLoad.NewGame);
     }
 
     /// <summary>读档：绑到指定档位、读入后还原存档并落位到保存时的世界与位置。</summary>
@@ -93,11 +99,12 @@ public class GameFlow : MonoBehaviour
     {
         if (!SaveSystem.Read(slot))
         {
-            SetStatus("档位 " + slot + " 没有可读取的存档");
+            SetStatus("NO SAVE IN SLOT " + slot);
             return false;
         }
         SaveSystem.Bind(slot);
-        Queue(HomeSceneName, AfterLoad.ApplySave);
+        if (InMenu) BeginFromMenu(AfterLoad.ApplySave);
+        else Queue(HomeSceneName, AfterLoad.ApplySave);
         return true;
     }
 
@@ -140,6 +147,22 @@ public class GameFlow : MonoBehaviour
         instance.afterLoad = after;
         instance.switchRequestedAt = Time.unscaledTime;
         WorldStreamer.BeginSceneSwitch();
+    }
+
+    /// <summary>
+    /// 从主菜单进入实验室：不走整场景替换，而是放行主菜单期间已后台预载好的实验室场景
+    /// （见 WorldStreamer.TickMenuPreload），随后把它设为活动场景并异步卸下主菜单。
+    /// 这样装卸器账上停驻的 Factory / Metro / Flooded_Grounds 原样保留，开局部署只需付激活成本。
+    /// 立即启动开局部署黑幕：实验室激活那一下的卡顿与旧场景卸载都被盖住。
+    /// </summary>
+    private static void BeginFromMenu(AfterLoad after)
+    {
+        if (instance == null || Switching || instance.menuEntry) return;
+        AbortRestore();
+        instance.menuEntry = true;
+        instance.afterLoad = after;
+        instance.menuEntryAt = Time.unscaledTime;
+        StartupDeployment.Run();   // 立刻压黑 + 冻住输入；Awake 里的字体预热已完成则瞬时返回
     }
 
     private static void AbortRestore()
@@ -197,6 +220,15 @@ public class GameFlow : MonoBehaviour
 
         TickPlacementRestore();
 
+        if (menuEntry)
+        {
+            TickMenuEntry();
+            return;
+        }
+
+        if (InMenu && string.IsNullOrEmpty(targetScene))
+            WorldStreamer.TickMenuPreload();          // 主菜单期间后台预载；不进 TickInner
+
         if (!string.IsNullOrEmpty(targetScene))
         {
             bool drained = WorldStreamer.DrainForSceneSwitch();
@@ -222,6 +254,102 @@ public class GameFlow : MonoBehaviour
                       && Time.unscaledTime >= noAutoSaveUntil;
         if (inHome && !wasInHome) SaveSystem.Write();
         wasInHome = inHome;
+    }
+
+    /// <summary>
+    /// 从主菜单进入实验室的逐帧推进：等预载好的实验室被放行并激活 → 设为活动场景、异步卸下主菜单 →
+    /// 只做会话状态复位与 afterLoad 收尾。这里**不调 WorldStreamer.ResetSession**：
+    /// 装卸器账上停驻的 Factory / Metro / Flooded_Grounds 要原样留给 TickInner 继续预热 / 激活。
+    /// </summary>
+    private void TickMenuEntry()
+    {
+        if (!WorldStreamer.IsWorldReady(HomeSceneName))
+        {
+            WorldStreamer.TickMenuPreload(true);            // 只轮询进度，不发起新装载
+            WorldStreamer.TryActivateMenuHome(HomeSceneName);
+            if (Time.unscaledTime - menuEntryAt > MenuEntryTimeoutSeconds)
+            {
+                Debug.LogError("[GameFlow] 从主菜单进入实验室超时（实验室未能在 " + MenuEntryTimeoutSeconds
+                               + "s 内激活），放弃本次进入。");
+                menuEntry = false;
+                afterLoad = AfterLoad.None;
+                var waiting = FindObjectOfType<StartupDeployment>();
+                if (waiting != null) Destroy(waiting.gameObject);
+                ThresholdLoadScreen.Hide();
+                PlayerInputGate.Set(false);
+            }
+            return;
+        }
+        if (!PlayerRef.IsReady) return;
+
+        Scene homeScene = SceneManager.GetSceneByName(HomeSceneName);
+        if (!homeScene.IsValid() || !homeScene.isLoaded) return;
+
+        Scene menuScene = SceneManager.GetSceneByName(MenuSceneName);
+        if (SceneManager.GetActiveScene().name == MenuSceneName) SceneManager.SetActiveScene(homeScene);
+        // Unity 的异步场景操作排队：只要还有停在 0.9 的预载 op（此刻 Flooded_Grounds 可能还没轮到激活），
+        // UnloadSceneAsync 就会挂起。所以先把主菜单根物体（含其相机）停用，画面与 OnGUI 立刻消失；
+        // 卸载 op 留在队列里，等开机部署把最后一个世界激活完就自然完成（随后 MainMenu 被卸净）。
+        if (menuScene.IsValid() && menuScene.isLoaded)
+        {
+            var roots = menuScene.GetRootGameObjects();
+            for (int i = 0; i < roots.Length; i++)
+                if (roots[i] != null) roots[i].SetActive(false);
+            SceneManager.UnloadSceneAsync(menuScene);
+        }
+
+        menuEntry = false;
+        EnterHomeSession();
+    }
+
+    /// <summary>
+    /// 实验室已成为活动场景后的公共收尾：复位会话状态，按 afterLoad 还原存档 / 清回开局，然后启动开局部署。
+    /// 调用方负责场景层面的准备（Single 装载后由 OnSceneLoaded；主菜单预载路径由 TickMenuEntry）。
+    /// 不碰 WorldStreamer 的预载账目。
+    /// </summary>
+    private void EnterHomeSession()
+    {
+        GamePause.Set(false);
+        WorldLightIsolation.ResetSession();   // 新场景的灯要重新收敛，否则实验室灯照进工厂夜层
+        ResetSessionStatics();
+
+        if (afterLoad == AfterLoad.ApplySave)
+        {
+            SaveSystem.Apply();
+            GearComponents.Sync();     // 读档只还原持有状态，道具组件要在这里补挂
+            placement = SaveSystem.TakePlacement();
+            noAutoSaveUntil = Time.unscaledTime + 2f;
+            autoSaveTimerValid = false;
+            if (placement != null && !string.IsNullOrEmpty(placement.world)
+                && placement.world != HomeSceneName)
+            {
+                restoreRequestedAt = Time.unscaledTime;
+                WorldStreamer.BeginRestore(placement.world);
+                Debug.Log("[GameFlow] 读档落位等待世界：" + placement.world + " @ ("
+                          + placement.x.ToString("F1") + ", " + placement.y.ToString("F1")
+                          + ", " + placement.z.ToString("F1") + ")");
+            }
+            else
+            {
+                placement = null;
+                WorldStreamer.EndRestore();
+            }
+            SetStatus("已读取存档 " + SaveSystem.Slot + " · " + SaveSystem.SavedAtText(SaveSystem.Slot), 4f);
+        }
+        else if (afterLoad == AfterLoad.NewGame)
+        {
+            SaveSystem.ResetAll();
+            GearComponents.Sync();
+            SetStatus("新的一局", 3f);
+        }
+        else if (afterLoad == AfterLoad.RestartAtLab)
+        {
+            GearComponents.Sync();
+            SetStatus("在实验室重新启动", 3f);
+        }
+        afterLoad = AfterLoad.None;
+        StartupDeployment.Run();       // 主菜单预载路径中已在点击时启动，这里重复调用会直接返回
+        wasInHome = false;
     }
 
     /// <summary>
@@ -302,55 +430,18 @@ public class GameFlow : MonoBehaviour
         if (mode != LoadSceneMode.Single) return;      // 逐世界装卸走 Additive，不归这里管
 
         GamePause.Set(false);
-        WorldStreamer.ResetSession();
-        WorldLightIsolation.ResetSession();   // 新场景的灯要重新收敛，否则实验室灯照进工厂夜层
-        ResetSessionStatics();
-
+        WorldStreamer.ResetSession();         // 整场景替换才清装卸账目；主菜单预载进入不走这里
         if (scene.name == HomeSceneName)
         {
-            if (afterLoad == AfterLoad.ApplySave)
-            {
-                SaveSystem.Apply();
-                GearComponents.Sync();     // 读档只还原持有状态，道具组件要在这里补挂
-                placement = SaveSystem.TakePlacement();
-                noAutoSaveUntil = Time.unscaledTime + 2f;
-                autoSaveTimerValid = false;
-                if (placement != null && !string.IsNullOrEmpty(placement.world)
-                    && placement.world != HomeSceneName)
-                {
-                    restoreRequestedAt = Time.unscaledTime;
-                    WorldStreamer.BeginRestore(placement.world);
-                    Debug.Log("[GameFlow] 读档落位等待世界：" + placement.world + " @ ("
-                              + placement.x.ToString("F1") + ", " + placement.y.ToString("F1")
-                              + ", " + placement.z.ToString("F1") + ")");
-                }
-                else
-                {
-                    placement = null;
-                    WorldStreamer.EndRestore();
-                }
-                SetStatus("已读取存档 " + SaveSystem.Slot + " · " + SaveSystem.SavedAtText(SaveSystem.Slot), 4f);
-            }
-            else if (afterLoad == AfterLoad.NewGame)
-            {
-                SaveSystem.ResetAll();
-                GearComponents.Sync();
-                SetStatus("新的一局", 3f);
-            }
-            else if (afterLoad == AfterLoad.RestartAtLab)
-            {
-                GearComponents.Sync();
-                SetStatus("在实验室重新启动", 3f);
-            }
-            afterLoad = AfterLoad.None;
-            StartupDeployment.Run();       // 从主菜单进来没有"进 Play"那一步，开局部署由这里补上
+            EnterHomeSession();
+            return;
         }
-        else
-        {
-            afterLoad = AfterLoad.None;
-            // 主菜单里没有玩家。把世界快照拨回"在实验室"，张力导演这类常驻系统才会安静下来。
-            WorldPresence.SetCurrent(WorldPresence.Home);
-        }
+
+        WorldLightIsolation.ResetSession();
+        ResetSessionStatics();
+        afterLoad = AfterLoad.None;
+        // 主菜单里没有玩家。把世界快照拨回"在实验室"，张力导演这类常驻系统才会安静下来。
+        WorldPresence.SetCurrent(WorldPresence.Home);
         wasInHome = false;
     }
 

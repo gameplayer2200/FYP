@@ -683,6 +683,10 @@ public class PortalWindow : MonoBehaviour
         PlayerRef.Teleport(target, facing);
         WorldStreamer.NotifyCrossed(ResolvedWorldSceneName);   // 登记"玩家已在对面世界"：脚下的世界不许被流送器卸掉
 
+        // 电子幽灵 R4 / 出没计数：完全跨过门即断开当前观测（绝不跟随跨世界），
+        // 并累计次数；满阈值则在落地门附近出现一次（Core 静态状态，分层合法）。
+        Afterimage07State.NotifyDoorCrossed(srcFrame.position, srcFrame.forward);
+
         // 重置两侧的穿行基准：对面那扇门若沿用上一帧的陈旧值，会把玩家立刻弹回来
         var other = destFrame.GetComponentInChildren<PortalWindow>(true);
         if (other != null && other != this)

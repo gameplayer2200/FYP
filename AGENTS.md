@@ -52,7 +52,7 @@ Assets/Scripts/     按程序集分层
   Content/      Inventory(+ .Save 收容图鉴存档) InventorySaveSections InventoryUI OrderBoard Specimen* Archive* ScrapPickup DutyBriefing
 Assets/Scenes/        MainMenu.unity（只有一台相机 + 一个 MainMenu 组件）
 Assets/Editor/       MetroSceneDev FactorySceneDev DoorLinkAutoRepair DoorPairFixer
-                     Afterimage07Importer（GLB → 6 段动画 + Animator + Resources 成品 prefab）
+                     Afterimage07Importer（GLB → 6 段动画 + Animator + Assets/Prefab/Enemy/AFTERIMAGE07_GHOST.prefab + Resources/Afterimage07Config.asset）
                      ItemIconBaker PortalDiagnostics SceneOptimizer WorldSlotAudit ...
 Assets/Prefab/       player.prefab door/ Tables/ ChargeStation/ Enemy/ Build/
 Assets/WorldLinks/   8 条门配对（autoPair 后只作参数兜底）
@@ -220,7 +220,7 @@ return ok + " :: " + (string)args[0];
 
 **待办（按优先级）**
 
-1. 玩家实测主菜单 / 暂停 / 设置 / 存读档（2026-12-12 新，步骤见 HANDOVER §3 第 7 条；重点是编辑器里按 Esc 的手感与失焦自动暂停是否合意），连同 2026-12-16 的 UI 英文化与居中排版一起看：标题 `OPERATION / THRESHOLD`、档位按钮两行居中、商店/订单板/暂停面板文案是否仍有漏翻或方框
+1. 玩家实测主菜单 / 暂停 / 设置 / 存读档（2026-12-12 新，步骤见 HANDOVER §3 第 7 条；重点是编辑器里按 Esc 的手感与失焦自动暂停是否合意），连同 2026-12-16 的 UI 英文化与居中排版一起看：标题 `门后领域 / THE BEYOND`、档位按钮两行居中、商店/订单板/暂停面板文案是否仍有漏翻或方框
 2. 玩家实测 Metro + 工厂昼夜闭环 + 三世界门动线
 3. 工厂时空切换关卡（用户 2026-12-12 提出设计）：设计稿在 `production/levels/factory-time-shift/design-manual-shift.md`（主动换班版；同目录 `layout.md` 是强制换班时代的旧稿）——待评审 §13 的六个拍板项，之后按 §11 三步搭建
 4. 水淹区玩法闭环（下一个大项）

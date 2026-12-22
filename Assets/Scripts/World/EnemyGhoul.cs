@@ -129,6 +129,8 @@ public class EnemyGhoul : MonoBehaviour
     [Tooltip("命中时把玩家推离自己的初速度（m/s）；0 = 不击退")]
     [SerializeField] private float knockbackSpeed = 7f;
     [SerializeField] private string attackClip = "Attack1";
+    [Tooltip("挥击后的硬直（秒）：从起手起算，前摇 + 这段时间内它停在原地、不转身、不追击、不能再次起手——留给玩家绕到背后拧发条（发条更夫）的窗口；0 = 无后摇（其它敌人默认）")]
+    [SerializeField] private float attackRecoverySeconds = 0f;
 
     [Header("动画（Ghoul 剪辑名）")]
     [SerializeField] private string idleClip = "Idle";
@@ -313,6 +315,7 @@ public class EnemyGhoul : MonoBehaviour
     private float nextRepathAt;
     private float nextAttackAt;
     private float attackAnimUntil;
+    private float attackRecoverUntil;
     private string currentClip;
     private bool spottedHintShown;
     private bool snapPending;
@@ -877,6 +880,19 @@ public class EnemyGhoul : MonoBehaviour
             return;
         }
 
+        // 攻击后摇（硬直，2026-12-22）：挥击起手后 attackRecoverUntil 之前停在原地——不转身（不 FaceTowards）、
+        // 不追击、也不起手。玩家趁这段窗口绕到背后按 E 拧发条（ShiftWatchmanWindingPoint）；
+        // 没有配后摇的敌人（attackRecoverySeconds = 0）不受影响，照旧追打。
+        if (attackRecoverySeconds > 0f && Time.time < attackRecoverUntil)
+        {
+            if (agent != null && agent.enabled && agent.isOnNavMesh)
+            {
+                agent.isStopped = true;
+                agent.updateRotation = false;
+            }
+            return;
+        }
+
         // 爬墙：目标明显在上方、而寻路走不上去时，贴墙爬。只有 canClimb=true 的敌人会走这里。
         // 必须放在「直冲模式」之前：直冲会一直顶着墙走、提前 return，永远轮不到爬墙判定。
         if (canClimb && TryStartClimb()) return;
@@ -1060,7 +1076,10 @@ public class EnemyGhoul : MonoBehaviour
     private void TryAttack(Transform player)
     {
         if (!attackEnabled || Time.time < nextAttackAt) return;
-        nextAttackAt = Time.time + attackCooldown;
+        // 后摇：从前摇判伤那一刻起再硬直 attackRecoverySeconds（发条更夫 > 0）。这段时间 TickChase 原地停摆，
+        // 下次起手也要等后摇结束——玩家才有时间绕到背后上发条。
+        attackRecoverUntil = Time.time + Mathf.Max(0.05f, attackHitDelay) + Mathf.Max(0f, attackRecoverySeconds);
+        nextAttackAt = Mathf.Max(Time.time + attackCooldown, attackRecoverUntil + 0.15f);
 
         // 每次挥击都重新实测末帧的脚底高度（体型改了也不用改代码）
         attackFootMeasured = false;
@@ -1151,6 +1170,7 @@ public class EnemyGhoul : MonoBehaviour
         pauseUntil = 0f;
         attackAnimUntil = 0f;
         attackStateUntil = 0f;
+        attackRecoverUntil = 0f;
         roamTargetValid = false; // 回到巡逻后重新挑一个漫游点
         searchLookInit = false;
         suspicion = Mathf.Min(suspicion, 0.25f); // 没找到人，留一点点警觉

@@ -291,6 +291,13 @@ public partial class EmfDetector : MonoBehaviour
         if (phase != Phase.Idle) return;
         if (scanMaterial == null) return;
 
+        // 电子幽灵 R3 吸取期间：探测器无法发起扫描（核心惩罚）
+        if (Afterimage07State.PowerDisabled)
+        {
+            HintToast.Show(Afterimage07State.DisabledHint);
+            return;
+        }
+
         // 读「此刻在身上」而不是「拿到过」：丢下探测器后不能还能扫描
         if (!PlayerGear.IsHeld(PlayerGear.ItemKeyEmfDetector))
         {

@@ -84,6 +84,14 @@ public class Flashlight : MonoBehaviour
     /// <summary>开关手电筒（拾取后生效；测试可直接调用）。</summary>
     public void Toggle()
     {
+        // 电子幽灵 R3 吸取期间：电量道具无法接通（核心惩罚），开着则强制熄灭
+        if (Afterimage07State.PowerDisabled)
+        {
+            ForceOff();
+            HintToast.Show(Afterimage07State.DisabledHint);
+            return;
+        }
+
         // 读「此刻在身上」而不是「拿到过」：丢下手电筒后不能还能按 F 开灯
         if (!PlayerGear.IsHeld(PlayerGear.ItemKeyFlashlight))
         {
@@ -92,6 +100,15 @@ public class Flashlight : MonoBehaviour
         }
         PlayerGear.SetFlashlight(!PlayerGear.FlashlightOn);
         ApplyState();
+    }
+
+    /// <summary>外部强制熄灭（电子幽灵进入吸取半径时调用），不弹「已熄灭」的正常提示。</summary>
+    public void ForceOff()
+    {
+        if (!PlayerGear.FlashlightOn) return;
+        PlayerGear.SetFlashlight(false);
+        ApplyVisual();
+        if (BatterySystem.Instance != null) BatterySystem.Instance.SetFlashlightDrain(0f);
     }
 
     /// <summary>买到 / 读到聚光环后刷新正在开的耗电通道；未开灯时什么都不做。</summary>

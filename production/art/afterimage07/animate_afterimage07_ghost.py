@@ -501,7 +501,7 @@ with bpy.context.temp_override(**kw):
         export_cameras=False,
         export_lights=False,
         export_animations=True,
-        export_animation_mode='ACTIONS',
+        export_animation_mode='SCENE',
         export_frame_range=True,
         export_apply=False,
     )

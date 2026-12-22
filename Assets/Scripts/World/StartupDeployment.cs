@@ -95,7 +95,9 @@ public class StartupDeployment : MonoBehaviour
         }
 
         // 目标 = 预载窗口 ∪ 链式常驻世界：开局把整条链一次装完并激活，
-        // 之后工厂 / 地铁之间的传送不再有任何装载或激活成本。
+        // 之后工厂 / 地铁 / 水淹区之间的传送与行走不再有任何装载或激活成本。
+        // 四个世界已由主菜单后台预载到 0.9（见 WorldStreamer.TickMenuPreload），这里只付激活；
+        // 激活逐个放行、总时长藏在 MinBootSeconds 的开机黑幕里。
         targets.Clear();
         foreach (string world in WorldStreamer.PreloadWindow) targets.Add(world);
         foreach (string world in WorldStreamer.ResidentWorlds) targets.Add(world);

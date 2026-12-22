@@ -365,6 +365,10 @@ public static class SaveSystem
                 kv.Value.Reset();
             }
         }
+
+        // 电子幽灵 R5：存档再读取视为玩家「完全停止观测」——
+        // 观测链断开、幽灵消失、穿门出没计数清零、电量道具禁用解除。
+        Afterimage07State.NotifyLoadReset();
     }
 
     /// <summary>读档快照（Apply 之后才有；旧版存档为 null）。落位器用 <see cref="TakePlacement"/> 领走。</summary>
@@ -388,6 +392,7 @@ public static class SaveSystem
             try { kv.Value.Reset(); }
             catch (Exception e) { Debug.LogWarning("[Save] 分节 " + kv.Key + " 复位失败：" + e.Message); }
         }
+        Afterimage07State.NotifyLoadReset();
     }
 
     /// <summary>删除某个档位（设置文件不动）。</summary>

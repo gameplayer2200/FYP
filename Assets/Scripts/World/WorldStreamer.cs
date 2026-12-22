@@ -105,10 +105,14 @@ public static partial class WorldStreamer
     public static readonly HashSet<string> ResidentWorlds = new HashSet<string>();
 
     /// <summary>
-    /// 链式世界的常驻名单（实验室 ↔ Metro，实验室 ↔ 工厂昼/夜，工厂夜 ↔ 水淹区）。
-    /// 开局部署时整条链一次装完并**逐个激活**，之后永不卸载——
+    /// 链式世界名单（实验室 ↔ Metro，实验室 ↔ 工厂昼/夜，工厂夜 ↔ 水淹区）。
+    /// 全部进 ResidentWorlds：开局部署一次装完并**逐个激活**，之后永不卸载——
     /// 于是穿门退化成纯瞬移：没有装载、没有激活、没有卸载。
     /// 只在场景确实进了 Build Settings 时才登记。
+    ///
+    /// 曾经把 Flooded_Grounds 推迟到"进 Factory 后再预载"，实测它的读盘 + 反序列化
+    /// （[帧尖峰] 1234ms 世界=Factory 装载=预载中:Flooded_Grounds）正好砸在走进工厂那一刻，
+    /// 走路明显卡顿，已改回全部开局预载激活：把成本放在菜单期与开机黑幕里，步行途中零装载。
     /// </summary>
     private static readonly string[] ChainWorlds = { "Metro", "Factory", "Flooded_Grounds" };
 
@@ -117,6 +121,21 @@ public static partial class WorldStreamer
         for (int i = 0; i < ChainWorlds.Length; i++)
             if (Application.CanStreamedLevelBeLoaded(ChainWorlds[i])) ResidentWorlds.Add(ChainWorlds[i]);
     }
+
+    /// <summary>
+    /// 主菜单后台预载的发起顺序。实验室排第一保证它是 op 队列里最老的：
+    /// Unity 按 op 创建顺序串行激活，点击开始时先放行它不会被后面停驻的 op 挡住。
+    /// 其后按体量 / 必要性排 Factory → Metro → Flooded_Grounds（水淹区最重，排在最后）。
+    /// 四个世界全部在菜单期预载，点击后在开机黑幕内逐个激活；
+    /// 激活完成后 op 队列清空，主菜单的异步卸载随之完成（见 GameFlow.TickMenuEntry）。
+    /// </summary>
+    private static readonly string[] MenuPreloadOrder =
+    {
+        GameFlow.HomeSceneName, "Factory", "Metro", "Flooded_Grounds"
+    };
+
+    private static bool menuPreloadStarted;
+    private static int menuPreloadCursor;
 
     /// <summary>远离卸载余量（米）：最近的门超过 2×preloadRadius + 本值才卸。</summary>
     public const float ReleaseMargin = 2f;
@@ -376,6 +395,60 @@ public static partial class WorldStreamer
         ticking = true;
         try { TickInner(); }
         finally { ticking = false; }
+    }
+
+    /// <summary>
+    /// 主菜单后台预载（由 <see cref="GameFlow"/> 在 InMenu 时逐帧调用）。
+    ///
+    /// 与 TickInner 不同：主菜单没有玩家、没有门，这里只做"读盘 + 反序列化到 0.9 停下"，
+    /// 不激活、不碰音频 / 光影 / 世界快照——这些等实验室激活后由正常 Tick 接管。
+    /// 停驻的 op 与账目都记在装卸器自己的集合里，所以点击开始时不用重建任何东西：
+    /// 实验室激活后 TickInner 照常认起始世界、预热 / 激活其余已预载的世界。
+    ///
+    /// pollOnly = true：只推进"预载中 → 待激活"的进度轮询，不再发起新装载
+    /// （进入实验室的切换期间由 GameFlow 用，避免和即将接管的 TickInner 抢着发起装载）。
+    /// </summary>
+    public static void TickMenuPreload(bool pollOnly = false)
+    {
+        if (!menuPreloadStarted) { menuPreloadStarted = true; menuPreloadCursor = 0; }
+        PollPreloadProgress();
+        if (pollOnly) return;
+        if (!GameFlow.InMenu) return;            // 已离开菜单：不再发起新装载
+        if (pending.Count > 0 || activating.Count > 0) return;   // 串行：一次只读一个世界
+
+        while (menuPreloadCursor < MenuPreloadOrder.Length)
+        {
+            string w = MenuPreloadOrder[menuPreloadCursor++];
+            if (!Application.CanStreamedLevelBeLoaded(w)) continue;
+            if (IsLoadedNow(w) || pending.Contains(w) || preloaded.Contains(w)
+                || unloading.Contains(w) || blocked.Contains(w)) continue;
+            BeginLoad(w);
+            return;
+        }
+    }
+
+    /// <summary>
+    /// 从主菜单进入：放行预载完成的实验室去激活（走 Activate 正门，账目与串行闸都保持一致）。
+    /// 返回 true = 已放行激活或已加载；false = 还在预载途中，调用方下一帧再试。
+    /// </summary>
+    public static bool TryActivateMenuHome(string world)
+    {
+        if (string.IsNullOrEmpty(world)) return false;
+        if (IsLoadedNow(world)) return true;
+        AsyncOperation op;
+        if (preloadedOps.TryGetValue(world, out op) && op != null)
+        {
+            if (!activating.Contains(world)) Activate(world);
+            return true;
+        }
+        return activating.Contains(world);
+    }
+
+    /// <summary>离开主菜单 / 整场景复位后允许重新从菜单预载（由 ResetSession 调用）。</summary>
+    private static void ResetMenuPreload()
+    {
+        menuPreloadStarted = false;
+        menuPreloadCursor = 0;
     }
 
     private static void TickInner()
@@ -663,37 +736,7 @@ public static partial class WorldStreamer
         else activateGateFrames = 0;
 
         // 1) 预载进度 → 待激活
-        if (preloadOps.Count > 0)
-        {
-            List<string> done = null;
-            foreach (var kv in preloadOps)
-            {
-                var op = kv.Value;
-                if (op == null || op.progress >= 0.9f)
-                {
-                    if (done == null) done = new List<string>();
-                    done.Add(kv.Key);
-                }
-            }
-            if (done != null)
-            {
-                for (int i = 0; i < done.Count; i++)
-                {
-                    string w = done[i];
-                    pending.Remove(w);
-                    AsyncOperation op;
-                    bool hasOp = preloadOps.TryGetValue(w, out op) && op != null;
-                    preloadOps.Remove(w);            // 关键：摘出"预载中"，否则本段每帧重跑（见 preloadedOps 注释）
-                    if (hasOp)
-                    {
-                        preloadedOps[w] = op;        // 激活时还它置 allowSceneActivation
-                        preloaded.Add(w);
-                        Debug.Log("[WorldStreamer] 预载完成，待激活：" + w);
-                    }
-                    else { blocked.Add(w); outstanding.Remove(w); }
-                }
-            }
-        }
+        PollPreloadProgress();
 
         if (preloaded.Count == 0) return;
 
@@ -844,6 +887,42 @@ public static partial class WorldStreamer
         // **故意不从 preloaded 移除**：激活要一帧左右才真正 isLoaded，
         // 这期间若把它漏出保护集，装载循环会判定"还没加载"并再 BeginLoad 一次 → 重复加载。
         // 由 TickPreloadAndActivation 第 0 步在 IsLoadedNow 为真时清掉。
+    }
+
+    /// <summary>
+    /// 预载进度轮询：progress ≥ 0.9 的世界从 pending 转入 preloaded（场景尚未激活），
+    /// op 从 preloadOps 挪到 preloadedOps 留给激活时置 allowSceneActivation。
+    /// 正常 Tick 与主菜单后台预载（TickMenuPreload）共用。
+    /// </summary>
+    private static void PollPreloadProgress()
+    {
+        if (preloadOps.Count == 0) return;
+        List<string> done = null;
+        foreach (var kv in preloadOps)
+        {
+            var op = kv.Value;
+            if (op == null || op.progress >= 0.9f)
+            {
+                if (done == null) done = new List<string>();
+                done.Add(kv.Key);
+            }
+        }
+        if (done == null) return;
+        for (int i = 0; i < done.Count; i++)
+        {
+            string w = done[i];
+            pending.Remove(w);
+            AsyncOperation op;
+            bool hasOp = preloadOps.TryGetValue(w, out op) && op != null;
+            preloadOps.Remove(w);            // 关键：摘出"预载中"，否则本段每帧重跑（见 preloadedOps 注释）
+            if (hasOp)
+            {
+                preloadedOps[w] = op;        // 激活时还它置 allowSceneActivation
+                preloaded.Add(w);
+                Debug.Log("[WorldStreamer] 预载完成，待激活：" + w);
+            }
+            else { blocked.Add(w); outstanding.Remove(w); }
+        }
     }
 
     // ─────────────────────────────────────────────────────────────

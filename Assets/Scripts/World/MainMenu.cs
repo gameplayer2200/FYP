@@ -37,6 +37,9 @@ public class MainMenu : MonoBehaviour
 
     private void Update()
     {
+        // 字体图集预热搭主菜单的便车：菜单期后台分块完成，进游戏时就不用再挨那 1.5 秒的阻塞。
+        CrtFontPrewarm.TickMenuBackground();
+
         // Esc 只在同一层内退回：设置页 / 删除页 / 新游戏确认 → 根页。根页上 Esc 不做事（避免误退游戏）
         if (Input.GetKeyDown(KeyCode.Escape))
         {
@@ -47,10 +50,10 @@ public class MainMenu : MonoBehaviour
 
     private void OnGUI()
     {
-        // 左栏放标题与菜单，右侧是手持扫描终端主图；所有文字左对齐起排、按钮内文字居中
+        // 左栏只放标题、三行档位和系统链接，右侧是手持扫描终端主图
         float sw = Screen.width;
         float sh = Screen.height;
-        float leftW = Mathf.Min(CrtTheme.Px(380f), sw * 0.44f);
+        float leftW = Mathf.Min(CrtTheme.Px(420f), sw * 0.46f);
         float mx = Mathf.Max(CrtTheme.Px(48f), Mathf.Round(sw * 0.08f));
         float since = Time.unscaledTime - introAt;
         float introK = UiMotion.EaseOutCubic(Mathf.Clamp01(since / 0.5f));
@@ -73,56 +76,24 @@ public class MainMenu : MonoBehaviour
         UiFx.Motes(new Rect(dividerX, 0f, sw - dividerX, sh),
             new Color(CrtTheme.Ink.r, CrtTheme.Ink.g, CrtTheme.Ink.b, 0.16f * introK), 26, Time.unscaledTime);
 
-        // 标题区：一枚宽字距小字 kicker 压在 THRESHOLD（BebasNeue 大字，紧字距）上方。
-        // 宽字距只在这种"极小字号 + 极短词"的位置成立；按钮标签不再拉字距（那是"AI 海报感"的来源）。
-        float ty = Mathf.Max(CrtTheme.Px(44f), Mathf.Round(sh * 0.10f));
-        var kicker = CrtTheme.Style(13, CrtTheme.Done, false, false, TextAnchor.MiddleLeft, true);
-        CrtTheme.Tracked(new Rect(mx, ty, leftW, CrtTheme.Px(14f)),
-            CrtTheme.Reveal("OPERATION", since - 0.05f, 26f), kicker, 7f, TextAnchor.MiddleLeft);
-        float kickW = CrtTheme.TrackedWidth("OPERATION", kicker, 7f);
-        var prevColor = GUI.color;
-        GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01((since - 0.45f) / 0.3f));
-        CrtTheme.Tracked(new Rect(mx + kickW + CrtTheme.Px(20f), ty + CrtTheme.Px(1f), leftW, CrtTheme.Px(12f)),
-            "FYP // 07", CrtTheme.DataStyle(9, CrtTheme.InkFaint, TextAnchor.MiddleLeft), 1.6f, TextAnchor.MiddleLeft);
-        GUI.color = prevColor;
-        CrtTheme.Rule(new Rect(mx, ty + CrtTheme.Px(18f), leftW * 0.72f * UiMotion.EaseOutCubic(Mathf.Clamp01((since - 0.15f) / 0.6f)),
-                Mathf.Max(1f, Mathf.Round(CrtTheme.Scale))),
-            new Color(CrtTheme.Done.r, CrtTheme.Done.g, CrtTheme.Done.b, 0.35f));
-
         // 主标题：逐字打出，光标跟在最后一个字后面（终端开机的手感）
-        float titleY = ty + CrtTheme.Px(30f);
-        var titleStyle = CrtTheme.Style(86, CrtTheme.Ink, false, false, TextAnchor.MiddleLeft, true, true);
-        const string fullTitle = "THRESHOLD";
+        float titleY = Mathf.Max(CrtTheme.Px(56f), Mathf.Round(sh * 0.16f));
+        var titleStyle = CrtTheme.Style(76, CrtTheme.Ink, false, false, TextAnchor.MiddleLeft, true, true);
+        const string fullTitle = "THE BEYOND";
         int shown = Mathf.Clamp(Mathf.FloorToInt((since - 0.18f) / 0.06f), 0, fullTitle.Length);
         string typed = fullTitle.Substring(0, shown);
-        CrtTheme.Tracked(new Rect(mx - CrtTheme.Px(2f), titleY, leftW, CrtTheme.Px(88f)), typed,
+        CrtTheme.Tracked(new Rect(mx - CrtTheme.Px(2f), titleY, leftW, CrtTheme.Px(80f)), typed,
             titleStyle, 0.5f, TextAnchor.MiddleLeft, true);
         if (shown < fullTitle.Length)
         {
             float tw = CrtTheme.TrackedWidth(typed, titleStyle, 0.5f);
-            CrtTheme.Fill(new Rect(mx + tw + CrtTheme.Px(4f), titleY + CrtTheme.Px(16f), CrtTheme.Px(10f), CrtTheme.Px(58f)),
+            CrtTheme.Fill(new Rect(mx + tw + CrtTheme.Px(4f), titleY + CrtTheme.Px(14f), CrtTheme.Px(10f), CrtTheme.Px(52f)),
                 new Color(CrtTheme.Done.r, CrtTheme.Done.g, CrtTheme.Done.b, 0.9f));
         }
 
-        float subY = titleY + CrtTheme.Px(96f);
+        float subY = titleY + CrtTheme.Px(92f);
         float subK = UiMotion.EaseOutCubic(Mathf.Clamp01((since - 0.8f) / 0.4f));
-        GUI.color = new Color(1f, 1f, 1f, subK);
-        CrtTheme.Tracked(new Rect(mx, subY, leftW, CrtTheme.Px(16f)), "THE BEYOND",
-            CrtTheme.Style(12, CrtTheme.Done, false, false, TextAnchor.MiddleLeft, true, true), 4.5f, TextAnchor.MiddleLeft, true);
-        GUI.color = prevColor;
-        CrtTheme.Fill(new Rect(mx, subY + CrtTheme.Px(24f), CrtTheme.Px(56f) * subK, CrtTheme.Px(2f)), CrtTheme.Done);
-
-        // 左下角：一行手写便签（人留下的痕迹）+ 一行打字机操作提示
-        float footK = Mathf.Clamp01((since - 1.15f) / 0.5f);
-        float footY = sh - CrtTheme.Px(104f);
-        GUI.color = new Color(1f, 1f, 1f, footK);
-        GUI.Label(new Rect(mx, footY, leftW, CrtTheme.Px(44f)),
-            "A door opens into a place without logic.\nReturn before the way back seals.",
-            CrtTheme.NoteStyle(16, CrtTheme.InkDim, TextAnchor.LowerLeft));
-        GUI.Label(new Rect(mx, sh - CrtTheme.Px(46f), leftW, CrtTheme.Px(18f)),
-            "SELECT · RIGHT-CLICK TO DELETE · ESC",
-            CrtTheme.DataStyle(9, CrtTheme.InkFaint, TextAnchor.MiddleLeft));
-        GUI.color = prevColor;
+        CrtTheme.Fill(new Rect(mx, subY, CrtTheme.Px(56f) * subK, CrtTheme.Px(2f)), CrtTheme.Done);
 
         // 模态页（设置 / 删除存档 / 覆盖确认）换页时重播面板开机
         string key = page + "/" + confirm;
@@ -247,7 +218,7 @@ public class MainMenu : MonoBehaviour
         }
 
         // 根菜单：三行档位按钮 + 一行居中系统链接
-        float y = subY + CrtTheme.Px(58f);
+        float y = subY + CrtTheme.Px(64f);
         float w = leftW;
         float step = CrtTheme.Px(MenuUi.RowH + MenuUi.RowGap);
 
@@ -274,13 +245,7 @@ public class MainMenu : MonoBehaviour
             bool has = SaveSystem.GetSummary(s).exists;
             string sub = "SLOT " + s + " · " + (has ? SaveSystem.SavedAtText(s) : "EMPTY");
             // 入场：三行错峰从左滑入
-            float ap = UiMotion.Stagger(since - 0.9f, s - 1, 0.09f, 0.42f);
-            // 左侧档位序号：给三行档位一条不对称的起点，避免整屏全是"居中块"的死板节奏
-            GUI.color = new Color(1f, 1f, 1f, ap);
-            GUI.Label(new Rect(mx, y, CrtTheme.Px(26f), CrtTheme.Px(MenuUi.RowH)),
-                "0" + s, CrtTheme.Style(11, has ? CrtTheme.InkDim : CrtTheme.InkFaint,
-                    false, false, TextAnchor.MiddleLeft, true));
-            GUI.color = prevColor;
+            float ap = UiMotion.Stagger(since - 0.6f, s - 1, 0.09f, 0.42f);
             bool right;
             bool left = MenuUi.Button(new Rect(mx, y, w, CrtTheme.Px(MenuUi.RowH)),
                 has ? "CONTINUE" : "NEW GAME", sub, true, slotW, out right, ap);
@@ -300,15 +265,8 @@ public class MainMenu : MonoBehaviour
             y += step;
         }
 
-        // 右键删档的入口提示：不做成按钮，只交代操作方式，避免再加一行可点项
-        float tailK = Mathf.Clamp01((since - 1.25f) / 0.45f);
-        GUI.color = new Color(1f, 1f, 1f, tailK);
-        GUI.Label(new Rect(mx, y - CrtTheme.Px(2f), w, CrtTheme.Px(14f)),
-            "RIGHT-CLICK A SLOT TO DELETE ITS SAVE",
-            CrtTheme.Style(9, CrtTheme.InkFaint, false, true, TextAnchor.MiddleCenter));
-        GUI.color = prevColor;
-
-        y += CrtTheme.Px(20f);
+        float tailK = Mathf.Clamp01((since - 1.0f) / 0.45f);
+        y += CrtTheme.Px(24f);
         int link = MenuUi.LinkRow(new Rect(mx, y, w, CrtTheme.Px(20f)),
             new[] { "ARCHIVE", "SETTINGS", "QUIT" },
             new[] { SaveSystem.HasAnySave, true, true }, tailK);
@@ -366,7 +324,6 @@ public class MainMenu : MonoBehaviour
         float t = Mathf.Max(1f, Mathf.Round(CrtTheme.Scale));
         Color cyan = CrtTheme.Done, ink = CrtTheme.Ink, dim = CrtTheme.InkDim;
         float pad = CrtTheme.Px(16f);
-        var prev = GUI.color;
 
         // 机体外壳：装甲底板（有板厚）+ 四角铆钉；描边开机时自左向右擦出
         CrtChassis.Plate(r, CrtTheme.Px(12f), 0.82f * k);
@@ -380,18 +337,9 @@ public class MainMenu : MonoBehaviour
         UiFx.Hazard(new Rect(r.x + pad, r.yMax - pad - bandH, r.width - pad * 2f, bandH),
             new Color(cyan.r, cyan.g, cyan.b, 0.30f * k), CrtTheme.Px(14f), -time * CrtTheme.Px(9f));
 
-        // 读数行：左 = 模式，右 = 扫描臂方位（打字机衬线，像记录在纸上）
-        float headY = r.y + pad + bandH + CrtTheme.Px(8f);
-        GUI.color = new Color(1f, 1f, 1f, k);
-        float sweep = time * 1.15f;                                // 扫描臂角速度（弧度/秒）
-        GUI.Label(new Rect(r.x + pad, headY, r.width * 0.6f, CrtTheme.Px(16f)), "FIELD SCAN // LIVE",
-            CrtTheme.DataStyle(10, ink, TextAnchor.MiddleLeft));
-        GUI.Label(new Rect(r.x + pad, headY, r.width - pad * 2f, CrtTheme.Px(16f)),
-            "SWEEP " + Mathf.RoundToInt(Mathf.Repeat(sweep * Mathf.Rad2Deg, 360f)).ToString("000") + "°",
-            CrtTheme.DataStyle(10, cyan, TextAnchor.MiddleRight));
-        GUI.color = prev;
-
         // 扫描环（= 机体主镜头）：三圈点阵各自缓慢反向转 + 一根扫描臂 + 被扫到的回波点
+        float headY = r.y + pad + bandH + CrtTheme.Px(8f);
+        float sweep = time * 1.15f;                                // 扫描臂角速度（弧度/秒）
         float cx = Mathf.Round(r.x + r.width * 0.5f);
         float waveH = CrtTheme.Px(58f);
         float ringAreaTop = headY + CrtTheme.Px(22f);

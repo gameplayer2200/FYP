@@ -108,6 +108,8 @@ public class MetroHiddenAnomaly : MonoBehaviour
             if (moteRenderer != null)
             {
                 float k = (0.25f + 0.55f * Mathf.Abs(Mathf.Sin(Time.time * 2.4f))) * moteBrightness;
+                // 兜底：Awake 没跑到（脚本热重载 / 旧实例恢复）时 block 可能还是空，不能把 null 传给 GetPropertyBlock
+                if (block == null) block = new MaterialPropertyBlock();
                 moteRenderer.GetPropertyBlock(block);
                 block.SetColor(EmissionColor, new Color(0.18f, 0.95f, 0.82f) * k);
                 moteRenderer.SetPropertyBlock(block);
