@@ -62,7 +62,7 @@ public class StartupDeployment : MonoBehaviour
     {
         startedAt = Time.unscaledTime;
         PlayerInputGate.Set(true);       // 先冻住：Awake 早于玩家的第一帧输入
-        ThresholdLoadScreen.ShowDeployment("开局部署");
+        ThresholdLoadScreen.ShowDeployment();
 
         // 字体图集预热：HUD 用动态 CJK 字体，字形首次上屏才光栅化、图集满了还会翻倍重建
         // （实测累计 4000 字时一次重建 142ms）。值班播报正好是"刚进层域弹一批新字"，
@@ -90,7 +90,7 @@ public class StartupDeployment : MonoBehaviour
         // 这一帧只报"正在展开预载窗口"，不要据此判断完成。
         if (!WorldStreamer.PreloadingReady)
         {
-            ThresholdLoadScreen.SetDeploymentProgress(0.05f, "展开层域预载窗口");
+            ThresholdLoadScreen.SetDeploymentProgress(0.05f);
             return;
         }
 
@@ -99,6 +99,7 @@ public class StartupDeployment : MonoBehaviour
         targets.Clear();
         foreach (string world in WorldStreamer.PreloadWindow) targets.Add(world);
         foreach (string world in WorldStreamer.ResidentWorlds) targets.Add(world);
+        if (!string.IsNullOrEmpty(WorldStreamer.RestoreWorld)) targets.Add(WorldStreamer.RestoreWorld);
 
         int total = 0, done = 0;
         foreach (string world in targets)
@@ -110,20 +111,18 @@ public class StartupDeployment : MonoBehaviour
         }
 
         float progress = total > 0 ? (float)done / total : 1f;
-        ThresholdLoadScreen.SetDeploymentProgress(progress * 0.98f,
-            done < total
-                ? "装载层域 " + done + " / " + total
-                : "校准门阈");
+        ThresholdLoadScreen.SetDeploymentProgress(progress * 0.98f);
 
         bool allReady = done >= total;
         bool shownLongEnough = Time.unscaledTime - startedAt >= MinBootSeconds;
         bool timedOut = Time.unscaledTime - startedAt > TimeoutSeconds;
-        if ((allReady && shownLongEnough) || timedOut)
+        // 读档落位没完成前一直盖着黑幕：玩家不该先瞟一眼实验室出生点再被瞬移到存档世界
+        if ((allReady && shownLongEnough && !GameFlow.RestorePending) || timedOut)
         {
             if (timedOut && done < total)
                 Debug.LogWarning("[StartupDeployment] 部署超时（" + done + "/" + total + "），先放开玩家，未就绪的世界走到门前再激活。");
 
-            ThresholdLoadScreen.SetDeploymentProgress(1f, "层域就绪");
+            ThresholdLoadScreen.SetDeploymentProgress(1f);
             finished = true;
             doneAt = Time.unscaledTime;
             Debug.Log("[StartupDeployment] 开局部署完成：" + done + "/" + total

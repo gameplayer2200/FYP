@@ -117,13 +117,6 @@ public class AnywhereDoor : MonoBehaviour, IInteractable
         if (!string.IsNullOrEmpty(target)) WorldStreamer.RequestActivation(target);
     }
 
-    /// <summary>对面世界名（给门阈校准屏显示用；没有取景屏时返回 null）。</summary>
-    private string PortalTargetWorldName()
-    {
-        if (portal == null) portal = GetComponentInParent<PortalWindow>();
-        return portal != null ? portal.TargetWorldName : null;
-    }
-
     /// <summary>对面世界是否已可看（没有取景屏 / 无目标世界时视为已就绪，退化成普通门）。</summary>
     private bool PartnerReady()
     {
@@ -203,7 +196,7 @@ public class AnywhereDoor : MonoBehaviour, IInteractable
             yield return null;
             waited += Time.deltaTime;
             if (PartnerReady()) break;
-            if (!screening) { screening = true; ThresholdLoadScreen.Show(PortalTargetWorldName()); }
+            if (!screening) { screening = true; ThresholdLoadScreen.Show(); }
         }
         // 前摇还没走完就继续补足（挥法的时间不能被装载等待吃掉，否则演出会突然变快）
         if (waited < spellWindup) yield return new WaitForSeconds(spellWindup - waited);
@@ -213,7 +206,7 @@ public class AnywhereDoor : MonoBehaviour, IInteractable
         {
             yield return null;
             waited += Time.deltaTime;
-            if (!screening) { screening = true; ThresholdLoadScreen.Show(PortalTargetWorldName()); }
+            if (!screening) { screening = true; ThresholdLoadScreen.Show(); }
         }
         if (screening) ThresholdLoadScreen.Hide();
         waitThreshold = false;

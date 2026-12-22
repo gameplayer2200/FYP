@@ -7,11 +7,11 @@ using UnityEngine;
 /// </summary>
 public class SpecimenPickup : MonoBehaviour, IInteractable
 {
-    [SerializeField] private string pickupHint = "回收异常物——带回实验室收容台才能入账";
+    [SerializeField] private string pickupHint = "异常物已封盒 · 回实验室收容入档";
     [Tooltip("缓慢自转（已按需求默认关闭：所有拾取物都不做旋转提示）")]
     [SerializeField] private bool spin = false;
 
-    [Header("收容档案（图鉴条目，留空显示\"未登记样本\"）")]
+    [Header("收容档案（图鉴条目，留空显示\"未登记异常物\"）")]
     [SerializeField] private string specimenName = "";
     [Tooltip("行为记录——一句话环境叙事")]
     [SerializeField] private string flavor = "";
@@ -41,20 +41,22 @@ public class SpecimenPickup : MonoBehaviour, IInteractable
         // 一格一件、同名只 1 件、五格已满就捡不了（2026-12-16 定）。
         if (!string.IsNullOrEmpty(specimenName) && Inventory.Instance.HasSpecimenNamed(specimenName))
         {
-            HintToast.Show("同类的异常物已经带在身上了");
+            HintToast.Show("同名异常物已经在盒里了");
             return;
         }
         if (Inventory.Instance.SlotsFull)
         {
-            HintToast.Show("格子已满（" + Inventory.Instance.SlotCapacity + " 格）——先回实验室收容");
+            HintToast.Show("五格已满——先腾出一格", 2.4f);
             return;
         }
         if (!Inventory.Instance.AddSpecimen(arch, gameObject))
         {
-            HintToast.Show("拿不下——先回实验室收容");
+            HintToast.Show("异常物盒已经装不下这一件了", 2.2f);
             return;
         }
-        HintToast.Show(string.IsNullOrEmpty(specimenName) ? pickupHint : "回收「" + specimenName + "」——长按右键可丢出，收容台入账");
+        HintToast.Show(string.IsNullOrEmpty(specimenName)
+            ? pickupHint
+            : "异常物「" + specimenName + "」已封盒 · 收容台入档");
         // 不销毁：隐藏并记进物品栏，丢出时原样放回世界（拾取物物理化）。
         gameObject.SetActive(false);
     }

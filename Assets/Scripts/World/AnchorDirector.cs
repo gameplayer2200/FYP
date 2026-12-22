@@ -66,7 +66,6 @@ public class AnchorDirector : MonoBehaviour
             inExpedition = true;
             collapsing = false;
             RealityAnchor.BeginExpedition();
-            HintToast.Show("进入层域——现实锚定 " + (int)RealityAnchor.MaxValue + "%", 2.5f);
         }
         else if (!nowInExpedition && inExpedition)
         {

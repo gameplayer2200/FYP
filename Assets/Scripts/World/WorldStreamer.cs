@@ -526,6 +526,12 @@ public static partial class WorldStreamer
     private static List<string> LoadOrder()
     {
         loadOrderBuf.Clear();
+        // 读档落位：目标世界排在最前，避免被实验室门口的邻居世界排在后面干等
+        if (Restoring && !string.IsNullOrEmpty(restoreWorld))
+        {
+            loadOrderBuf.Add(restoreWorld);
+            return loadOrderBuf;
+        }
         foreach (string name in wanted)
         {
             // 常驻世界只在"没有按需世界"时才轮到；这里先用距离排序，
@@ -855,6 +861,7 @@ public static partial class WorldStreamer
             pending.Remove(world);
             outstanding.Remove(world);
             blocked.Add(world);
+            if (world == restoreWorld) RestoreBlocked = true;
             Debug.LogError("[WorldStreamer] 世界装载失败：" + world + "（场景是否已加入 Build Settings？）");
             return;
         }

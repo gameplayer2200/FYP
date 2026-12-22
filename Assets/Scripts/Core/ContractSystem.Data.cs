@@ -58,8 +58,10 @@ public static class ContractCatalog
         new ContractDefinition
         {
             id = "TH-002", title = "复明证词", issuer = "Metro 调度室", world = "Metro 站",
-            summary = "站台正在逐段熄灭。恢复全站供电，并从末班车区域带回一盘「复读磁带」。",
-            fieldHint = "配电室在上层检修大厅：先合副闸，再在主配电柜用万用表接通带电线路。",
+            // 走查 2026-12-20 第 8 / 20 条：磁带在站厅北口站钟旁、不在车厢侧；配电室在南端平台、不在上层——
+            // 订单是玩家接到的第一份指路，两处都不能指错（只改描述，目标物与磁带位置不动）
+            summary = "站台正在逐段熄灭。恢复全站供电，并从站厅北口带回一盘「复读磁带」。",
+            fieldHint = "先上东侧楼梯到上层合副闸、取万用表，再南下到南端配电室接通带电线路。",
             reward = 45, bonus = 15, bonusText = "无瘫倒完成",
             requiredSpecimen = "复读磁带", requiredFacts = ContractWorldFact.MetroPower, requireReturn = true
         },

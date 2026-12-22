@@ -4,6 +4,61 @@
 > **总监口述的布置改动也登记在这里**（来源写「总监口述」），坐标以场景实测为准。
 > 坐标为世界坐标（y 已含 +93.9 抬高），旋转为欧拉角 (x,y,z)。「脚本」列 = 负责生成 / 挪位的 `MetroSceneDev` 阶段，改场景请改脚本再重跑，别手摆。
 
+## 2026-12-20 · 玩家视角走查修复（第一、二组）
+
+来源：`player-review-2026-12-20.md` 第一、二组 13 条（总监口头「建议直接做的先做」）+ 第三组已拍板 4 条（8 / 11 / 17 / 20，仍挂起 6 / 12 / 3-射灯 / 18）。重跑：菜单 `FYP/Metro/走查修复(2026-12-20)/全部执行`（`MetroSceneDev.Review20261220.cs`，幂等；生成层面的修正已写回 Stage7 / Stage8 / Stage9 / Stage13 / Models，重跑阶段脚本不会改回去）。
+
+| # | 对象（场景路径） | 原坐标 / 旋转 / 值 | 新坐标 / 旋转 / 值 | 原因 | 脚本 |
+|---|---|---|---|---|---|
+| 1 | `MetroGameplay/站钟/站钟_南口` | (−46.6, 97.75, 128.6) / (0,180,0) | 同位 / (0,0,0) | 钟盘从「朝来路」改为朝门区，出生点看得到钟盘（走查第 9 条） | Stage9 `PlaceClock` 参数 / `RotateClocksToDoor` |
+| 2 | `MetroGameplay/站钟/站钟_北口` | (−46.6, 97.75, 140.2) / (0,0,0) | 同位 / (0,180,0) | 同上 | 同上 |
+| 3 | `Spot Light (#17)/Spot Light (9)` @ (−43.4, 106.0, 129.5) | 紫 A000FF / 强度 8 | 冷白 C7D6FF / 强度 1.5 | 门区被照成艳粉（第 10 条） | `TuneDoorSpotLight`（按位置取灯，套件重名） |
+| 4 | `Spot Light (#17)/Spot Light (4)` @ (−36.6, 105.8, 129.5) | 紫 A000FF / 强度 8 | 冷白 C7D6FF / 强度 1.5 | 同上——走查文档没标，实机枚举发现它离门更近、才是主凶 | 同上 |
+| 5 | `Spot Light (#17)/Spot Light (5)` @ (−23.0, 108.8, 129.4) | 粉红 FF0049 / 强度 7 | 同色 / 强度 2.5 | 同上（射程 119，往门区泼粉） | 同上 |
+| 6 | `MC_导视/MC_EXIT牌/…MC_ExitG` 材质 | `MC_ExitG`（图集子区，牌面带朝左箭头） | `MC_ExitPlate` + `metro_exit_plate.png`（119×61，同绿底、EXIT 居中、无箭头） | 牌在归途门正上方，箭头误导（第 16 条） | Stage8 `ApplyExitPlate` |
+| 7 | `MetroGameplay/街机/…MC_LampCyan`（面板灯条） | 常亮冷青 | 挂 `MetroArcadeStatusLamp`：停电暗红 (0.45,0.05,0.03) / 复电冷青 | 街机有电 / 没电状态灯（第 19 条）；不加真灯 | Stage13 `EnsureArcadeStatusLamp` |
+| 8 | `MetroGameplay/相位残迹/相位残迹_隧道中段/相位微芒`、`…_上层L2/相位微芒` | scale 0.14 | scale 0.20 | 微芒几乎看不见（第 14 条）；HDR 倍率 2.2 在 `MetroHiddenAnomaly.moteBrightness` | Stage13 |
+| 9 | `MetroGameplay/复明显形/轨排带电指示` 网格 `metro_rail_live_indicators.asset` | 顶点含世界高度 → 包围盒中心 y 188.3 | 本地坐标 → 世界 y 94.42 | 挂点父链已抬 +93.9，灯落在轨道上方 94 m（第 4 条） | Stage9 `BuildRailIndicatorMesh(Transform)` / `RebakeRailIndicators` |
+| 10 | `MC_HeadlightGlow.mat`（末班头灯光斑 + 03:15 回声光环共用） | Opaque、无 `_EMISSION`、贴图 A=255 | Fade（_Mode 2 / 5-10 混合 / 队列 3000）、`_EMISSION`、贴图 A 柔边 | 头灯是黑方块（第 3 条）；根因与运行时兜底见走查文档 §11 | Stage9 `HeadlightGlowMaterial` / `FixHeadlightGlow` |
+| 11 | `线_红线 / 线_黄线 / 线_蓝线` 的线缆材质 `MC_CableRed / MC_CableYellow / MC_CableBlue` | 平涂、无自发光 | 加同色自发光 ×0.55，`_EMISSION` 关键字最后开；运行时兜底**只碰 `MC_` 材质** | 三色线在手电下分不出颜色（第 11 条 Metro 半）。review 发现兜底曾沿共享材质 `MetroWire_2` 把归途门也点亮，已回滚三份 `MetroWire_*.mat` 并收窄兜底 | Models `FixWireCableEmission` / `PowerCabinet` / `MetroPoweredReveal` |
+| 11 | `SpecimenLab.unity` → `player` 上的 `Flashlight`（场景级新增组件） | 开角 36 / 强度 3.6 / 近身补光 0.7 | 55 / 4.0 / 1.5（= 类默认值） | 改类默认值对场景里已序列化的组件无效（第 11 条） | `FixFlashlightDefaults`（在 SpecimenLab 场景执行） |
+| 17 | `MetroBlackout` 组件（`MetroGameplay`） | 复明 = 瞬时 `RestoreAllBase` | `restoreCascadeClip` = `breaker_surge.wav`，间隔 0.35 秒，音量 0.4；级联代码在 `MetroBlackout.RestoreCascadeRoutine` | 复明要有看得见听得着的反馈（第 17 条） | Stage7 / `WireRestoreCascadeClip` |
+
+验收（2026-12-20）：编译 0 Error；Play 抽查第 1/3/4/5/7/10/13/14/15/16/19 条通过（截图在本机 `Temp/MetroReview/`，未入库）；一键菜单六项全部幂等重跑通过。
+
+---
+
+## 2026-12-20 · 非人拟人引导者「03:15 车头值班员」建模导入与站台对话落地
+
+来源：总监 12-20 需求——用 Blender MCP 建一个非人但人形、带 Metro 站怪异感的引导者 NPC（无攻击、仅简单点头对话，不做复杂挥手动作），经预览审查通过后导入 Unity 并落盘到 `Metro.unity`。
+重跑脚本：`MetroSceneDev.Stage14_Run()`（幂等，重建材质/状态机/预制件并更新场景实例）；校验：`MetroSceneDev.Verify14()` / `MetroSceneDev.PT_MetroGuide()`。
+
+| # | 对象（场景路径） | 原坐标 / 旋转 | 新坐标 / 旋转 | 原因 | 脚本 |
+|---|---|---|---|---|---|
+| 1 | `MetroGameplay/引导者/MetroGuide` **(新)** | — | (−48.95, 94.03, 136.25) / (0,126,0) | 站在安全岛西侧黄线内、归途门西北 3.7m / 街机南 3.3m，玩家出归途门即可看见；按 E 触发 CRT 终端对话（仅 `Idle ⇄ Talk` 温和点头动画），随停电/复电/03:15 报时状态动态给站台守则提示并首次收录残档 `metro_b9` | Stage14 |
+
+验收（2026-12-20）：`Verify14` 通过（pos=(−48.95,94.03,136.25) / rot=(0,126,0) / ctrl=True / col=True / lbl=True / anim=MetroGuide / renderers=178 / nullMats=0 / prefab=True / controllerAsset=True）；`PT_MetroGuide` 9/9 全过（含对话锁、翻页、残档 `metro_b9` 收录、关闭解锁），控制台 0 Error、新增代码 0 Warning；实机截图 `PortalDumps/metro_v14_guide_{scene,talk,dialogue_ui}.png` 验证材质线性色值、冷青提灯近光与 5 格物品栏零重叠。
+
+---
+
+## 2026-12-20 · 街机双游戏（贪吃蛇优化 + 终端风推箱子）与 Metro 三项创意新机制
+
+来源：总监 12-20 需求——只开发 Metro、不加复杂地形的前提下新增创意机制；排查街机贪吃蛇是否卡顿并附截图证据；街机新增终端风推箱子游戏。
+重跑脚本：`MetroSceneDev.Stage13_Run()`（幂等，含 `Stage11_Run` 文案同步 + 刷新 `METRO-OS` 灯箱）。
+
+| # | 对象（场景路径） | 原坐标 / 旋转 | 新坐标 / 旋转 | 原因 | 脚本 |
+|---|---|---|---|---|---|
+| 1 | `MC_ArcadeMarquee` 材质 / `MetroArcadeSnake` | 仅单游戏 LINE SNAKE（48×32） | 升级 96×64 终端风「METRO-OS」双游戏选单（LINE SNAKE 零卡顿重构 + BOX SHIFT 5 关推箱子） | 排查贪吃蛇性能并优化至 136.5 FPS / Update max 0.322ms；新增推箱子（撤销/重置/死锁警示/第 3 关吐币/全 5 关补电 +30%） | Stage10 / Stage11 / Stage13 |
+| 2 | `MetroGameplay/信号继电柱/信号柱_中段` **(新)** | — | (−45.45, 94.03, 102.00) / (0,−90,0) | 复明前耗 8 电强闪逼退 22m 暗影；复明后耗 8 电临时接地 48m 轨排 15 秒供玩家急穿 | Stage13 |
+| 3 | `MetroGameplay/信号继电柱/信号柱_北段` **(新)** | — | (−45.45, 94.03, 152.00) / (0,−90,0) | 同上，布置在站厅与车厢过轨板 N 咽喉段 | Stage13 |
+| 4 | `MetroGameplay/异常/03:15回声报时` **(新)** | — | (−46.60, 94.03, 134.00) | 挂载 `MetroClockAnomaly`：听见 03:15 报时须停步静默 3.5s（补电 +15 + 安全岛凝结 20 点「停摆铜铃」），奔跑则惊扰扣电并短黑 | Stage13 |
+| 5 | `MetroGameplay/相位残迹/相位残迹_隧道中段` **(新)** | — | (−49.20, 94.07, 76.00) | 探测器扫描 / 信号强闪显形出 25 点「相位干扰核心」并解锁残档 `metro_b7` | Stage13 |
+| 6 | `MetroGameplay/相位残迹/相位残迹_上层L2` **(新)** | — | (−21.00, 108.84, 184.00) | 同上，给上层 L2 探索提供探测器扫描回报 | Stage13 |
+
+验收（2026-12-20，含 `shantai-review` 7 项修复复测）：`Verify13` 通过（relays=2 / clockAnomaly=OK / hiddenAnomalies=2 / archivesTotal=8 / 3 枚独立奖励图标 `token`/`echo_bell`/`phase_core` 生成）；`PT_Snake` 20/20、`PT_ArcadeDual` 9/9、新机制全路径（含实帧 4m/s 奔跑惩罚、上层 L2 同层掉落、离站静默清理、继电柱光色切换）全过；控制台 0 Error；连续吃食物+转向复测 133.6 FPS（avg 7.48ms / p99 9.79ms / max 9.79ms / 0 帧 >33ms / Update max 0.218ms）。详细交接见 `production/levels/metro/HANDOVER-metro-v3.md`，截图：`PortalDumps/metro_v13_{arcade_cabinet_fp,arcade_menu,snake_96x64,sokoban_play,sokoban_clear,sokoban_allclear,signal_relay,echo_bell,hidden_phase}.png`。
+
+---
+
 ## 2026-12-19 · 总监三问修正（机制前置 / 街机挪位 / 过轨板）
 
 来源：总监 12-19 反馈——地图小、机制来得晚、东西浮在空中；街机找不到；复电后两条轨带电却没有木板走不了。

@@ -329,6 +329,9 @@ public static class SaveSystem
         return true;
     }
 
+    /// <summary><see cref="Read"/> 已读入、尚未 <see cref="Apply"/> 的快照（给读档流程预判目标世界用）。</summary>
+    public static Snapshot PendingSnapshot { get { return pending != null ? pending.snapshot : null; } }
+
     /// <summary>
     /// 还原 <see cref="Read"/> 读入的存档。存档里没有的分节按新游戏清零（异世界进度不存）。
     /// 快照不在这里消费：它被存进 <see cref="Placement"/>，等场景装载完成后由落位器来领。
@@ -344,8 +347,9 @@ public static class SaveSystem
 
         // 工厂班次要赶在工厂场景装载之前拨好：FactoryTimeSwap 在 Awake 里就按当前班次设相机遮罩，
         // 晚一步玩家会先看见另一层。只拨静态状态、不发事件——订阅方这时都还没出生。
-        if (placement != null && placement.phase == (int)FactoryShift.Phase.Night)
-            FactoryShift.RestorePhase(FactoryShift.Phase.Night);
+        if (placement != null)
+            FactoryShift.RestorePhase(placement.phase == (int)FactoryShift.Phase.Night
+                ? FactoryShift.Phase.Night : FactoryShift.Phase.Day);
 
         foreach (var kv in sections)
         {

@@ -32,5 +32,40 @@ public static class GearComponents
             if (carrier == null) carrier = go.AddComponent<PlayerCarriedLantern>();
             carrier.EquipFromDefaults();
         }
+
+        // 改装可能在灯开着时买下：把新的耗电倍率推给正在工作的手电。
+        var flash = go.GetComponentInChildren<Flashlight>(true);
+        if (flash != null) flash.RefreshUpgrade();
+        if (BatterySystem.Instance != null) BatterySystem.Instance.SyncUpgradeState();
+    }
+
+    /// <summary>
+    /// 死亡全掉落：摘掉玩家身上所有道具组件与手持提灯。
+    /// 调用前 PlayerGear 已清空，这里负责让「能力 / 视觉效果」也一起离线。
+    /// </summary>
+    public static void StripAll()
+    {
+        var root = PlayerRef.Root;
+        if (root == null) return;
+        var go = root.gameObject;
+
+        Strip<Flashlight>(go);
+        Strip<EmfDetector>(go);
+        Strip<OrderTerminal>(go);
+        Strip<ShiftWatch>(go);
+
+        var carrier = go.GetComponent<PlayerCarriedLantern>();
+        if (carrier != null) carrier.Unequip();
+    }
+
+    private static void Strip<T>(GameObject go) where T : Behaviour
+    {
+        T[] comps = go.GetComponentsInChildren<T>(true);
+        for (int i = 0; i < comps.Length; i++)
+        {
+            if (comps[i] == null) continue;
+            comps[i].enabled = false;
+            Object.Destroy(comps[i]);
+        }
     }
 }

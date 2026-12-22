@@ -30,9 +30,6 @@ public class ScrapPickup : MonoBehaviour, IInteractable
     [Tooltip("双手件：占 1 格但 HANDS FULL——选中时不能捡东西（切格与丢下正常）")]
     [SerializeField] private bool twoHanded = false;
 
-    [Tooltip("拾取提示（留空用默认文案）")]
-    [SerializeField] private string pickupHint = "";
-
     [Header("物理拾取 / 丢弃")]
     [Tooltip("拾取音效（空 = 不播）")]
     [SerializeField] private AudioClip pickupClip;
@@ -66,29 +63,21 @@ public class ScrapPickup : MonoBehaviour, IInteractable
             return;
         }
 
-        // 全域共用 5 格、一格一件、同类按图标只 1 件（2026-12-16 定，照致命公司 Item Bar）。
-        if (inv.HasScrapWithIcon(iconName))
-        {
-            HintToast.Show("同类废料只能带一件——先回收再捡");
-            return;
-        }
+        // 全域共用 5 格、一格一件；只有同一件实体不能重复登记，同图标的不同杂物可各占一格。
         if (inv.SlotsFull)
         {
-            HintToast.Show("格子已满（" + inv.SlotCapacity + " 格）——先回收再捡");
+            HintToast.Show("五格已满——先丢下一件再拿", 2.4f);
             return;
         }
         if (!inv.AddScrap(iconName, scrapName, pointValue, gameObject, weight, twoHanded))
         {
-            HintToast.Show("拿不下——先回收再捡");
+            HintToast.Show("这一件已经在手里了", 2f);
             return;
         }
 
-        // 价值显示（2026-12-16 第 2 批）：拾取提示里带上价值 / 重量 / 双手标记
-        string baseHint = string.IsNullOrEmpty(pickupHint)
-            ? "拾取「" + scrapName + "」"
-            : pickupHint;
-        HintToast.Show(baseHint + " · 价值 " + pointValue + " 点 · 重量 " + weight.ToString("0.#") + "kg"
-            + (twoHanded ? " · 双手" : ""));
+        // 拾取即给账面读数：拿在手里的是多少、压不压手、占不占双手，一次说清，不再教玩家怎么回收。
+        HintToast.Show("已收下「" + scrapName + "」 · 账面 +" + pointValue + " · "
+            + weight.ToString("0.#") + "kg" + (twoHanded ? " · 双手" : ""));
 
         // 物理拾取：先退出交互、关掉碰撞，把物件平滑吸到镜头前再隐藏。
         picking = true;

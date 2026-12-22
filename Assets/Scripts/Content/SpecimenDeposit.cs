@@ -151,9 +151,9 @@ public partial class SpecimenDeposit : MonoBehaviour, IInteractable
         var inv = Inventory.Instance;
         int staged = inv != null ? inv.StagedTotalCount : 0;
         int carrying = inv != null ? inv.SpecimenCount + inv.ScrapCount : 0;
-        if (staged > 0) label.Text = "结算并回收";
-        else if (carrying > 0) label.Text = "放入回收物";
-        else label.Text = "收容台（空）";
+        if (staged > 0) label.Text = "合盖清点（" + staged + "）";
+        else if (carrying > 0) label.Text = "放入回收物（" + carrying + "）";
+        else label.Text = "收容台 · 空";
     }
 
     public void Interact(GameObject player)
@@ -173,14 +173,22 @@ public partial class SpecimenDeposit : MonoBehaviour, IInteractable
         // 第一段：箱内空 → 把随身异常物与废料一起放进箱子（此时还不给点数）。
         if (inv.SpecimenCount <= 0 && inv.ScrapCount <= 0)
         {
-            HintToast.Show("箱内是空的——先去层域回收异常物或废料");
+            HintToast.Show("箱底空着 · 层域里还有能带走的东西", 2.5f);
             return;
         }
         int nSpec = inv.StageAllSpecimens();
         int nScrap = inv.StageAllScrap();
         int total = nSpec + nScrap;
-        SpawnStagedVisuals(total);
-        HintToast.Show("放入 " + total + " 件回收物——再按 E 结算（结算后才有点数）", 3f);
+        SpawnStagedVisuals(nSpec, nScrap);
+
+        // 入箱即给本批票据：几件杂物、几件异常物、封盖后能折多少点，不必等结算才知道。
+        int value = inv.StagedScrapValue;
+        string receipt = "入箱 " + total + " 件";
+        if (nScrap > 0 && nSpec > 0) receipt = "入箱 " + nScrap + " 件杂物 · " + nSpec + " 件异常物";
+        else if (nScrap > 0) receipt = "入箱 " + nScrap + " 件杂物";
+        else if (nSpec > 0) receipt = "入箱 " + nSpec + " 件异常物";
+        receipt += value > 0 ? " · 待核 +" + value + " 点" : " · 待封存";
+        HintToast.Show(receipt, 3f);
     }
 
     // ─────────────────────────────────────────────────────────────
@@ -210,21 +218,23 @@ public partial class SpecimenDeposit : MonoBehaviour, IInteractable
         ContractSystem.NotifySalvageRecycled(scrapCount, pts);
 
         if (n > 0 && pts > 0)
-            HintToast.Show("已收容 " + n + " 件异常物；回收 " + scrapCount + " 件杂物 → +" + pts
-                           + " 点（累计 " + SalvageLedger.Points + " 点）", 4f);
+            HintToast.Show("清点回执 // 杂物 ×" + scrapCount + " · 异常物 ×" + n + " → +" + pts
+                           + " 点 · 结余 " + SalvageLedger.Points, 4f);
         else if (pts > 0)
-            HintToast.Show("回收 " + scrapCount + " 件杂物 → +" + pts + " 点（累计 " + SalvageLedger.Points + " 点）", 3.5f);
+            HintToast.Show("清点回执 // 杂物 ×" + scrapCount + " → +" + pts
+                           + " 点 · 结余 " + SalvageLedger.Points, 3.5f);
         else if (n > 0)
-            HintToast.Show("已收容 " + n + " 件异常物（累计 " + Inventory.Instance.StoredSpecimenCount + "）");
+            HintToast.Show("入档回执 // 异常物 ×" + n + " · 累计 " + Inventory.Instance.StoredSpecimenCount + " 件", 3.5f);
 
         UpdateLabel();
         busy = false;
     }
 
     // ── 箱内可视化：每件暂存物摆一个小方块，结算后清掉 ──────────────
-    private void SpawnStagedVisuals(int count)
+    private void SpawnStagedVisuals(int specimens, int scraps)
     {
         ClearStagedVisuals();
+        int count = specimens + scraps;
         for (int i = 0; i < count; i++)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -241,7 +251,10 @@ public partial class SpecimenDeposit : MonoBehaviour, IInteractable
             {
                 // 用自发光材质，暗环境里也能看见箱内躺着东西
                 var mat = new Material(Shader.Find("Sprites/Default"));
-                mat.color = new Color(0.45f, 1f, 0.78f, 1f);
+                // 异常物是冷青封签，杂物是钢灰零件——入箱一眼能分出这趟带回了什么。
+                mat.color = i < scraps
+                    ? new Color(0.68f, 0.74f, 0.78f, 1f)
+                    : new Color(0.45f, 1f, 0.78f, 1f);
                 mr.material = mat;
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 mr.receiveShadows = false;

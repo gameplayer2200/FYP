@@ -108,14 +108,14 @@ public static partial class MetroSceneDev
         return SavePixelTexture("Assets/Art/Props/MetroCustom/metro_arcade_attract.png", px, w, h);
     }
 
-    /// <summary>灯箱标题图（128×34）：琥珀色大字「LINE SNAKE」+ 青色底线。</summary>
+    /// <summary>灯箱标题图（128×34）：琥珀色大字「METRO-OS」+ 青色底线（机台内置贪吃蛇与推箱子双终端游戏）。</summary>
     private static Texture2D ArcadeMarqueeTexture()
     {
         const int w = 128, h = 34;
         var px = new Color32[w * h];
         var bg = Px("0B0E12"); var amber = Px("FFB347"); var teal = Px("39F2C8");
         Fill(px, bg);
-        DrawText(px, w, h, "LINE SNAKE", 5, 10, amber, 3);
+        DrawText(px, w, h, "METRO-OS", 17, 10, amber, 3);
         for (int x = 6; x < w - 6; x++) px[6 * w + x] = teal;
         for (int x = 6; x < w - 6; x++) px[31 * w + x] = teal;
         return SavePixelTexture("Assets/Art/Props/MetroCustom/metro_arcade_marquee.png", px, w, h);

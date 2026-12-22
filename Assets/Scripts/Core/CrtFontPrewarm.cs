@@ -36,7 +36,7 @@ public static class CrtFontPrewarm
     /// <summary>预热是否已完成（诊断/测试用）。</summary>
     public static bool Done { get { return done; } }
 
-    /// <summary>最近一次预热的字符数与耗时，供加载屏显示与日志。</summary>
+    /// <summary>最近一次预热的字符数与耗时，供日志诊断。</summary>
     public static string LastReport { get; private set; }
 
     /// <summary>

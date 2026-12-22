@@ -80,11 +80,11 @@ public class OrderBoard : MonoBehaviour
             int payout;
             if (ContractSystem.TryClaim(out payout))
             {
-                HintToast.Show("委托交差 —— +" + payout + " 点（当前 " + SalvageLedger.Points + " 点）", 4f);
+                HintToast.Show("委托归档 · +" + payout + " 点 · 结余 " + SalvageLedger.Points + " 点", 4f);
             }
             else if (ContractSystem.HasActive)
             {
-                HintToast.Show("目标尚未全部完成，暂时不能交差", 2.8f);
+                HintToast.Show("条目还没齐——暂时不能归档", 2.8f);
             }
         }
     }
@@ -323,7 +323,7 @@ public class OrderBoard : MonoBehaviour
                 Scramble("奖金条件：" + def.bonusText + " · +" + def.bonus + " 点"),
                 CrtTheme.Style(11, CrtTheme.InkFaint, false));
             GUI.Label(new Rect(x, dy + CrtTheme.Px(64f), w, CrtTheme.Px(18f)),
-                Scramble("合同点数只用于商店；接单本身不扣点。"),
+                Scramble("回收点数只在回收商店流通；签单本身不记账。"),
                 CrtTheme.Style(11, CrtTheme.InkDim, false));
         }
         else

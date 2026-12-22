@@ -213,16 +213,17 @@ public static partial class MetroSceneDev
         sign("高压警示牌_西走道南段", new Vector3(-49.9f, FloorY, 53.1f), 180f);
         sb.AppendLine("rail signs placed: 4");
 
-        // 5) 站钟 ×2（站厅南北口，牌面各朝来路）
+        // 5) 站钟 ×2（站厅南北口）。2026-12-20 走查第 9 条：原「各朝来路」让两面钟盘都背对归途门，
+        //    出生点第一眼只看到北口钟的空白背面、03:15 倒转也看不见——改为都朝门区（南口 yaw 0 / 北口 yaw 180）
         var clocksRoot = Child(root, "站钟");
-        var clockA = PlaceClock("站钟_南口", clocksRoot, new Vector3(-46.6f, 97.75f, 128.6f), 180f);
-        var clockB = PlaceClock("站钟_北口", clocksRoot, new Vector3(-46.6f, 97.75f, 140.2f), 0f);
+        var clockA = PlaceClock("站钟_南口", clocksRoot, new Vector3(-46.6f, 97.75f, 128.6f), 0f);
+        var clockB = PlaceClock("站钟_北口", clocksRoot, new Vector3(-46.6f, 97.75f, 140.2f), 180f);
         sb.AppendLine("station clocks placed: 2");
 
         // 6) 复明显形：带电指示灯 + 3 处补给（复电后才出现）
         var reveal = Child(root, "复明显形");
         var indicator = Child(reveal, "轨排带电指示");
-        indicator.gameObject.AddComponent<MeshFilter>().sharedMesh = BuildRailIndicatorMesh();
+        indicator.gameObject.AddComponent<MeshFilter>().sharedMesh = BuildRailIndicatorMesh(indicator);
         indicator.gameObject.AddComponent<MeshRenderer>().sharedMaterial =
             LoadOrCreateEmissiveMat("Assets/Material/MetroCustom/MC_RailLive.mat", new Color(0.02f, 0.05f, 0.06f), new Color(0.62f, 0.95f, 1f) * 1.5f);
         var revealTargets = new List<GameObject> { indicator.gameObject };
@@ -335,29 +336,60 @@ public static partial class MetroSceneDev
     private static Material HeadlightGlowMaterial()
     {
         const string texPath = "Assets/Art/Props/MetroCustom/metro_glow_soft.png";
+        // 走查 2026-12-20 第 3 条：材质的 _EMISSION 关键字丢了（Opaque 黑方块）。所以这里每次都把贴图、
+        // 关键字、混合模式重新贴一遍，幂等重跑顺手治好。03:15 回声光环（MetroClockAnomaly）共用这份材质，
+        // 两处都用属性块写 _EmissionColor 调亮暗，所以必须留在 Standard 上（不能换成 Unlit 加色）。
+        const int n = 64;
+        var px = new Color32[n * n];
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float dx = (x + 0.5f) / n * 2f - 1f, dy = (y + 0.5f) / n * 2f - 1f;
+                float d = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy));
+                byte v = (byte)Mathf.RoundToInt(d * d * 255f);
+                px[y * n + x] = new Color32(v, v, v, v);   // A 跟 RGB 一起柔边：Fade 模式靠 _MainTex.a 过渡
+            }
+        System.IO.File.WriteAllBytes(texPath, ImageConversion.EncodeArrayToPNG(px, UnityEngine.Experimental.Rendering.GraphicsFormat.R8G8B8A8_UNorm, 64, 64));
+        AssetDatabase.ImportAsset(texPath);
+        var imp = (TextureImporter)AssetImporter.GetAtPath(texPath);
+        imp.wrapMode = TextureWrapMode.Clamp;
+        imp.alphaIsTransparency = true;
+        imp.SaveAndReimport();
         var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
-        if (tex == null)
-        {
-            const int n = 64;
-            var px = new Color32[n * n];
-            for (int y = 0; y < n; y++)
-                for (int x = 0; x < n; x++)
-                {
-                    float dx = (x + 0.5f) / n * 2f - 1f, dy = (y + 0.5f) / n * 2f - 1f;
-                    float d = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy));
-                    byte v = (byte)Mathf.RoundToInt(d * d * 255f);
-                    px[y * n + x] = new Color32(v, v, v, 255);
-                }
-            System.IO.File.WriteAllBytes(texPath, ImageConversion.EncodeArrayToPNG(px, UnityEngine.Experimental.Rendering.GraphicsFormat.R8G8B8A8_UNorm, 64, 64));
-            AssetDatabase.ImportAsset(texPath);
-            var imp = (TextureImporter)AssetImporter.GetAtPath(texPath);
-            imp.wrapMode = TextureWrapMode.Clamp;
-            imp.SaveAndReimport();
-            tex = AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
-        }
+
         var m = LoadOrCreateEmissiveMat("Assets/Material/MetroCustom/MC_HeadlightGlow.mat", Color.black, HeadlightColor * 3f);
-        if (tex != null && m.GetTexture("_EmissionMap") != tex) { m.SetTexture("_EmissionMap", tex); EditorUtility.SetDirty(m); }
+        bool dirty = false;
+        if (m.GetTexture("_MainTex") != tex) { m.SetTexture("_MainTex", tex); dirty = true; }
+        if (m.GetTexture("_EmissionMap") != tex) { m.SetTexture("_EmissionMap", tex); dirty = true; }
+        if (m.HasProperty("_Mode") && Mathf.RoundToInt(m.GetFloat("_Mode")) != 2)
+        {
+            // Standard 的 Fade（alpha 混合）= _Mode 2：SrcAlpha / OneMinusSrcAlpha、不写深度、透明队列；光斑不反光
+            m.SetFloat("_Mode", 2f);
+            m.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            m.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            m.SetInt("_ZWrite", 0);
+            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            m.SetFloat("_Glossiness", 0f);
+            m.SetFloat("_Metallic", 0f);
+            dirty = true;
+        }
+        // ⚠️ 关键字必须放在所有 SetTexture 之后：实测 Standard 材质一调 SetTexture 就会把 _EMISSION 剥掉——
+        //    这正是走查第 3 条「头灯是黑方块」的根因（创建时开了关键字，随后 SetTexture(_EmissionMap) 又抹了）。
+        //    判断看材质自己的关键字列表，别用 IsKeywordEnabled（它连全局 Shader.EnableKeyword 的状态一起算，会误判成"已开"）。
+        if (Array.IndexOf(m.shaderKeywords, "_ALPHATEST_ON") >= 0) { m.DisableKeyword("_ALPHATEST_ON"); dirty = true; }
+        if (Array.IndexOf(m.shaderKeywords, "_ALPHAPREMULTIPLY_ON") >= 0) { m.DisableKeyword("_ALPHAPREMULTIPLY_ON"); dirty = true; }
+        if (Array.IndexOf(m.shaderKeywords, "_ALPHABLEND_ON") < 0) { m.EnableKeyword("_ALPHABLEND_ON"); dirty = true; }
+        if (Array.IndexOf(m.shaderKeywords, "_EMISSION") < 0) { m.EnableKeyword("_EMISSION"); dirty = true; }
+        if (dirty) { EditorUtility.SetDirty(m); AssetDatabase.SaveAssets(); }
         return m;
+    }
+
+    /// <summary>走查修复 3：只重修头灯光斑材质（末班头灯 + 03:15 光环共用），不动其它。</summary>
+    public static string FixHeadlightGlow()
+    {
+        var m = HeadlightGlowMaterial();
+        return "MC_HeadlightGlow: kw=" + string.Join("|", m.shaderKeywords) + " mode=" + m.GetFloat("_Mode")
+            + " queue=" + m.renderQueue + " emission=" + m.GetColor("_EmissionColor").ToString("F2");
     }
 
     /// <summary>给拾取物一个「世界尺寸 0.4m」的盒碰撞：素材 FBX 导入后靠缩放补偿尺寸，碰撞体尺寸必须除以缩放。</summary>
@@ -436,7 +468,11 @@ public static partial class MetroSceneDev
         return c;
     }
 
-    private static Mesh BuildRailIndicatorMesh()
+    /// <summary>
+    /// 轨排带电指示灯合并网格。顶点按世界坐标取点、再转到挂点 transform 的本地坐标——
+    /// 2026-12-20 走查第 4 条：以前直接写世界高度 94.415，而挂点父链已经把 Metro 整体抬高 +93.9，灯落到了 y≈188。
+    /// </summary>
+    private static Mesh BuildRailIndicatorMesh(UnityEngine.Transform localSpace)
     {
         const string path = "Assets/Art/Props/MetroCustom/metro_rail_live_indicators.asset";
         var verts = new List<Vector3>();
@@ -444,15 +480,20 @@ public static partial class MetroSceneDev
         var uvs = new List<Vector2>();
         var tris = new List<int>();
         float y = FloorY + 0.385f;
+        Vector3 L(float wx, float wy, float wz)
+        {
+            var w = new Vector3(wx, wy, wz);
+            return localSpace != null ? localSpace.InverseTransformPoint(w) : w;
+        }
         foreach (float x in new[] { -44.35f, -40.75f, -54.35f, -50.75f })
         {
             for (float z = 30f; z <= 190f; z += 8f)
             {
                 int b = verts.Count;
-                verts.Add(new Vector3(x - 0.12f, y, z - 0.45f));
-                verts.Add(new Vector3(x + 0.12f, y, z - 0.45f));
-                verts.Add(new Vector3(x + 0.12f, y, z + 0.45f));
-                verts.Add(new Vector3(x - 0.12f, y, z + 0.45f));
+                verts.Add(L(x - 0.12f, y, z - 0.45f));
+                verts.Add(L(x + 0.12f, y, z - 0.45f));
+                verts.Add(L(x + 0.12f, y, z + 0.45f));
+                verts.Add(L(x - 0.12f, y, z + 0.45f));
                 for (int k = 0; k < 4; k++) { norms.Add(Vector3.up); uvs.Add(Vector2.zero); }
                 tris.Add(b); tris.Add(b + 2); tris.Add(b + 1);
                 tris.Add(b); tris.Add(b + 3); tris.Add(b + 2);
@@ -467,6 +508,22 @@ public static partial class MetroSceneDev
         if (AssetDatabase.LoadAssetAtPath<Mesh>(path) != null) AssetDatabase.DeleteAsset(path);
         AssetDatabase.CreateAsset(mesh, path);
         return mesh;
+    }
+
+    /// <summary>走查修复 4：只重烘轨排带电指示灯这一份网格（不重跑整个阶段 9），并重新挂回场景里的对象。</summary>
+    public static string RebakeRailIndicators()
+    {
+        var root = GameRoot();
+        if (root == null) return "MetroGameplay NOT FOUND";
+        var indicator = root.Find("复明显形/轨排带电指示");
+        if (indicator == null) return "复明显形/轨排带电指示 NOT FOUND";
+        var mf = indicator.GetComponent<MeshFilter>();
+        if (mf == null) mf = indicator.gameObject.AddComponent<MeshFilter>();
+        mf.sharedMesh = BuildRailIndicatorMesh(indicator);   // 旧资产被删重建，必须重新挂回
+        EditorUtility.SetDirty(mf);
+        AssetDatabase.SaveAssets();
+        var c = indicator.TransformPoint(mf.sharedMesh.bounds.center);
+        return "rail indicators rebaked: " + mf.sharedMesh.vertexCount + " verts, world center " + c.ToString("F2") + "（应为 y≈94.4）";
     }
 
     private static void MakeScrap(GameObject go, string disp, int pts)

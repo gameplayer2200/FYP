@@ -56,7 +56,7 @@ public partial class Inventory
 
         if (scrap[local].charge <= 0f)
         {
-            if (Input.GetKeyDown(KeyCode.F)) HintToast.Show("灭火器喷空了——还能当废料卖");
+            if (Input.GetKeyDown(KeyCode.F)) HintToast.Show("空罐一只 · 还能按废料称重");
             StopSprayFx();
             return;
         }
@@ -82,7 +82,7 @@ public partial class Inventory
         if (e.charge <= 0f)
         {
             e.name = "空灭火器";
-            HintToast.Show("灭火器喷空了——还能当废料卖", 2.5f);
+                HintToast.Show("空罐一只 · 还能按废料称重", 2.5f);
             StopSprayFx();
         }
         scrap[local] = e;

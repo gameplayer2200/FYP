@@ -18,6 +18,7 @@ public class EmfDetectorPickup : MonoBehaviour, IInteractable
     public void Interact(GameObject player)
     {
         PlayerGear.AcquireEmfDetector();
+        PlayerGear.AddHeld(PlayerGear.ItemKeyEmfDetector);
         if (player != null && player.GetComponentInChildren<EmfDetector>(true) == null)
             player.AddComponent<EmfDetector>();
         HintToast.Show(acquireHint);

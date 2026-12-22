@@ -44,6 +44,33 @@ public class PowerCabinet : MonoBehaviour
         liveIndex = randomizeLiveWire
             ? Random.Range(0, count)
             : Mathf.Clamp(fixedLiveWireIndex, 0, count - 1);
+        EnsureWireEmissionKeywords();
+    }
+
+    /// <summary>
+    /// 三色线缆的同色自发光（走查 2026-12-20 第 11 条）：MC_CableRed/Yellow/Blue 的 _EMISSION 关键字在编辑器里
+    /// 存盘后可能被剥掉（AGENTS.md §7 #21）——开局兜底开一次，不然线在手电下又分不出颜色。只动关键字，不改颜色。
+    /// 只碰本项目自制的 MC_ 材质：宿主圆柱上还挂着 glTFast 导入的 MetroWire_*，那是和归途门共用的共享材质，
+    /// 给它开关键字等于让门在黑暗里自发光（2026-12-20 review 发现的回归）。
+    /// </summary>
+    private void EnsureWireEmissionKeywords()
+    {
+        if (wires == null) return;
+        foreach (var w in wires)
+        {
+            if (w == null) continue;
+            foreach (var r in w.GetComponentsInChildren<Renderer>(true))
+            {
+                foreach (var m in r.sharedMaterials)
+                {
+                    if (m == null || !m.HasProperty("_EmissionColor")) continue;
+                    if (!m.name.StartsWith("MC_", System.StringComparison.Ordinal)) continue;
+                    if (m.GetColor("_EmissionColor").maxColorComponent > 0f
+                        && System.Array.IndexOf(m.shaderKeywords, "_EMISSION") < 0)
+                        m.EnableKeyword("_EMISSION");
+                }
+            }
+        }
     }
 
     public bool IsLive(int wireIndex)

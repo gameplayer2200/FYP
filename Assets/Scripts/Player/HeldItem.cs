@@ -160,6 +160,8 @@ public class HeldItem : MonoBehaviour, IInteractable
 
         // 登记「此刻在身上」：道具栏图标与玩法守卫读这个计数（同类可有多件）
         PlayerGear.AddHeld((int)effect);
+        // 刚捡起的道具落到选中格：拾起后的第一个 F 就该作用在它身上。
+        PlayerGear.SelectGear((int)effect);
 
         HintToast.Show(pickupHint + "　（长按右键丢下）");
     }

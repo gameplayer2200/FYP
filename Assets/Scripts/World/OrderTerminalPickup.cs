@@ -22,6 +22,7 @@ public class OrderTerminalPickup : MonoBehaviour, IInteractable
     public void Interact(GameObject player)
     {
         PlayerGear.AcquireOrderTerminal();
+        PlayerGear.AddHeld(PlayerGear.ItemKeyOrderTerminal);
 
         // 玩家侧组件：F 开关 + 耗电通道。挂根对象，和 Flashlight/EmfDetector 一致。
         if (player != null && player.GetComponent<OrderTerminal>() == null)

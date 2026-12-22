@@ -234,9 +234,11 @@ public class MetroShadowStalker : MonoBehaviour
         if (candidates.Count == 0) return false;
 
         // 选离玩家相对更近的前两个候选之一，避免完全随机乱跳
+        // 候选下标含堵路锚点（≥ anchors.Length），取点必须走 AnchorAt——直接用 anchors[a] 会越界抛
+        // ArgumentException，此后暗影再不换位也堵不了路（走查 2026-12-20 第 2 条）
         candidates.Sort((a, b) =>
-            Vector3.Distance(player.position, anchors[a].position)
-            .CompareTo(Vector3.Distance(player.position, anchors[b].position)));
+            Vector3.Distance(player.position, AnchorAt(a).position)
+            .CompareTo(Vector3.Distance(player.position, AnchorAt(b).position)));
         int pick = candidates[Random.Range(0, Mathf.Min(2, candidates.Count))];
 
         currentAnchor = pick;
@@ -335,6 +337,18 @@ public class MetroShadowStalker : MonoBehaviour
         hideTimer = cooldown;
         if (visualRoot != null) visualRoot.transform.localPosition = Vector3.zero;
         SetVisible(false);
+    }
+
+    /// <summary>信号继电柱强闪调用：若暗影此刻在 origin 半径 radius 内显形，直接将其强光逼退。返回是否命中。</summary>
+    public bool RepelByRelay(Vector3 origin, float radius)
+    {
+        if (!manifest) return false;
+        Vector3 d = transform.position - origin;
+        d.y = 0f;
+        if (d.sqrMagnitude > radius * radius) return false;
+        if (fxSource != null && repelClip != null) fxSource.PlayOneShot(repelClip, 0.9f);
+        Banish(repelCooldown);
+        return true;
     }
 
     private void SetVisible(bool on)
