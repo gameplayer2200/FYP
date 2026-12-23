@@ -427,6 +427,36 @@ public static partial class WorldStreamer
         }
     }
 
+    /// <summary>主菜单开机遮蔽用的进度（0~1）：按已预载 / 正在读盘的世界逐个折算，最后一个到 0.9 待激活即满分。</summary>
+    public static float MenuPreloadProgress
+    {
+        get
+        {
+            if (MenuPreloadOrder.Length == 0) return 1f;
+            float sum = 0f;
+            for (int i = 0; i < MenuPreloadOrder.Length; i++)
+            {
+                string w = MenuPreloadOrder[i];
+                if (!Application.CanStreamedLevelBeLoaded(w) || IsLoadedNow(w)
+                    || preloaded.Contains(w) || blocked.Contains(w)) { sum += 1f; continue; }
+                AsyncOperation op;
+                if (preloadOps.TryGetValue(w, out op) && op != null)
+                    sum += Mathf.Clamp01(op.progress / 0.9f);
+            }
+            return Mathf.Clamp01(sum / MenuPreloadOrder.Length);
+        }
+    }
+
+    /// <summary>主菜单预载全部完成（四个世界都到 0.9 待激活；不可用的世界记 blocked 也算走完）。</summary>
+    public static bool MenuPreloadComplete
+    {
+        get
+        {
+            return menuPreloadStarted && menuPreloadCursor >= MenuPreloadOrder.Length
+                   && pending.Count == 0 && preloadOps.Count == 0 && activating.Count == 0;
+        }
+    }
+
     /// <summary>
     /// 从主菜单进入：放行预载完成的实验室去激活（走 Activate 正门，账目与串行闸都保持一致）。
     /// 返回 true = 已放行激活或已加载；false = 还在预载途中，调用方下一帧再试。

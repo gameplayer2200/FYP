@@ -24,6 +24,8 @@ public partial class PlayerMovement : MonoBehaviour
     [Header("第一人称")]
     [Tooltip("玩家相机（player 的子物体 Camera）。留空则回退到按子物体名查找。")]
     [SerializeField] private Transform camTransform;
+    [Tooltip("第一人称相机沿身体前向放在头骨前方的距离（米）。整具机体渲染时靠它把头壳留在镜头后、不遮 UI；胶囊半径 0.30，保持不超过它以防贴墙穿模。")]
+    [SerializeField] private float firstPersonForwardOffset = 0.28f;
 
     [Header("重力")]
     [SerializeField] private float gravity = -20f;
@@ -94,10 +96,10 @@ public partial class PlayerMovement : MonoBehaviour
         foreach (var s2 in GetComponentsInChildren<SkinnedMeshRenderer>())
             foreach (var b2 in s2.bones)
                 if (b2 != null && b2.name == "Head") { headBone = b2; break; }
-        // 近裁剪面收小后，自己的躯干网格会进入第一人称画面（以前靠 0.3 的近裁剪「自然遮住」）。
-        // 躯干改为只投影不渲染：画面里看不到自己，地面阴影照旧。
+        // 第一人称渲染完整机体（2026-12-23 定稿 B：不再 ShadowsOnly）。
+        // 相机头骨位置在 Update 里前移 firstPersonForwardOffset 到头壳外，头部不会糊在画面 / UI 上。
         foreach (var bodyRenderer in GetComponentsInChildren<SkinnedMeshRenderer>(true))
-            bodyRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
+            bodyRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
         standHeight = controller.height;
         standCenter = controller.center;
         lastPosForTeleport = transform.position;
@@ -201,7 +203,9 @@ public partial class PlayerMovement : MonoBehaviour
             {
                 // 新机体的 Head.up 是 Tripo 骨骼轴、不是解剖学朝上，不能用它抬镜头；
                 // 沿世界向上补 0.16m，待机时回到设计眼高约 1.68m，蹲伏时仍随头骨下降。
-                var eyePos = headBone.position + Vector3.up * 0.16f;
+                // 再沿身体前向放到头壳外（firstPersonForwardOffset）：整具机体渲染时头部/躯干
+                // 不再占满第一人称画面下半与 UI（实测 0 偏移时头胸挡屏，前移 0.28m 后干净）。
+                var eyePos = headBone.position + Vector3.up * 0.16f + transform.forward * firstPersonForwardOffset;
                 camTransform.position = eyePos;
             }
             else

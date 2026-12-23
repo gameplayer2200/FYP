@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -36,6 +37,16 @@ public class GameFlow : MonoBehaviour
     /// <summary>从主菜单进入时等预载好的实验室激活的上限（秒）。</summary>
     private const float MenuEntryTimeoutSeconds = 15f;
 
+    /// <summary>主菜单开机遮蔽：至少让预载尽量走完再揭示菜单；异常时兜底超时，不能永远黑屏。</summary>
+    private const float MenuBootTimeoutSeconds = 30f;
+
+    /// <summary>主菜单开机遮蔽完成后，从全黑平滑亮到主菜单的时长（秒）。</summary>
+    private const float MenuBootRevealSeconds = 0.8f;
+
+    /// <summary>从主菜单直进已预激活世界时，纯黑幕渐亮到游戏画面的时长（秒）。
+    /// 与原 StartupDeployment 的 RevealSeconds 一致：进游戏不再有加载动画，但保留"黑屏慢慢变正常"。</summary>
+    private const float GameEntryRevealSeconds = 2.2f;
+
     private enum AfterLoad { None, ApplySave, NewGame, RestartAtLab }
 
     private static GameFlow instance;
@@ -44,6 +55,19 @@ public class GameFlow : MonoBehaviour
     private float switchRequestedAt;
     private bool menuEntry;              // 从主菜单以预载方式进入实验室（不整场景替换）
     private float menuEntryAt;
+    private bool menuBootActive;         // 主菜单启动遮蔽中：四世界预载藏在开机动画后
+    private float menuBootAt;
+    private bool menuBootDone;           // 当前这次主菜单会话已揭幕（不重复播开机）
+    private bool menuWorldsActivating;   // 开机遮蔽第二阶段：四世界已预载到 0.9，正在遮蔽下激活
+    private bool menuWorldsPrimed;       // 四世界都已在开机遮蔽下激活完成：点开始直接进游戏、无加载动画
+    private bool playerParkedForMenu;    // 玩家节点在揭示主菜单前被暂存停用，进入游戏时恢复
+    private bool skipNextDeployment;     // 本轮从主菜单进入已预激活，不再启动 StartupDeployment
+    private readonly HashSet<string> menuBootTargets = new HashSet<string>();
+    private Camera parkedMenuCamera;      // 主菜单揭示时暂存的主菜单相机（遮掉背后的已激活世界）
+    private CameraClearFlags parkedCamFlags;
+    private int parkedCamMask;
+    private Color parkedCamBg;
+    private GameObject parkedInventoryCanvas;  // 主菜单揭示时暂存停用的实验室 UGUI Canvas
     private AfterLoad afterLoad;         // 新场景装载完成后要做的事（由 sceneLoaded 消费）
     private static SaveSystem.Snapshot placement;  // 读档快照，等目标世界就绪后落位
     private float restoreRequestedAt;
@@ -65,6 +89,9 @@ public class GameFlow : MonoBehaviour
 
     /// <summary>是否有整场景切换在排队 / 排空。</summary>
     public static bool Switching { get { return instance != null && !string.IsNullOrEmpty(instance.targetScene); } }
+
+    /// <summary>主菜单是否正在开机遮蔽动画里预载世界；为 true 时 MainMenu 不绘制、不响应。</summary>
+    public static bool MenuBooting { get { return instance != null && instance.menuBootActive; } }
 
     /// <summary>正在切去的场景名；没有切换为空。</summary>
     public static string SwitchTarget { get { return Switching ? instance.targetScene : null; } }
@@ -162,7 +189,9 @@ public class GameFlow : MonoBehaviour
         instance.menuEntry = true;
         instance.afterLoad = after;
         instance.menuEntryAt = Time.unscaledTime;
-        StartupDeployment.Run();   // 立刻压黑 + 冻住输入；Awake 里的字体预热已完成则瞬时返回
+        // 开机遮蔽期间四世界已全部激活：直接进游戏，不再播第二段开局加载动画。
+        if (instance.menuWorldsPrimed) instance.skipNextDeployment = true;
+        else StartupDeployment.Run();
     }
 
     private static void AbortRestore()
@@ -227,7 +256,16 @@ public class GameFlow : MonoBehaviour
         }
 
         if (InMenu && string.IsNullOrEmpty(targetScene))
-            WorldStreamer.TickMenuPreload();          // 主菜单期间后台预载；不进 TickInner
+        {
+            if (!menuBootDone)
+            {
+                // 世界预载很重（主线程反序列化尖峰 0.4~1.9s/世界），绝不放在可交互主菜单里：
+                // 先盖开机遮蔽动画，在遮蔽下预载完四世界，再揭示并重播主菜单入场。
+                if (!menuBootActive) BeginMenuBoot();
+                TickMenuBoot();
+                return;
+            }
+        }
 
         if (!string.IsNullOrEmpty(targetScene))
         {
@@ -254,6 +292,178 @@ public class GameFlow : MonoBehaviour
                       && Time.unscaledTime >= noAutoSaveUntil;
         if (inHome && !wasInHome) SaveSystem.Write();
         wasInHome = inHome;
+    }
+
+    /// <summary>
+    /// 主菜单开机遮蔽开始：全屏黑幕 + 光学环扫描动画（复用 ThresholdLoadScreen 的部署模式），
+    /// 进程内不再绘制 MainMenu，也不接输入。
+    /// </summary>
+    private void BeginMenuBoot()
+    {
+        menuBootActive = true;
+        menuBootAt = Time.unscaledTime;
+        menuWorldsActivating = false;
+        menuWorldsPrimed = false;
+        menuBootTargets.Clear();
+        ThresholdLoadScreen.ShowDeployment();
+        ThresholdLoadScreen.SetDeploymentProgress(0f);
+    }
+
+    /// <summary>
+    /// 开机遮蔽下逐帧推进：先四世界预载到 0.9（进度 0~0.72），再在遮蔽下把它们逐个激活（0.72~1）。
+    /// 全部就绪后暂存玩家节点并冻结世界，只揭示主菜单。这样点击开始时无需任何加载画面。
+    /// </summary>
+    private void TickMenuBoot()
+    {
+        bool timedOut = Time.unscaledTime - menuBootAt > MenuBootTimeoutSeconds;
+
+        if (!menuWorldsActivating)
+        {
+            WorldStreamer.TickMenuPreload();
+            float loadProgress = WorldStreamer.MenuPreloadProgress;
+            ThresholdLoadScreen.SetDeploymentProgress(loadProgress * 0.72f);
+            if (!WorldStreamer.MenuPreloadComplete && !timedOut) return;
+
+            if (WorldStreamer.MenuPreloadComplete)
+            {
+                menuWorldsActivating = true;
+                menuBootTargets.Clear();
+            }
+            else
+            {
+                Debug.LogWarning("[GameFlow] 主菜单开机预载超时（" + MenuBootTimeoutSeconds + "s，进度 "
+                                 + (loadProgress * 100f).ToString("F0") + "%），先揭示主菜单。");
+                FinishMenuBoot(loadProgress, false);
+                return;
+            }
+        }
+
+        // ── 遮蔽下激活阶段 ──
+        if (!WorldStreamer.IsWorldReady(HomeSceneName))
+            WorldStreamer.TryActivateMenuHome(HomeSceneName);
+        if (!PlayerRef.IsReady)
+        {
+            ThresholdLoadScreen.SetDeploymentProgress(0.72f);
+            if (timedOut)
+            {
+                Debug.LogWarning("[GameFlow] 主菜单开机激活超时（实验室未激活），先揭示主菜单。");
+                FinishMenuBoot(0.72f, false);
+            }
+            return;
+        }
+
+        // 先 Tick 一帧：实验室激活后的首次 Tick 会登记起始世界并把链式世界写进 ResidentWorlds。
+        WorldStreamer.Tick();
+        menuBootTargets.Clear();
+        menuBootTargets.Add(HomeSceneName);
+        foreach (string w in WorldStreamer.PreloadWindow) menuBootTargets.Add(w);
+        foreach (string w in WorldStreamer.ResidentWorlds) menuBootTargets.Add(w);
+        if (!string.IsNullOrEmpty(WorldStreamer.RestoreWorld)) menuBootTargets.Add(WorldStreamer.RestoreWorld);
+
+        int total = 0, ready = 0;
+        foreach (string w in menuBootTargets)
+        {
+            total++;
+            if (WorldStreamer.IsWorldReady(w)) { ready++; continue; }
+            WorldStreamer.RequestActivation(w);
+        }
+        WorldStreamer.Tick();   // 原 PortalWindow.Update 也会 Tick；这里显式推进一帧，加速遮蔽下激活
+        ready = 0;
+        foreach (string w in menuBootTargets) if (WorldStreamer.IsWorldReady(w)) ready++;
+        float activateFrac = total > 0 ? (float)ready / total : 1f;
+        float progress = 0.72f + 0.28f * activateFrac;
+        ThresholdLoadScreen.SetDeploymentProgress(progress * 0.99f);
+        if (ready >= total)
+        {
+            PrimeWorldsForMenu();
+            FinishMenuBoot(1f, true);
+            return;
+        }
+        if (timedOut)
+        {
+            Debug.LogWarning("[GameFlow] 主菜单开机激活超时（" + ready + "/" + total + " 就绪），先揭示主菜单。");
+            FinishMenuBoot(progress, false);
+        }
+    }
+
+    /// <summary>四世界已在遮蔽下激活完成：把玩家节点暂存停用、冻结世界，避免 HUD/相机/输入干扰主菜单。</summary>
+    private void PrimeWorldsForMenu()
+    {
+        menuWorldsPrimed = true;
+        var root = PlayerRef.Root;
+        if (root != null && root.gameObject.activeSelf)
+        {
+            root.gameObject.SetActive(false);
+            playerParkedForMenu = true;
+        }
+        // 已激活的实验室/异世界对象会被主菜单相机看见（相机渲染所有已加载场景），
+        // 而主菜单 IMGUI 底衬不是全不透明。暂存主相机为纯黑、不渲染任何层；进游戏时恢复。
+        // ⚠️ 主菜单相机叫 "Main Camera" 但 tag 是 Untagged，Camera.main 会返回 null；按所属场景找。
+        Camera menuCam = null;
+        var allCams = Resources.FindObjectsOfTypeAll<Camera>();
+        for (int i = 0; i < allCams.Length; i++)
+        {
+            var c = allCams[i];
+            if (c != null && c.enabled && c.gameObject.activeInHierarchy
+                && c.gameObject.scene.name == MenuSceneName) { menuCam = c; break; }
+        }
+        if (menuCam != null && parkedMenuCamera == null)
+        {
+            parkedMenuCamera = menuCam;
+            parkedCamFlags = menuCam.clearFlags;
+            parkedCamMask = menuCam.cullingMask;
+            parkedCamBg = menuCam.backgroundColor;
+            menuCam.clearFlags = CameraClearFlags.SolidColor;
+            menuCam.backgroundColor = Color.black;
+            menuCam.cullingMask = 0;
+        }
+        // 实验室的 UGUI 物品栏（ScreenSpaceOverlay）不受暂停/玩家停用影响，单独暂存隐藏。
+        if (parkedInventoryCanvas == null)
+        {
+            var canvases = Resources.FindObjectsOfTypeAll<Canvas>();
+            for (int i = 0; i < canvases.Length; i++)
+            {
+                var c = canvases[i];
+                if (c == null || !c.enabled || !c.gameObject.activeInHierarchy) continue;
+                if (c.rootCanvas != c || c.gameObject.scene.name != HomeSceneName) continue;
+                parkedInventoryCanvas = c.gameObject;
+                parkedInventoryCanvas.SetActive(false);
+                break;
+            }
+        }
+        GamePause.Set(true);              // RobotVisor / Crosshair 等 pause 感知层收起，世界时间冻结
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+    }
+
+    /// <summary>进入游戏前恢复 PrimeWorldsForMenu 暂存隐藏的主菜单相机设置与实验室 Canvas。</summary>
+    private void RestoreMenuParkedVisuals()
+    {
+        if (parkedMenuCamera != null)
+        {
+            parkedMenuCamera.clearFlags = parkedCamFlags;
+            parkedMenuCamera.backgroundColor = parkedCamBg;
+            parkedMenuCamera.cullingMask = parkedCamMask;
+            parkedMenuCamera = null;
+        }
+        if (parkedInventoryCanvas != null)
+        {
+            parkedInventoryCanvas.SetActive(true);
+            parkedInventoryCanvas = null;
+        }
+    }
+
+    private void FinishMenuBoot(float progress, bool allWorldsReady)
+    {
+        ThresholdLoadScreen.SetDeploymentProgress(1f);
+        ThresholdLoadScreen.Reveal(MenuBootRevealSeconds);
+        menuBootActive = false;
+        menuBootDone = true;
+        var menu = FindObjectOfType<MainMenu>();
+        if (menu != null) menu.ReplayIntro();
+        Debug.Log("[GameFlow] 主菜单开机遮蔽完成：进度 " + (progress * 100f).ToString("F0")
+                  + "%，四世界已激活=" + allWorldsReady + "，用时 "
+                  + (Time.unscaledTime - menuBootAt).ToString("F1") + "s");
     }
 
     /// <summary>
@@ -309,6 +519,13 @@ public class GameFlow : MonoBehaviour
     /// </summary>
     private void EnterHomeSession()
     {
+        if (playerParkedForMenu)
+        {
+            playerParkedForMenu = false;
+            var parked = PlayerRef.Root;
+            if (parked != null && !parked.gameObject.activeSelf) parked.gameObject.SetActive(true);
+        }
+        RestoreMenuParkedVisuals();
         GamePause.Set(false);
         WorldLightIsolation.ResetSession();   // 新场景的灯要重新收敛，否则实验室灯照进工厂夜层
         ResetSessionStatics();
@@ -348,7 +565,18 @@ public class GameFlow : MonoBehaviour
             SetStatus("在实验室重新启动", 3f);
         }
         afterLoad = AfterLoad.None;
-        StartupDeployment.Run();       // 主菜单预载路径中已在点击时启动，这里重复调用会直接返回
+        if (skipNextDeployment)
+        {
+            skipNextDeployment = false;
+            menuWorldsPrimed = false;
+            Debug.Log("[GameFlow] 从主菜单直接进入已预激活的世界（无加载动画）");
+            // 只补回黑幕渐亮（ThresholdLoadScreen 的 Reveal 分支只画纯黑 alpha 渐退，不画光学环/进度条）。
+            ThresholdLoadScreen.Reveal(GameEntryRevealSeconds);
+        }
+        else
+        {
+            StartupDeployment.Run();   // 旧路径 / 超时兜底：主菜单预载路径中已在点击时启动，这里重复调用会直接返回
+        }
         wasInHome = false;
     }
 
@@ -443,6 +671,12 @@ public class GameFlow : MonoBehaviour
         // 主菜单里没有玩家。把世界快照拨回"在实验室"，张力导演这类常驻系统才会安静下来。
         WorldPresence.SetCurrent(WorldPresence.Home);
         wasInHome = false;
+        menuBootActive = false;
+        menuBootDone = false;      // 每次从游戏回到主菜单都重新走"开机遮蔽下预载"
+        menuWorldsActivating = false;
+        menuWorldsPrimed = false;
+        playerParkedForMenu = false;
+        skipNextDeployment = false;
     }
 
     /// <summary>整局重来时清掉不随场景销毁的进度状态（异世界的状态不存档，见 SaveSystem）。</summary>

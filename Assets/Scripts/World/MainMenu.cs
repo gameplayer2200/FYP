@@ -35,10 +35,18 @@ public class MainMenu : MonoBehaviour
         introAt = Time.unscaledTime;
     }
 
+    /// <summary>开机遮蔽完成、菜单将要揭示时重播入场动画（标题逐字打出、扫描终端开机）。</summary>
+    public void ReplayIntro()
+    {
+        introAt = Time.unscaledTime;
+        modalKey = "";
+    }
+
     private void Update()
     {
         // 字体图集预热搭主菜单的便车：菜单期后台分块完成，进游戏时就不用再挨那 1.5 秒的阻塞。
         CrtFontPrewarm.TickMenuBackground();
+        if (GameFlow.MenuBooting) return;   // 开机遮蔽期间不响应菜单按键
 
         // Esc 只在同一层内退回：设置页 / 删除页 / 新游戏确认 → 根页。根页上 Esc 不做事（避免误退游戏）
         if (Input.GetKeyDown(KeyCode.Escape))
@@ -50,6 +58,7 @@ public class MainMenu : MonoBehaviour
 
     private void OnGUI()
     {
+        if (GameFlow.MenuBooting) return;   // 开机遮蔽动画接管整屏，菜单不可见也不接输入
         // 左栏只放标题、三行档位和系统链接，右侧是手持扫描终端主图
         float sw = Screen.width;
         float sh = Screen.height;

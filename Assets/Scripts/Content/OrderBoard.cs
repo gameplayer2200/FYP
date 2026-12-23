@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -27,6 +28,15 @@ public class OrderBoard : MonoBehaviour
     private static OrderBoard renderOwner;
     private static float panelBottom;
     public static float PanelBottom { get { return panelBottom; } }
+
+    /// <summary>一行文本：高度按换行后的实际排版量出来，面板高度由行高累加，不再靠固定 bodyH 硬凑。</summary>
+    private struct Row
+    {
+        public string text;
+        public GUIStyle style;
+        public float height;
+        public float gap;
+    }
 
     private void Awake()
     {
@@ -137,6 +147,32 @@ public class OrderBoard : MonoBehaviour
         int current = Mathf.Min(total, completed + 1);
         return "已完成 " + completed + " / " + total + " · 当前 " + current + " / " + total;
     }
+
+    /// <summary>登记一行文本：高度按换行后的实际排版算（measure 用于打字机展开时按全文预留高度）。</summary>
+    private static void AddRow(List<Row> rows, string text, GUIStyle style, float width, float gap, string measure = null)
+    {
+        float h = style.CalcHeight(new GUIContent(measure ?? text), width);
+        if (h < CrtTheme.Px(16f)) h = CrtTheme.Px(16f);
+        rows.Add(new Row { text = text, style = style, height = Mathf.Ceil(h), gap = CrtTheme.Px(gap) });
+    }
+
+    private static float RowsHeight(List<Row> rows)
+    {
+        float h = 0f;
+        for (int i = 0; i < rows.Count; i++) h += rows[i].height + rows[i].gap;
+        return h;
+    }
+
+    private static void DrawRows(List<Row> rows, float x, float width, ref float y)
+    {
+        for (int i = 0; i < rows.Count; i++)
+        {
+            var r = rows[i];
+            GUI.Label(new Rect(x, y, width, r.height), r.text, r.style);
+            y += r.height + r.gap;
+        }
+    }
+
     private void OnGUI()
     {
         if (renderOwner != null && renderOwner != this) return;
@@ -157,118 +193,69 @@ public class OrderBoard : MonoBehaviour
         bool factoryLine = !inHome && IsFactoryWorld(WorldPresence.Current);
         bool extractionLine = !inHome && ExtractionClock.Armed;
 
-        float detailH = 0f;
-        if (detail)
-        {
-            if (active) detailH = CrtTheme.Px(62f + statuses.Length * 20f);
-            else if (inHome) detailH = CrtTheme.Px(92f);
-            else detailH = CrtTheme.Px(42f);
-        }
-
         float W = CrtTheme.Px(440f);
-        float bodyH = inHome ? (active ? CrtTheme.Px(102f) : CrtTheme.Px(112f)) : CrtTheme.Px(88f);
-        float h = CrtTheme.Px(30f) + bodyH;
-        if (factoryLine) h += CrtTheme.Px(24f);
-        if (extractionLine) h += CrtTheme.Px(24f);
-        h += CrtTheme.Px(22f) + detailH;
+        float padX = CrtTheme.Px(12f);
+        float w = W - padX * 2f;
 
-        var j = EmfStorm.Jitter();
-        var panel = new Rect(Screen.width - W - CrtTheme.Px(22f) + j.x, CrtTheme.Px(26f) + j.y, W, h);
-        panelBottom = CrtTheme.Px(26f) + h;
-
-        CrtTheme.Panel(panel, "FYP // 任务终端 " + (inHome ? "LAB" : "FIELD"));
-        HeaderLamp(panel, inHome, ready || chainDone);
-
-        float x = panel.x + CrtTheme.Px(12f);
-        float y = panel.y + CrtTheme.Px(27f);
-        float w = panel.width - CrtTheme.Px(24f);
-
+        // 正文：逐行登记，高度按实际换行量出来
+        var rows = new List<Row>();
         if (active)
         {
-            GUI.Label(new Rect(x, y, w, CrtTheme.Px(20f)),
-                Scramble("> " + def.id + "  " + def.title), CrtTheme.Style(14, CrtTheme.Ink, true));
-            y += CrtTheme.Px(24f);
-            GUI.Label(new Rect(x, y, w, CrtTheme.Px(18f)),
-                Scramble("  " + def.world + " · " + def.issuer + " · " + ContractCounter(true)),
-                CrtTheme.Style(12, CrtTheme.InkFaint, false));
-            y += CrtTheme.Px(21f);
-            GUI.Label(new Rect(x, y, w, CrtTheme.Px(18f)),
-                Scramble("  目标 " + ContractSystem.CompletedObjectiveCount + " / " + statuses.Length
+            AddRow(rows, Scramble("> " + def.id + "  " + def.title),
+                CrtTheme.Style(14, CrtTheme.Ink, true, false, TextAnchor.UpperLeft, false, true), w, 4f);
+            AddRow(rows, Scramble("  " + def.world + " · " + def.issuer + " · " + ContractCounter(true)),
+                CrtTheme.Style(12, CrtTheme.InkFaint, true), w, 3f);
+            AddRow(rows, Scramble("  目标 " + ContractSystem.CompletedObjectiveCount + " / " + statuses.Length
                     + " · " + RewardLine(def)),
-                CrtTheme.Style(12, CrtTheme.InkDim, false));
-            y += CrtTheme.Px(22f);
-            GUI.Label(new Rect(x, y, w, CrtTheme.Px(20f)), Scramble("> " + ContractSystem.NextStep),
-                CrtTheme.Style(13, ready ? CrtTheme.Done : CrtTheme.Warn, false));
-            y += CrtTheme.Px(24f);
+                CrtTheme.Style(12, CrtTheme.InkDim, true), w, 4f);
+            AddRow(rows, Scramble("> " + ContractSystem.NextStep),
+                CrtTheme.Style(13, ready ? CrtTheme.Done : CrtTheme.Warn, true), w, 4f);
 
             if (inHome)
             {
-                GUI.Label(new Rect(x, y, w, CrtTheme.Px(18f)),
-                    Scramble(ready ? "[C] 交差并领取 " + def.reward + " + " + def.bonus + " 点" : "目标未完成，暂不能交差"),
-                    CrtTheme.Style(12, ready ? CrtTheme.Done : CrtTheme.InkFaint, false));
-                y += CrtTheme.Px(22f);
+                AddRow(rows, Scramble(ready ? "[C] 交差并领取 " + def.reward + " + " + def.bonus + " 点" : "目标未完成，暂不能交差"),
+                    CrtTheme.Style(12, ready ? CrtTheme.Done : CrtTheme.InkFaint, true), w, 2f);
             }
         }
         else if (inHome && def != null)
         {
-            GUI.Label(new Rect(x, y, w, CrtTheme.Px(20f)),
-                Scramble("> 下一张委托 " + def.id + "  " + def.title), CrtTheme.Style(14, CrtTheme.Ink, true));
-            y += CrtTheme.Px(24f);
-            GUI.Label(new Rect(x, y, w, CrtTheme.Px(18f)),
-                Scramble("  " + def.world + " · " + def.issuer + " · " + ContractCounter(false)),
-                CrtTheme.Style(12, CrtTheme.InkFaint, false));
-            y += CrtTheme.Px(21f);
-            GUI.Label(new Rect(x, y, w, CrtTheme.Px(18f)), Scramble("  " + RewardLine(def) + " · 接单不收费"),
-                CrtTheme.Style(12, CrtTheme.InkDim, false));
-            y += CrtTheme.Px(22f);
-            GUI.Label(new Rect(x, y, w, CrtTheme.Px(20f)), Scramble("> [Enter] 签署委托，之后从任意门出发"),
-                CrtTheme.Style(13, CrtTheme.Done, false));
-            y += CrtTheme.Px(24f);
+            AddRow(rows, Scramble("> 下一张委托 " + def.id + "  " + def.title),
+                CrtTheme.Style(14, CrtTheme.Ink, true, false, TextAnchor.UpperLeft, false, true), w, 4f);
+            AddRow(rows, Scramble("  " + def.world + " · " + def.issuer + " · " + ContractCounter(false)),
+                CrtTheme.Style(12, CrtTheme.InkFaint, true), w, 3f);
+            AddRow(rows, Scramble("  " + RewardLine(def) + " · 接单不收费"),
+                CrtTheme.Style(12, CrtTheme.InkDim, true), w, 4f);
+            AddRow(rows, Scramble("> [Enter] 签署委托，之后从任意门出发"),
+                CrtTheme.Style(13, CrtTheme.Done, true), w, 4f);
             if (!string.IsNullOrEmpty(ContractSystem.LastFailure))
-            {
-                GUI.Label(new Rect(x, y, w, CrtTheme.Px(18f)), Scramble("  " + ContractSystem.LastFailure),
-                    CrtTheme.Style(11, CrtTheme.Danger, false));
-                y += CrtTheme.Px(21f);
-            }
+                AddRow(rows, Scramble("  " + ContractSystem.LastFailure),
+                    CrtTheme.Style(11, CrtTheme.Danger, true), w, 2f);
         }
         else if (inHome && chainDone)
         {
-            GUI.Label(new Rect(x, y, w, CrtTheme.Px(20f)), Scramble("> 主线委托全部交差"),
-                CrtTheme.Style(14, CrtTheme.Done, true));
-            y += CrtTheme.Px(24f);
-            GUI.Label(new Rect(x, y, w, CrtTheme.Px(18f)), Scramble("  " + ContractCounter(false) + " · 门阈状态稳定"),
-                CrtTheme.Style(12, CrtTheme.InkDim, false));
-            y += CrtTheme.Px(22f);
-            GUI.Label(new Rect(x, y, w, CrtTheme.Px(20f)), Scramble("> 可继续探索、采购，或整理收容档案"),
-                CrtTheme.Style(13, CrtTheme.Ink, false));
-            y += CrtTheme.Px(24f);
+            AddRow(rows, Scramble("> 主线委托全部交差"),
+                CrtTheme.Style(14, CrtTheme.Done, true, false, TextAnchor.UpperLeft, false, true), w, 4f);
+            AddRow(rows, Scramble("  " + ContractCounter(false) + " · 门阈状态稳定"),
+                CrtTheme.Style(12, CrtTheme.InkDim, true), w, 4f);
+            AddRow(rows, Scramble("> 可继续探索、采购，或整理收容档案"),
+                CrtTheme.Style(13, CrtTheme.Ink, true), w, 2f);
         }
         else
         {
-            GUI.Label(new Rect(x, y, w, CrtTheme.Px(20f)), Scramble("> 未承接委托"),
-                CrtTheme.Style(14, CrtTheme.Warn, true));
-            y += CrtTheme.Px(24f);
-            GUI.Label(new Rect(x, y, w, CrtTheme.Px(18f)), Scramble("  回实验室，用任务提示板签署下一张委托"),
-                CrtTheme.Style(12, CrtTheme.InkDim, false));
-            y += CrtTheme.Px(22f);
-            GUI.Label(new Rect(x, y, w, CrtTheme.Px(20f)), Scramble("> 当前仅记录探索与回收"),
-                CrtTheme.Style(13, CrtTheme.InkFaint, false));
-            y += CrtTheme.Px(24f);
+            AddRow(rows, Scramble("> 未承接委托"),
+                CrtTheme.Style(14, CrtTheme.Warn, true, false, TextAnchor.UpperLeft, false, true), w, 4f);
+            AddRow(rows, Scramble("  回实验室，用任务提示板签署下一张委托"),
+                CrtTheme.Style(12, CrtTheme.InkDim, true), w, 4f);
+            AddRow(rows, Scramble("> 当前仅记录探索与回收"),
+                CrtTheme.Style(13, CrtTheme.InkFaint, true), w, 2f);
         }
+
         if (factoryLine)
         {
-            string text;
-            if (FactoryShift.ClockReversing)
-            {
-                text = "  挂钟逆行";
-            }
-            else
-            {
-                text = "  当前班次 " + (FactoryShift.Current == FactoryShift.Phase.Day ? "白班" : "夜班");
-            }
-            GUI.Label(new Rect(x, y, w, CrtTheme.Px(18f)), Scramble(text),
-                CrtTheme.Style(12, CrtTheme.Warn, false));
-            y += CrtTheme.Px(24f);
+            string text = FactoryShift.ClockReversing
+                ? "  挂钟逆行"
+                : "  当前班次 " + (FactoryShift.Current == FactoryShift.Phase.Day ? "白班" : "夜班");
+            AddRow(rows, Scramble(text), CrtTheme.Style(12, CrtTheme.Warn, true), w, 3f);
         }
 
         if (extractionLine)
@@ -277,70 +264,75 @@ public class OrderBoard : MonoBehaviour
             bool urgent = r <= 120f;
             int mm = (int)r / 60, ss = (int)r % 60;
             string label = r <= 0f ? "  撤离窗口 已关闭" : "  撤离窗口 " + mm + ":" + ss.ToString("00");
-            GUI.Label(new Rect(x, y, w, CrtTheme.Px(18f)), Scramble(label),
-                CrtTheme.Style(12, urgent ? CrtTheme.Danger : CrtTheme.Warn, false));
-            y += CrtTheme.Px(24f);
+            AddRow(rows, Scramble(label), CrtTheme.Style(12, urgent ? CrtTheme.Danger : CrtTheme.Warn, true), w, 3f);
         }
 
-        GUI.Label(new Rect(x, panel.yMax - CrtTheme.Px(20f), w, CrtTheme.Px(16f)),
+        // 详情：同样按行累加（摘要按全文预留高度，打字机展开时面板不抖）
+        var detailRows = new List<Row>();
+        if (detail)
+        {
+            if (active)
+            {
+                string fullSummary = Scramble(def.summary);
+                string shownSummary = CrtTheme.Reveal(fullSummary, Time.unscaledTime - detailShownAt, 70f);
+                AddRow(detailRows, shownSummary, CrtTheme.Style(11, CrtTheme.InkDim, true), w, 4f, fullSummary);
+
+                for (int i = 0; i < statuses.Length; i++)
+                {
+                    var s = statuses[i];
+                    AddRow(detailRows, Scramble("[" + Mark(s.done) + "] " + s.label + "  " + s.detail),
+                        CrtTheme.Style(12, s.done ? CrtTheme.Done : CrtTheme.Ink, true), w, 2f);
+                }
+
+                AddRow(detailRows, Scramble("奖金条件：" + def.bonusText + " · +" + def.bonus + " 点"),
+                    CrtTheme.Style(10, CrtTheme.InkFaint, true), w, 2f);
+            }
+            else if (inHome && def != null)
+            {
+                string fullSummary = Scramble(def.summary);
+                string shownSummary = CrtTheme.Reveal(fullSummary, Time.unscaledTime - detailShownAt, 70f);
+                AddRow(detailRows, shownSummary, CrtTheme.Style(11, CrtTheme.InkDim, true), w, 4f, fullSummary);
+                AddRow(detailRows, Scramble("奖金条件：" + def.bonusText + " · +" + def.bonus + " 点"),
+                    CrtTheme.Style(11, CrtTheme.InkFaint, true), w, 3f);
+                AddRow(detailRows, Scramble("回收点数只在回收商店流通；签单本身不记账。"),
+                    CrtTheme.Style(11, CrtTheme.InkDim, true), w, 2f);
+            }
+            else
+            {
+                AddRow(detailRows, Scramble(inHome ? "主线已全部完成。" : "现场没有可交差的委托。"),
+                    CrtTheme.Style(11, CrtTheme.InkDim, true), w, 2f);
+            }
+        }
+
+        float headerH = CrtTheme.Px(30f);
+        float footerH = CrtTheme.Px(24f);
+        float detailHead = detail ? CrtTheme.Px(8f) : 0f;
+        float bottomPad = CrtTheme.Px(8f);
+        float h = headerH + RowsHeight(rows) + footerH + detailHead + RowsHeight(detailRows) + bottomPad;
+
+        var j = EmfStorm.Jitter();
+        var panel = new Rect(Screen.width - W - CrtTheme.Px(22f) + j.x, CrtTheme.Px(26f) + j.y, W, h);
+        panelBottom = CrtTheme.Px(26f) + h;
+
+        CrtTheme.Panel(panel, "任务终端 " + (inHome ? "LAB" : "FIELD"));
+
+        float x = panel.x + padX;
+        float y = panel.y + headerH;
+        DrawRows(rows, x, w, ref y);
+
+        // 底部操作提示
+        GUI.Label(new Rect(x, y, w, CrtTheme.Px(16f)),
             detail ? "[Tab] 收起目标" : "[Tab] 查看目标与条款",
             CrtTheme.Style(11, CrtTheme.InkFaint, false));
-        CrtTheme.Cursor(panel.xMax - CrtTheme.Px(22f), panel.yMax - CrtTheme.Px(19f), 7f, 12f, 0.75f, false);
+        CrtTheme.Cursor(panel.xMax - CrtTheme.Px(22f), y + CrtTheme.Px(2f), 7f, 12f, 0.75f, false);
+        y += footerH;
 
         if (!detail) return;
 
-        float dy = panel.yMax - detailH;
-        CrtTheme.Fill(new Rect(panel.x + CrtTheme.Px(6f), dy, panel.width - CrtTheme.Px(12f),
+        CrtTheme.Fill(new Rect(panel.x + CrtTheme.Px(6f), y, panel.width - CrtTheme.Px(12f),
             Mathf.Max(1f, Mathf.Round(CrtTheme.Scale))),
             new Color(CrtTheme.Ink.r, CrtTheme.Ink.g, CrtTheme.Ink.b, 0.18f));
-
-        if (active)
-        {
-            string summary = CrtTheme.Reveal(Scramble(def.summary), Time.unscaledTime - detailShownAt, 70f);
-            GUI.Label(new Rect(x, dy + CrtTheme.Px(8f), w, CrtTheme.Px(36f)), summary,
-                CrtTheme.Style(11, CrtTheme.InkDim, false));
-
-            float oy = dy + CrtTheme.Px(46f);
-            for (int i = 0; i < statuses.Length; i++)
-            {
-                var s = statuses[i];
-                GUI.Label(new Rect(x, oy, w, CrtTheme.Px(18f)),
-                    Scramble("[" + Mark(s.done) + "] " + s.label + "  " + s.detail),
-                    CrtTheme.Style(12, s.done ? CrtTheme.Done : CrtTheme.Ink, false));
-                oy += CrtTheme.Px(20f);
-            }
-
-            GUI.Label(new Rect(x, oy + CrtTheme.Px(2f), w, CrtTheme.Px(16f)),
-                Scramble("奖金条件：" + def.bonusText + " · +" + def.bonus + " 点"),
-                CrtTheme.Style(10, CrtTheme.InkFaint, false));
-        }
-        else if (inHome && def != null)
-        {
-            string summary = CrtTheme.Reveal(Scramble(def.summary), Time.unscaledTime - detailShownAt, 70f);
-            GUI.Label(new Rect(x, dy + CrtTheme.Px(8f), w, CrtTheme.Px(34f)), summary,
-                CrtTheme.Style(11, CrtTheme.InkDim, false));
-            GUI.Label(new Rect(x, dy + CrtTheme.Px(44f), w, CrtTheme.Px(18f)),
-                Scramble("奖金条件：" + def.bonusText + " · +" + def.bonus + " 点"),
-                CrtTheme.Style(11, CrtTheme.InkFaint, false));
-            GUI.Label(new Rect(x, dy + CrtTheme.Px(64f), w, CrtTheme.Px(18f)),
-                Scramble("回收点数只在回收商店流通；签单本身不记账。"),
-                CrtTheme.Style(11, CrtTheme.InkDim, false));
-        }
-        else
-        {
-            GUI.Label(new Rect(x, dy + CrtTheme.Px(8f), w, CrtTheme.Px(18f)),
-                Scramble(inHome ? "主线已全部完成。" : "现场没有可交差的委托。"),
-                CrtTheme.Style(11, CrtTheme.InkDim, false));
-        }
-    }
-
-    private static void HeaderLamp(Rect panel, bool inHome, bool lit)
-    {
-        bool on = inHome || lit;      // 常亮不闪：游戏内 HUD 不放常驻动效
-        var c = on ? CrtTheme.Ink : CrtTheme.InkFaint;
-        float lx = panel.xMax - CrtTheme.Px(20f);
-        float ly = panel.y + CrtTheme.Px(6f);
-        CrtTheme.Fill(new Rect(lx, ly, CrtTheme.Px(7f), CrtTheme.Px(7f)),
-            new Color(c.r, c.g, c.b, on ? 0.95f : 0.35f));
+        y += detailHead;
+        DrawRows(detailRows, x, w, ref y);
     }
 }
