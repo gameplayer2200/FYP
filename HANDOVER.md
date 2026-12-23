@@ -153,7 +153,7 @@ FYP.Editor → 全部
 | `GLOSSARY.md` | 术语表——写代码/注释/文档必须遵守 |
 | `Docs/adr/0001~0005` | 决策记录：门实现收敛 / 跨场景引用 / 世界常驻 / 程序集分层 / WorldStreamer |
 | `FYP_Game_Proposal.md` | 开题提案（历史稿·非正典；调查员 / 配额 / 怪物三段式 / 8 番门均未落地，不作设定依据） |
-| `Docs/tools/generate_proposal*.js` | 内容提案生成脚本（四支柱版设计的真正出处） |
+| `Docs/tools/generate_proposal*.js` | 内容提案生成脚本（已于 2026-12-23 随旧工具链清理；备份见 `..\FYP_cleanup_backup_20261223.zip`） |
 | `Docs/ASSET-SOURCING.md` | 素材许可审计（CC0 白名单/黑名单） |
 | `.workbuddy-ai/memory/*.md` | 队友工作日志（比 AGENTS 更细的过程记录） |
 | 本文档 | 交接总览 |

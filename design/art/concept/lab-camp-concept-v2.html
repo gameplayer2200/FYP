@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>THE BEYOND — 实验室营地概念草图 v2 · 异常之门</title>
+<style>
+  :root{
+    --bg:#070b0f; --panel:#0d141b; --line:#1e2b36; --ink:#e7eef2; --dim:#8ea0ac; --faint:#4a5b66;
+    --cyan:#4fd2e3; --orange:#e8703a; --amber:#f2b34c; --rust:#9c5a3c; --paper:#0b1015;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Microsoft YaHei","Segoe UI",sans-serif;}
+  .sheet{max-width:1600px;margin:0 auto;padding:26px 32px 40px;}
+  header{display:flex;align-items:flex-end;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:18px;}
+  header h1{margin:0;font-size:26px;letter-spacing:2px;font-weight:700;}
+  header h1 span{color:var(--orange)}
+  header .sub{font-size:12px;color:var(--dim);margin-top:6px;letter-spacing:1px}
+  header .meta{font-family:Consolas,monospace;font-size:12px;color:var(--dim);line-height:1.7;text-align:right;}
+  .card{background:linear-gradient(180deg,#0c131a 0%,#080d12 100%);border:1px solid var(--line);border-radius:6px;padding:14px 16px;}
+  .card h2{margin:0 0 10px;font-size:13px;letter-spacing:2px;color:var(--cyan);font-weight:600;text-transform:uppercase;}
+  .card h2 small{color:var(--faint);font-weight:400;letter-spacing:1px;margin-left:8px;}
+  svg{display:block;width:100%;height:auto;}
+  .grid{display:grid;grid-template-columns:1.6fr 1fr;gap:18px;}
+  .col{display:flex;flex-direction:column;gap:18px;}
+  .notes{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px;}
+  .note-list{margin:0;padding:0;list-style:none;font-size:13px;line-height:1.85;color:var(--dim);}
+  .note-list b{color:var(--ink);font-weight:600;}
+  .note-list li{margin-bottom:6px;}
+  .tag{display:inline-block;font-family:Consolas,monospace;font-size:10px;letter-spacing:1px;padding:1px 6px;border:1px solid var(--line);color:var(--dim);border-radius:2px;margin-right:6px;}
+  .lbl{font-family:Consolas,"Microsoft YaHei",monospace;font-size:11px;fill:#9fb3c0;letter-spacing:.4px;}
+  .lbl-b{fill:#e7eef2;font-weight:700;}
+  .lbl-c{fill:#4fd2e3;}
+  .lbl-o{fill:#e8703a;}
+  .lbl-r{fill:#b87656;}
+  .hand{font-family:"Caveat","Segoe Script",cursive;font-size:16px;fill:#9fb3c0;}
+  .leader{stroke:#4a5b66;stroke-width:1;stroke-dasharray:3 3;fill:none;}
+  .foot{margin-top:16px;font-size:11px;color:var(--faint);font-family:Consolas,monospace;display:flex;justify-content:space-between;gap:20px;}
+  code{color:var(--cyan);font-family:Consolas,monospace;}
+</style>
+</head>
+<body>
+<div class="sheet">
+  <header>
+    <div>
+      <h1>THE BEYOND <span>//</span> 实验室营地重制 · 概念草图 v2</h1>
+      <div class="sub">「门不是装上去的，是长出来的」—— 打破规整布局，让传送门像异常一样凭空出现在营地里</div>
+    </div>
+    <div class="meta">
+      SPECIMEN LAB / HOME WORLD<br>
+      VIEW 02 — 歪斜视角 · 门出现在不该出现的地方<br>
+      2026-12-23 · CONCEPT ONLY
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- 主图 -->
+    <div class="card">
+      <h2>01 营地全景 <small>UNRULY CUTAWAY — 门是异类，营地只是被它寄生的房间</small></h2>
+      <svg viewBox="0 0 1000 680" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="gCyan" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stop-color="#4fd2e3" stop-opacity=".34"/><stop offset="1" stop-color="#4fd2e3" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="gOrange" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stop-color="#e8703a" stop-opacity=".38"/><stop offset="1" stop-color="#e8703a" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="gGreen" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stop-color="#7fb8a6" stop-opacity=".32"/><stop offset="1" stop-color="#7fb8a6" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="fog" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stop-color="#0a1016" stop-opacity=".9"/><stop offset="1" stop-color="#0a1016" stop-opacity="0"/>
+          </linearGradient>
+          <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6"/></filter>
+        </defs>
+
+        <!-- 歪斜的房间：不是标准盒子，左墙往内塌，天花板裸露管线 -->
+        <!-- 后墙（歪的） -->
+        <polygon points="70,470 430,205 500,246 140,511" fill="#0e161d" stroke="#2b3b48" stroke-width="2"/>
+        <!-- 右墙（往外斜，像临时搭的） -->
+        <polygon points="500,246 930,430 900,620 470,560" fill="#0b1218" stroke="#24323d" stroke-width="2"/>
+        <!-- 地面（不规则，有几块被异世界替换） -->
+        <polygon points="140,511 500,246 900,620 470,660 120,610" fill="#0a1117" stroke="#2b3b48" stroke-width="2"/>
+        <!-- 地板破损 / 异世界地砖渗进来 -->
+        <g opacity=".95">
+          <!-- Metro 瓷砖：从中间那扇门脚下蔓延 -->
+          <polygon points="470,470 560,420 640,470 550,525" fill="#14212b" stroke="#4fd2e3" stroke-opacity=".35" stroke-width="1.2"/>
+          <line x1="470" y1="470" x2="640" y2="470" stroke="#4fd2e3" stroke-opacity=".2"/>
+          <line x1="550" y1="420" x2="550" y2="525" stroke="#4fd2e3" stroke-opacity=".2"/>
+          <!-- Factory 铁板：左墙角 -->
+          <polygon points="150,500 260,432 310,462 200,532" fill="#171a18" stroke="#e8703a" stroke-opacity=".25" stroke-width="1.2"/>
+          <!-- Flooded 水渍：右下 -->
+          <path d="M690,540 C740,520 810,530 850,560 C820,595 740,600 690,570 Z" fill="#0d2a30" stroke="#3b7f8c" stroke-opacity=".6" stroke-width="1.2"/>
+          <path d="M720,552 C760,542 790,548 815,562" fill="none" stroke="#6fa6b3" stroke-opacity=".5" stroke-width="1"/>
+        </g>
+
+        <!-- 裸露管线 & 电线（乱） -->
+        <g fill="none" stroke-linecap="round">
+          <path d="M60,300 C180,250 300,290 420,200" stroke="#2b3b48" stroke-width="3"/>
+          <path d="M80,330 C200,320 330,250 470,235" stroke="#22303b" stroke-width="2"/>
+          <path d="M510,240 C620,300 700,330 940,420" stroke="#2b3b48" stroke-width="3"/>
+          <path d="M300,620 C340,560 420,540 470,560" stroke="#4fd2e3" stroke-opacity=".35" stroke-width="2" stroke-dasharray="8 6"/>
+          <path d="M620,640 C640,590 700,570 760,585" stroke="#e8703a" stroke-opacity=".35" stroke-width="2" stroke-dasharray="5 5"/>
+          <path d="M210,470 C240,500 280,500 300,470" stroke="#1e2b36" stroke-width="2"/>
+        </g>
+
+        <!-- ============ 门 A：嵌在歪墙里，门框像从墙里"长"出来，水泥疤痕 + 门缝漏光 ============ -->
+        <g transform="rotate(-4 240 380)">
+          <!-- 墙上的撕裂口 / 混凝土疤痕 -->
+          <path d="M170,440 L188,330 L214,246 L282,252 L300,340 L286,452 Z" fill="#0d141a" stroke="#3a4c5a" stroke-width="1.6"/>
+          <path d="M176,436 L193,334 L218,256 L278,262 L293,340 L281,446" fill="none" stroke="#5d7180" stroke-width="1" stroke-dasharray="2 4"/>
+          <!-- 门体 -->
+          <polygon points="196,432 214,286 274,290 262,440" fill="#0a1015" stroke="#c9d6de" stroke-width="2"/>
+          <polygon points="204,424 219,296 268,299 257,431" fill="none" stroke="#4fd2e3" stroke-opacity=".55" stroke-width="1.4"/>
+          <!-- 门缝透出的光 -->
+          <line x1="264" y1="294" x2="255" y2="432" stroke="#4fd2e3" stroke-width="3" opacity=".9"/>
+          <line x1="268" y1="299" x2="259" y2="434" stroke="#4fd2e3" stroke-width="7" opacity=".18"/>
+          <!-- 门把手 -->
+          <circle cx="248" cy="366" r="3.4" fill="#e8703a"/>
+          <!-- 封条被撕开 -->
+          <path d="M198,352 L280,344" stroke="#f2b34c" stroke-width="5" opacity=".55"/>
+          <path d="M280,344 L298,360 L292,372" stroke="#f2b34c" stroke-width="3" fill="none" opacity=".55"/>
+        </g>
+        <ellipse cx="240" cy="390" rx="70" ry="46" fill="url(#gCyan)" opacity=".6"/>
+        <text class="lbl lbl-c" x="150" y="232">A / METRO — 门框是墙上的"伤口"</text>
+
+        <!-- ============ 门 B：完全独立站在营地中央，没有墙、没有门框，脚下是异世界瓷砖 ============ -->
+        <g>
+          <!-- 地面阴影 -->
+          <ellipse cx="560" cy="470" rx="62" ry="16" fill="#000" opacity=".55"/>
+          <!-- 独立门框（很薄，像凭空立着） -->
+          <polygon points="516,468 516,286 604,286 604,468 588,478 588,302 532,302 532,458" fill="#0b1218" stroke="#c9d6de" stroke-width="2"/>
+          <!-- 门板微微开着，里面不是实验室 -->
+          <polygon points="532,302 588,302 588,466 546,456 532,462" fill="#0e1a20" stroke="#8ea0ac" stroke-width="1.4"/>
+          <polygon points="538,312 580,314 580,430 540,424" fill="#0c1a1e" stroke="#4fd2e3" stroke-opacity=".5" stroke-width="1"/>
+          <!-- 门内：工厂的橙色雾光与烟 -->
+          <path d="M542,416 C556,392 566,398 574,372 C578,358 568,344 572,326" fill="none" stroke="#e8703a" stroke-opacity=".55" stroke-width="2"/>
+          <ellipse cx="560" cy="390" rx="44" ry="60" fill="url(#gOrange)" opacity=".65"/>
+          <!-- 门周围漂浮的碎屑 / 灰 -->
+          <g fill="#8ea0ac" opacity=".5">
+            <circle cx="506" cy="360" r="1.4"/><circle cx="498" cy="396" r="1"/><circle cx="612" cy="348" r="1.6"/>
+            <circle cx="618" cy="410" r="1"/><circle cx="522" cy="440" r="1.2"/>
+          </g>
+          <!-- 贴纸：禁止靠近 -->
+          <rect x="520" y="330" width="9" height="9" fill="#f2b34c" opacity=".8" transform="rotate(14 524 334)"/>
+          <line x1="520" y1="330" x2="529" y2="339" stroke="#0a1015" stroke-width="1.4"/>
+        </g>
+        <text class="lbl lbl-o" x="466" y="256">B / FACTORY — 没有墙，门直接站在房间中间</text>
+        <path class="leader" d="M556,286 L556,262"/>
+
+        <!-- ============ 门 C：半沉进地板 / 从积水里长出来，门板侧翻着 ============ -->
+        <g transform="rotate(8 790 520)">
+          <!-- 水洼 -->
+          <ellipse cx="790" cy="556" rx="96" ry="28" fill="#0c2429" stroke="#3b7f8c" stroke-opacity=".55" stroke-width="1.4"/>
+          <!-- 门框只露出一半，底部被水面吞掉 -->
+          <polygon points="742,548 752,392 846,398 838,560" fill="#0a1015" stroke="#c9d6de" stroke-width="2"/>
+          <polygon points="752,540 761,404 836,409 829,550" fill="#0a161b" stroke="#3b7f8c" stroke-opacity=".7" stroke-width="1.3"/>
+          <!-- 门内水光 -->
+          <polygon points="760,530 768,418 826,422 820,538" fill="#0b2026" opacity=".85"/>
+          <path d="M770,520 C786,470 800,480 812,430" fill="none" stroke="#7fd0d8" stroke-opacity=".45" stroke-width="1.6"/>
+          <ellipse cx="790" cy="500" rx="56" ry="60" fill="url(#gGreen)" opacity=".55"/>
+          <!-- 门板倒在一边 -->
+          <polygon points="838,470 882,500 874,548 830,520" fill="#0c141a" stroke="#8ea0ac" stroke-width="1.6"/>
+          <!-- 水草 / 锈迹 -->
+          <path d="M756,552 C754,540 758,532 762,526 M836,556 C838,542 834,534 830,528" stroke="#5c8f86" stroke-width="1.4" fill="none"/>
+        </g>
+        <text class="lbl" x="742" y="360" fill="#7fb8a6">C / FLOODED — 门沉在水里，只露出上半截</text>
+
+        <!-- ============ 第四扇"不存在的门"：墙上只有一道粉笔门轮廓 + 水汽 ============ -->
+        <g opacity=".8">
+          <path d="M392,300 L398,228 L438,236 L432,306" fill="none" stroke="#8ea0ac" stroke-width="1.6" stroke-dasharray="5 4"/>
+          <path d="M402,296 L406,240 L428,244 L424,300" fill="none" stroke="#8ea0ac" stroke-width="1" stroke-dasharray="2 5"/>
+          <text class="hand" x="346" y="218" transform="rotate(-6 346 218)">这里昨天还没有门…</text>
+        </g>
+
+        <!-- ============ 营地设备：不再靠墙成排，而是挤在一角 / 围着门堆 ============ -->
+        <!-- 充电舱：挤在右墙角落，门 A 的光正照到它 -->
+        <g>
+          <polygon points="640,520 720,470 770,500 690,552" fill="#111a22" stroke="#3a4c5a" stroke-width="2"/>
+          <polygon points="640,520 690,552 690,580 640,548" fill="#0b1117" stroke="#2b3b48" stroke-width="1.4"/>
+          <polygon points="690,552 770,500 770,528 690,580" fill="#0d151c" stroke="#2b3b48" stroke-width="1.4"/>
+          <!-- 舱体（歪的） -->
+          <polygon points="700,486 742,460 752,470 710,496" fill="#0a1118" stroke="#4fd2e3" stroke-opacity=".5" stroke-width="1.4"/>
+          <path d="M704,482 L740,460" stroke="#4fd2e3" stroke-opacity=".8" stroke-width="2"/>
+          <ellipse cx="724" cy="478" rx="34" ry="22" fill="url(#gCyan)" opacity=".55"/>
+          <text class="lbl lbl-c" x="648" y="606">充电舱：挤在角落，指示灯被门 C 的水汽弄得一闪一闪</text>
+        </g>
+
+        <!-- 玩家机器人：站在门 B 旁边，侧头看着它 -->
+        <g>
+          <ellipse cx="470" cy="520" rx="38" ry="11" fill="#000" opacity=".45"/>
+          <!-- 腿 -->
+          <path d="M464,512 L460,476 L456,446" stroke="#c9d6de" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+          <path d="M478,512 L482,476 L486,446" stroke="#c9d6de" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+          <!-- 躯干 -->
+          <polygon points="452,446 490,446 496,390 448,390" fill="#1a242d" stroke="#c9d6de" stroke-width="1.8"/>
+          <rect x="458" y="404" width="26" height="18" rx="2" fill="#081015" stroke="#4fd2e3" stroke-width="1.4"/>
+          <polyline points="461,415 466,409 470,417 475,407 479,413 481,411" fill="none" stroke="#f2b34c" stroke-width="1.2"/>
+          <!-- 橙色把手 -->
+          <path d="M446,394 L442,380 L451,378" stroke="#e8703a" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M494,394 L498,380 L489,378" stroke="#e8703a" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <!-- 手臂（一只抬起，像在确认门是真的） -->
+          <path d="M448,396 L426,412 L420,436" stroke="#c9d6de" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <path d="M494,396 L512,378 L518,352" stroke="#c9d6de" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <!-- 头（微微歪着看门） -->
+          <g transform="rotate(10 472 362)">
+            <circle cx="472" cy="362" r="16" fill="#1a242d" stroke="#c9d6de" stroke-width="1.8"/>
+            <circle cx="472" cy="362" r="8.5" fill="#0b141a" stroke="#4fd2e3" stroke-width="1.6"/>
+            <circle cx="475" cy="362" r="3.6" fill="#4fd2e3"/>
+          </g>
+          <ellipse cx="472" cy="362" rx="28" ry="20" fill="url(#gCyan)" opacity=".45"/>
+          <text class="lbl lbl-b" x="410" y="560">noname：在营地中间撞见一扇没有墙的门</text>
+        </g>
+
+        <!-- 任务终端：不再靠墙，桌子被推到门 A 旁边，像在监控它 -->
+        <g>
+          <polygon points="300,520 352,490 392,512 340,542" fill="#111a22" stroke="#3a4c5a" stroke-width="2"/>
+          <polygon points="300,520 340,542 340,566 300,544" fill="#0b1117" stroke="#2b3b48" stroke-width="1.4"/>
+          <polygon points="340,542 392,512 392,536 340,566" fill="#0d151c" stroke="#2b3b48" stroke-width="1.4"/>
+          <polygon points="318,512 344,497 344,472 318,487" fill="#0a1118" stroke="#4fd2e3" stroke-opacity=".8" stroke-width="1.8"/>
+          <polyline points="323,494 329,488 333,498 338,484 342,492" fill="none" stroke="#f2b34c" stroke-width="1.3"/>
+          <ellipse cx="332" cy="490" rx="34" ry="24" fill="url(#gCyan)" opacity=".5"/>
+          <text class="lbl lbl-c" x="282" y="594">任务终端：屏幕在滚动显示"检测到未登记门"</text>
+        </g>
+
+        <!-- 回收商店：货架歪在右墙，被门 C 的水汽泡着 -->
+        <g>
+          <polygon points="800,470 866,432 900,452 834,492" fill="#111a22" stroke="#3a4c5a" stroke-width="2"/>
+          <polygon points="800,470 834,492 834,518 800,496" fill="#0b1117" stroke="#2b3b48" stroke-width="1.4"/>
+          <polygon points="834,492 900,452 900,478 834,518" fill="#0d151c" stroke="#2b3b48" stroke-width="1.4"/>
+          <polygon points="812,462 862,432 862,412 812,442" fill="none" stroke="#5d7180" stroke-width="1.3"/>
+          <line x1="812" y1="452" x2="862" y2="422" stroke="#5d7180" stroke-width="1.1"/>
+          <rect x="820" y="436" width="9" height="13" fill="#e8703a" opacity=".7" transform="skewY(-30)"/>
+          <rect x="838" y="426" width="8" height="11" fill="#4fd2e3" opacity=".6" transform="skewY(-30)"/>
+          <text class="lbl lbl-o" x="812" y="556">回收商店：半泡在水里，老板（系统）并不在意</text>
+        </g>
+
+        <!-- 顶部：一盏摇晃的吊灯 + 裸露线缆 -->
+        <g>
+          <line x1="470" y1="0" x2="470" y2="86" stroke="#2b3b48" stroke-width="2"/>
+          <polygon points="452,86 488,86 498,100 442,100" fill="#1a242d" stroke="#5d7180" stroke-width="1.4"/>
+          <polygon points="442,100 498,100 566,400 374,400" fill="url(#gCyan)" opacity=".14"/>
+          <line x1="470" y1="100" x2="474" y2="126" stroke="#4fd2e3" stroke-opacity=".4" stroke-width="1.2"/>
+        </g>
+
+        <!-- 地面散落：纸箱 / 电缆盘 / 警示胶带（不规则） -->
+        <g>
+          <polygon points="180,560 218,538 246,554 208,578" fill="#121a21" stroke="#3a4c5a" stroke-width="1.6"/>
+          <polygon points="180,560 208,578 208,600 180,582" fill="#0b1117" stroke="#2b3b48" stroke-width="1.2"/>
+          <polygon points="208,578 246,554 246,576 208,600" fill="#0d151c" stroke="#2b3b48" stroke-width="1.2"/>
+          <path d="M196,556 L236,576" stroke="#e8703a" stroke-opacity=".5" stroke-width="2"/>
+          <circle cx="600" cy="590" r="16" fill="none" stroke="#2b3b48" stroke-width="3"/>
+          <circle cx="600" cy="590" r="7" fill="none" stroke="#5d7180" stroke-width="1.4"/>
+          <path d="M420,610 L470,598 L492,612 L442,624 Z" fill="#f2b34c" opacity=".18" stroke="#f2b34c" stroke-opacity=".35" stroke-width="1"/>
+        </g>
+
+        <!-- 手写标注 -->
+        <g>
+          <path class="leader" d="M250,350 L200,300 L120,300"/>
+          <text class="lbl" x="116" y="296">门框边缘有混凝土"增生"，像伤口结痂</text>
+          <path class="leader" d="M590,420 L650,400 L720,400"/>
+          <text class="lbl" x="724" y="404">门里漏出工厂的橙色雾，和营地的冷青撞在一起</text>
+          <path class="leader" d="M830,500 L880,470 L930,470"/>
+          <text class="lbl" x="884" y="462" text-anchor="end">水从门缝往外渗，地砖被泡翘</text>
+        </g>
+
+        <!-- 图例 -->
+        <g transform="translate(36,636)">
+          <line x1="0" y1="0" x2="24" y2="0" stroke="#4fd2e3" stroke-width="2"/>
+          <text class="lbl" x="32" y="4">冷青：门缝/屏幕/设备光</text>
+          <line x1="250" y1="0" x2="274" y2="0" stroke="#e8703a" stroke-width="2"/>
+          <text class="lbl" x="282" y="4">橙色：异世界泄漏/警示/把手</text>
+          <line x1="520" y1="0" x2="544" y2="0" stroke="#8ea0ac" stroke-width="1.4"/>
+          <text class="lbl" x="552" y="4">灰线：旧混凝土/钢结构/手绘涂鸦</text>
+        </g>
+      </svg>
+    </div>
+
+    <!-- 右侧：三扇门的"异常规则" + 布局对比 -->
+    <div class="col">
+      <div class="card">
+        <h2>02 三扇门的出现方式 <small>HOW THEY APPEAR</small></h2>
+        <svg viewBox="0 0 520 380" xmlns="http://www.w3.org/2000/svg">
+          <!-- A -->
+          <g transform="translate(20,18)">
+            <rect x="0" y="0" width="230" height="104" fill="#0a1117" stroke="#1e2b36"/>
+            <polygon points="36,84 44,22 84,26 78,88" fill="#0c141a" stroke="#c9d6de" stroke-width="1.6"/>
+            <path d="M28,88 L36,14 L92,20 L86,92" fill="none" stroke="#5d7180" stroke-width="1.4" stroke-dasharray="3 3"/>
+            <line x1="80" y1="28" x2="74" y2="86" stroke="#4fd2e3" stroke-width="2.4"/>
+            <text class="lbl lbl-c" x="108" y="34">A · 嵌墙</text>
+            <text class="lbl" x="108" y="54">门框从墙里"长"出来，</text>
+            <text class="lbl" x="108" y="72">墙皮开裂、水泥增生。</text>
+            <text class="lbl" x="108" y="90">门缝常亮，封条被撕。</text>
+          </g>
+          <!-- B -->
+          <g transform="translate(270,18)">
+            <rect x="0" y="0" width="230" height="104" fill="#0a1117" stroke="#1e2b36"/>
+            <ellipse cx="46" cy="88" rx="28" ry="7" fill="#000" opacity=".5"/>
+            <polygon points="30,86 30,14 66,14 66,86 60,90 60,22 36,22 36,84" fill="#0c141a" stroke="#c9d6de" stroke-width="1.6"/>
+            <polygon points="36,22 60,22 60,86 42,82 36,84" fill="#102027" stroke="#8ea0ac" stroke-width="1.1"/>
+            <ellipse cx="48" cy="56" rx="18" ry="24" fill="url(#gOrange)" opacity=".8"/>
+            <text class="lbl lbl-o" x="108" y="34">B · 独立</text>
+            <text class="lbl" x="108" y="54">没有墙、没有门框，</text>
+            <text class="lbl" x="108" y="72">直接立在营地正中。</text>
+            <text class="lbl" x="108" y="90">脚下地砖被换成异世界。</text>
+          </g>
+          <!-- C -->
+          <g transform="translate(20,142)">
+            <rect x="0" y="0" width="230" height="104" fill="#0a1117" stroke="#1e2b36"/>
+            <ellipse cx="48" cy="82" rx="36" ry="12" fill="#0c2429" stroke="#3b7f8c" stroke-opacity=".6"/>
+            <polygon points="28,78 32,24 68,26 66,84" fill="#0a161b" stroke="#c9d6de" stroke-width="1.5"/>
+            <polygon points="34,72 37,32 63,34 62,78" fill="#0b2026" stroke="#3b7f8c" stroke-opacity=".7"/>
+            <text class="lbl" x="108" y="34" fill="#7fb8a6">C · 沉水</text>
+            <text class="lbl" x="108" y="54">从积水里冒出来，</text>
+            <text class="lbl" x="108" y="72">下半截被水面吞掉。</text>
+            <text class="lbl" x="108" y="90">门板倒在旁边，还在滴水。</text>
+          </g>
+          <!-- ghost door -->
+          <g transform="translate(270,142)">
+            <rect x="0" y="0" width="230" height="104" fill="#0a1117" stroke="#1e2b36"/>
+            <path d="M34,88 L38,20 L72,24 L68,90" fill="none" stroke="#8ea0ac" stroke-width="1.6" stroke-dasharray="4 4"/>
+            <path d="M40,84 L43,28 L66,31 L63,86" fill="none" stroke="#5d7180" stroke-width="1" stroke-dasharray="2 4"/>
+            <text class="lbl lbl-b" x="108" y="34">D · 还没长出来</text>
+            <text class="lbl" x="108" y="54">墙上只有粉笔描的门形，</text>
+            <text class="lbl" x="108" y="72">和一层水汽。</text>
+            <text class="lbl" x="108" y="90">下一次进营地可能就成真。</text>
+          </g>
+          <text class="lbl" x="24" y="286" fill="#8ea0ac">规则：营地平面不预留给"门"的位置。门出现在哪，哪里就临时变成异世界接口——</text>
+          <text class="lbl" x="24" y="306" fill="#8ea0ac">门本身永远不规整：歪的、没墙的、半沉的、或者只有轮廓。</text>
+          <text class="lbl lbl-o" x="24" y="342">设计后果：玩家每次回营地会先扫一眼"这次门又长在哪"，而不是走固定走廊。</text>
+        </svg>
+      </div>
+
+      <div class="card">
+        <h2>03 布局原则 <small>PRINCIPLES</small></h2>
+        <ul class="note-list">
+          <li><span class="tag">不对称</span>房间不是方盒子：左墙内塌、右墙外斜，天花板管线裸露，设备围着"门"堆，而不是贴墙排成货架。</li>
+          <li><span class="tag">门优先</span>三扇门的位置不固定、朝向不统一：一扇嵌墙、一扇独立站在地面、一扇沉在水里；第四扇只留粉笔轮廓做预告。</li>
+          <li><span class="tag">渗透</span>每扇门都把自己世界的痕迹带到营地里：Metro 的瓷砖、Factory 的橙雾与铁板、Flooded 的水洼与水草。</li>
+          <li><span class="tag">设备反应</span>终端屏幕滚动"检测到未登记门"；充电舱灯被水汽干扰闪烁；机器人侧头盯着中间那扇没有墙的门。</li>
+          <li><span class="tag">玩家感受</span>营地不是"安全的家"，而是"暂时还没被完全占掉的地方"——但桌椅、灯光、商店仍在正常运转。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div class="card">
+      <h2>04 与 v1 的差别 <small>WHAT CHANGED</small></h2>
+      <ul class="note-list">
+        <li><span class="tag">v1</span>规整的等距盒子、三扇门整齐排在左墙、设备沿右墙一字排开——像展厅，不像闹鬼的回收驻点。</li>
+        <li><span class="tag">v2</span>歪斜房间 + 门出现在不该出现的位置：嵌墙、独立、沉水、粉笔轮廓；设备被门"挤"到角落；异世界材质从门缝往营地蔓延。</li>
+        <li><span class="tag">保留</span>机器人 noname 的外观特征、冷青 + 安全橙的配色、三扇门的识别色与"回收驻点"功能（充电 / 收容 / 终端 / 商店）。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>05 进 Blender 后的白模清单 <small>BLOCKOUT TODO</small></h2>
+      <ul class="note-list">
+        <li>1. 房间壳体：不规则的 6 面墙，先做歪斜版，确认从出生点能看到三扇门。</li>
+        <li>2. 门 A 嵌墙：墙体开口 + 混凝土增生边；门 B 独立：单独门框 + 脚下异世界地砖片；门 C 沉水：门体埋入地面 + 水面片。</li>
+        <li>3. 设备：充电舱、收容台、终端桌、商店货架——先灰盒摆位，确认被门挤到角落后的动线仍然顺畅。</li>
+        <li>4. 机器人：导入 <code>BlenderSource/FYP07_Threshold_v3.blend</code>，摆出"侧头看门"的姿态做比例尺。</li>
+        <li>5. 灯光：吊灯冷青主光 + 三扇门的异世界漏光（青 / 橙 / 绿），输出入口、中景、门口三个机位预览。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span>THE BEYOND // LAB CAMP REMODEL — CONCEPT SHEET v2 (UNRULY / ANOMALOUS DOORS)</span>
+    <span>草图仅表达气质 / 体块 / 门的位置关系，尺寸与细节待 Blender 白模阶段确认</span>
+  </div>
+</div>
+</body>
+</html>

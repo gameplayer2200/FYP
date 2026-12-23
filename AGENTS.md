@@ -53,7 +53,7 @@ Assets/Scripts/     按程序集分层
 Assets/Scenes/        MainMenu.unity（只有一台相机 + 一个 MainMenu 组件）
 Assets/Editor/       MetroSceneDev FactorySceneDev DoorLinkAutoRepair DoorPairFixer
                      Afterimage07Importer（GLB → 6 段动画 + Animator + Assets/Prefab/Enemy/AFTERIMAGE07_GHOST.prefab + Resources/Afterimage07Config.asset）
-                     ItemIconBaker PortalDiagnostics SceneOptimizer WorldSlotAudit ...
+                     ItemIconBaker WorldSlotAudit StaticStateAudit CrtCharsetGenerator LoadHitchProbe ...（2026-12-23 已清理一次性旧工具）
 Assets/Prefab/       player.prefab door/ Tables/ ChargeStation/ Enemy/ Build/
 Assets/WorldLinks/   8 条门配对（autoPair 后只作参数兜底）
 Assets/Shaders/      PortalPanelProj.shader
@@ -224,15 +224,13 @@ return ok + " :: " + (string)args[0];
 3. 工厂时空切换关卡（用户 2026-12-12 提出设计）：设计稿在 `production/levels/factory-time-shift/design-manual-shift.md`（主动换班版；同目录 `layout.md` 是强制换班时代的旧稿）——待评审 §13 的六个拍板项，之后按 §11 三步搭建
 4. 水淹区玩法闭环（下一个大项）
 5. 收容图鉴扩展：水淹区配 2 件 + 差异化档案
-6. 仓库卫生：`Docs/tools/node_modules`（418 文件已入库）、截图目录跟踪策略
+6. 仓库卫生：截图目录跟踪策略（旧工具链与临时文件已于 2026-12-23 清理）
 
 **相关文档**
 
 | 内容 | 位置 |
 |---|---|
 | 历史演进 / 逐轮验收证据 / 素材清理记录 | `Docs/CHANGELOG-history.md` |
-| 死代码审计（已核查，无可删项） | `Docs/DEADCODE-AUDIT.md` |
-| 大文件清单与拆分建议 | `Docs/FILE-SIZE-AUDIT.md` |
 | MCP for Unity 从零接入步骤 | `Docs/MCP-UNITY-SETUP.md` |
 | 《原神》式卡通渲染 / VFX 调研（技法拆解，来源待核对） | `Docs/RESEARCH-TOON-VFX-GENSHIN.md` |
 | 风格化着色器与 VFX 路线（Built-in 可行性、分档、shader 骨架；**未实施**） | `Docs/TECH-STYLIZED-VFX-ROADMAP.md` |

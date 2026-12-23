@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>THE BEYOND — 实验室营地重制概念草图 v1</title>
+<style>
+  :root{
+    --bg:#070b0f; --panel:#0d141b; --line:#1e2b36; --ink:#e7eef2; --dim:#8ea0ac; --faint:#4a5b66;
+    --cyan:#4fd2e3; --orange:#e8703a; --amber:#f2b34c;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Microsoft YaHei","Segoe UI",sans-serif;}
+  .sheet{max-width:1600px;margin:0 auto;padding:28px 32px 40px;}
+  header{display:flex;align-items:flex-end;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:20px;}
+  header h1{margin:0;font-size:26px;letter-spacing:2px;font-weight:700;}
+  header h1 span{color:var(--cyan)}
+  header .meta{font-family:Consolas,monospace;font-size:12px;color:var(--dim);line-height:1.7;text-align:right;}
+  .grid{display:grid;grid-template-columns:1.55fr 1fr;gap:20px;}
+  .card{background:linear-gradient(180deg,#0c131a 0%,#080d12 100%);border:1px solid var(--line);border-radius:6px;padding:14px 16px;}
+  .card h2{margin:0 0 10px;font-size:13px;letter-spacing:2px;color:var(--cyan);font-weight:600;text-transform:uppercase;}
+  .card h2 small{color:var(--faint);font-weight:400;letter-spacing:1px;margin-left:8px;}
+  svg{display:block;width:100%;height:auto;}
+  .notes{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px;}
+  .note-list{margin:0;padding:0;list-style:none;font-size:13px;line-height:1.9;color:var(--dim);}
+  .note-list b{color:var(--ink);font-weight:600;}
+  .tag{display:inline-block;font-family:Consolas,monospace;font-size:10px;letter-spacing:1px;padding:1px 6px;border:1px solid var(--line);color:var(--dim);border-radius:2px;margin-right:6px;}
+  .swatches{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;}
+  .sw{flex:1;min-width:90px;border:1px solid var(--line);border-radius:4px;overflow:hidden;font-family:Consolas,monospace;font-size:10px;color:var(--dim);}
+  .sw i{display:block;height:30px;}
+  .sw span{display:block;padding:5px 7px;line-height:1.4;}
+  .foot{margin-top:18px;font-size:11px;color:var(--faint);font-family:Consolas,monospace;display:flex;justify-content:space-between;gap:20px;}
+  .sk{stroke:#c9d6de;stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round;}
+  .sk-dim{stroke:#5d7180;stroke-width:1.1;fill:none;stroke-linecap:round;stroke-linejoin:round;}
+  .sk-cyan{stroke:#4fd2e3;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round;}
+  .sk-orange{stroke:#e8703a;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round;}
+  .lbl{font-family:Consolas,"Microsoft YaHei",monospace;font-size:11px;fill:#9fb3c0;letter-spacing:.5px;}
+  .lbl-b{fill:#e7eef2;font-weight:700;}
+  .lbl-c{fill:#4fd2e3;}
+  .lbl-o{fill:#e8703a;}
+  .leader{stroke:#4a5b66;stroke-width:1;stroke-dasharray:3 3;fill:none;}
+</style>
+</head>
+<body>
+<div class="sheet">
+  <header>
+    <div>
+      <h1>THE BEYOND <span>//</span> 实验室营地重制 · 概念草图 v1</h1>
+      <div style="font-size:12px;color:var(--dim);margin-top:6px;letter-spacing:1px">ROBOT LAB CAMP — ISOMETRIC BLOCKOUT SKETCH · 先定体块、动线与光位，再进 Blender 建模</div>
+    </div>
+    <div class="meta">
+      SPECIMEN LAB / HOME WORLD<br>
+      VIEW 01 — 45° 等距剖视 · 视线由入口望向三门<br>
+      2026-12-23 · CONCEPT ONLY
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- 主等距草图 -->
+    <div class="card">
+      <h2>01 营地体块与光位 <small>ISOMETRIC CUTAWAY</small></h2>
+      <svg viewBox="0 0 1000 660" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#141d26"/><stop offset="1" stop-color="#0a1016"/>
+          </linearGradient>
+          <linearGradient id="wallL" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#121a22"/><stop offset="1" stop-color="#0b1117"/>
+          </linearGradient>
+          <linearGradient id="wallR" x1="1" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#16212b"/><stop offset="1" stop-color="#0b1117"/>
+          </linearGradient>
+          <radialGradient id="glowCyan" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stop-color="#4fd2e3" stop-opacity=".32"/><stop offset="1" stop-color="#4fd2e3" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="glowOrange" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stop-color="#e8703a" stop-opacity=".35"/><stop offset="1" stop-color="#e8703a" stop-opacity="0"/>
+          </radialGradient>
+          <pattern id="hatch" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+            <line x1="0" y1="0" x2="0" y2="7" stroke="#4fd2e3" stroke-opacity=".16" stroke-width="1"/>
+          </pattern>
+        </defs>
+
+        <!-- 背景网格 -->
+        <g opacity=".35">
+          <path d="M0 520 L500 260 L1000 520" fill="none" stroke="#16222c"/>
+          <path d="M0 580 L500 320 L1000 580" fill="none" stroke="#121c25"/>
+        </g>
+
+        <!-- 地面 -->
+        <polygon points="90,470 500,240 910,470 500,610" fill="url(#floor)" stroke="#2b3b48" stroke-width="2"/>
+        <!-- 地板分格 -->
+        <g stroke="#1a2732" stroke-width="1" opacity=".9">
+          <line x1="192" y1="413" x2="602" y2="553"/>
+          <line x1="295" y1="356" x2="705" y2="496"/>
+          <line x1="398" y1="299" x2="808" y2="439"/>
+          <line x1="192" y1="413" x2="602" y2="183" opacity=".5"/>
+          <line x1="295" y1="356" x2="705" y2="126" opacity=".5"/>
+          <line x1="398" y1="299" x2="808" y2="69" opacity=".5"/>
+        </g>
+
+        <!-- 左后墙（三门墙） -->
+        <polygon points="90,470 500,240 500,60 90,290" fill="url(#wallL)" stroke="#2b3b48" stroke-width="2"/>
+        <!-- 右后墙（工作台/充电舱墙） -->
+        <polygon points="500,240 910,470 910,290 500,60" fill="url(#wallR)" stroke="#2b3b48" stroke-width="2"/>
+
+        <!-- 左墙三扇门：Metro / Factory / Flooded -->
+        <g>
+          <!-- 门1 Metro -->
+          <polygon points="150,438 222,396 222,236 150,278" fill="#0a1015" stroke="#3a4c5a" stroke-width="2"/>
+          <polygon points="160,430 212,400 212,246 160,276" fill="none" stroke="#4fd2e3" stroke-opacity=".55" stroke-width="1.5"/>
+          <line x1="160" y1="430" x2="160" y2="276" stroke="#4fd2e3" stroke-opacity=".25"/>
+          <text class="lbl lbl-c" x="132" y="222">01 METRO</text>
+          <!-- 门2 Factory -->
+          <polygon points="252,379 324,337 324,177 252,219" fill="#0a1015" stroke="#3a4c5a" stroke-width="2"/>
+          <polygon points="262,371 314,341 314,187 262,217" fill="none" stroke="#e8703a" stroke-opacity=".5" stroke-width="1.5"/>
+          <text class="lbl lbl-o" x="234" y="163">02 FACTORY</text>
+          <!-- 门3 Flooded -->
+          <polygon points="354,320 426,278 426,118 354,160" fill="#0a1015" stroke="#3a4c5a" stroke-width="2"/>
+          <polygon points="364,312 416,282 416,128 364,158" fill="none" stroke="#3b7f8c" stroke-opacity=".7" stroke-width="1.5"/>
+          <text class="lbl" x="336" y="104" fill="#6fa6b3">03 FLOODED</text>
+          <!-- 地面导向线 -->
+          <path d="M186,420 L330,337 L500,400" fill="none" stroke="#4fd2e3" stroke-opacity=".22" stroke-width="1.5" stroke-dasharray="6 5"/>
+        </g>
+
+        <!-- 右墙：充电/维修舱 + 收容台 + 终端 + 商店 -->
+        <!-- 充电舱 -->
+        <g>
+          <polygon points="560,318 660,376 660,286 560,228" fill="#0d151d" stroke="#3a4c5a" stroke-width="2"/>
+          <polygon points="572,316 648,361 648,290 572,245" fill="#0a1118" stroke="#4fd2e3" stroke-opacity=".35" stroke-width="1.2"/>
+          <!-- 舱内灯条 -->
+          <line x1="578" y1="252" x2="578" y2="312" stroke="#4fd2e3" stroke-opacity=".75" stroke-width="2"/>
+          <line x1="642" y1="290" x2="642" y2="356" stroke="#4fd2e3" stroke-opacity=".35" stroke-width="2"/>
+          <ellipse cx="610" cy="330" rx="78" ry="50" fill="url(#glowCyan)"/>
+          <text class="lbl lbl-c" x="560" y="212">A · 充电 / 维修舱</text>
+        </g>
+
+        <!-- 收容台 -->
+        <g>
+          <polygon points="690,420 790,362 830,384 730,442" fill="#111a22" stroke="#3a4c5a" stroke-width="2"/>
+          <polygon points="690,420 730,442 730,478 690,456" fill="#0b1117" stroke="#2b3b48" stroke-width="1.6"/>
+          <polygon points="730,442 830,384 830,420 730,478" fill="#0d151c" stroke="#2b3b48" stroke-width="1.6"/>
+          <!-- 收容罩 -->
+          <polygon points="742,404 776,384 800,398 766,418" fill="#0a1118" stroke="#4fd2e3" stroke-opacity=".7" stroke-width="1.6"/>
+          <path d="M742,404 L742,378 L776,358 L800,372 L800,398" fill="none" stroke="#4fd2e3" stroke-opacity=".45" stroke-width="1.4"/>
+          <ellipse cx="770" cy="388" rx="46" ry="28" fill="url(#glowCyan)" opacity=".7"/>
+          <text class="lbl lbl-c" x="742" y="344">B · 收容台 / 入账</text>
+        </g>
+
+        <!-- 任务终端 -->
+        <g>
+          <polygon points="452,500 512,465 556,490 496,525" fill="#111a22" stroke="#3a4c5a" stroke-width="2"/>
+          <polygon points="452,500 496,525 496,548 452,523" fill="#0b1117" stroke="#2b3b48" stroke-width="1.6"/>
+          <polygon points="496,525 556,490 556,513 496,548" fill="#0d151c" stroke="#2b3b48" stroke-width="1.6"/>
+          <!-- CRT -->
+          <polygon points="472,492 500,476 500,452 472,468" fill="#0a1118" stroke="#4fd2e3" stroke-opacity=".8" stroke-width="1.8"/>
+          <polyline points="477,474 483,468 487,478 492,464 496,472" fill="none" stroke="#f2b34c" stroke-width="1.3"/>
+          <ellipse cx="486" cy="470" rx="38" ry="26" fill="url(#glowCyan)" opacity=".55"/>
+          <text class="lbl lbl-c" x="392" y="566">C · 任务终端</text>
+        </g>
+
+        <!-- 回收商店 -->
+        <g>
+          <polygon points="598,500 690,446 730,470 638,524" fill="#111a22" stroke="#3a4c5a" stroke-width="2"/>
+          <polygon points="598,500 638,524 638,552 598,528" fill="#0b1117" stroke="#2b3b48" stroke-width="1.6"/>
+          <polygon points="638,524 730,470 730,498 638,552" fill="#0d151c" stroke="#2b3b48" stroke-width="1.6"/>
+          <!-- 货架 -->
+          <polygon points="612,492 676,455 676,432 612,469" fill="none" stroke="#5d7180" stroke-width="1.4"/>
+          <line x1="612" y1="480" x2="676" y2="443" stroke="#5d7180" stroke-width="1.2"/>
+          <line x1="612" y1="468" x2="676" y2="431" stroke="#5d7180" stroke-width="1.2"/>
+          <rect x="622" y="458" width="10" height="14" fill="#e8703a" opacity=".75" transform="skewY(-30)"/>
+          <rect x="640" y="448" width="9" height="12" fill="#4fd2e3" opacity=".65" transform="skewY(-30)"/>
+          <text class="lbl lbl-o" x="594" y="580">D · 回收商店</text>
+        </g>
+
+        <!-- 玩家机器人（noname） -->
+        <g>
+          <ellipse cx="500" cy="448" rx="54" ry="16" fill="#000" opacity=".45"/>
+          <!-- 腿 -->
+          <path class="sk" d="M492,440 L488,404 L484,372"/>
+          <path class="sk" d="M508,440 L512,404 L516,372"/>
+          <path class="sk-dim" d="M484,372 L478,366 M516,372 L522,366"/>
+          <!-- 躯干 -->
+          <polygon points="480,372 520,372 526,312 474,312" fill="#1a242d" stroke="#c9d6de" stroke-width="1.8"/>
+          <!-- 胸屏 -->
+          <rect x="486" y="326" width="28" height="20" rx="2" fill="#081015" stroke="#4fd2e3" stroke-width="1.5"/>
+          <polyline points="489,338 494,332 498,340 503,330 508,336 511,333" fill="none" stroke="#f2b34c" stroke-width="1.3"/>
+          <!-- 橙色把手 -->
+          <path class="sk-orange" d="M476,316 L472,300 L482,298"/>
+          <path class="sk-orange" d="M524,316 L528,300 L518,298"/>
+          <!-- 手臂 -->
+          <path class="sk" d="M476,318 L452,338 L446,366"/>
+          <path class="sk" d="M524,318 L548,338 L554,366"/>
+          <!-- 头 -->
+          <circle cx="500" cy="286" r="17" fill="#1a242d" stroke="#c9d6de" stroke-width="1.8"/>
+          <circle cx="500" cy="286" r="9" fill="#0b141a" stroke="#4fd2e3" stroke-width="1.8"/>
+          <circle cx="500" cy="286" r="4" fill="#4fd2e3"/>
+          <ellipse cx="500" cy="286" rx="34" ry="24" fill="url(#glowCyan)" opacity=".55"/>
+          <text class="lbl lbl-b" x="452" y="266">NONAME // 机体</text>
+        </g>
+
+        <!-- 顶灯与光锥 -->
+        <g opacity=".55">
+          <line x1="500" y1="70" x2="500" y2="98" stroke="#3a4c5a" stroke-width="2"/>
+          <polygon points="482,98 518,98 530,112 470,112" fill="#1a242d" stroke="#5d7180" stroke-width="1.4"/>
+          <polygon points="470,112 530,112 610,430 390,430" fill="url(#glowCyan)" opacity=".25"/>
+        </g>
+        <!-- 橙色警示灯 -->
+        <g>
+          <circle cx="330" cy="140" r="6" fill="#e8703a"/>
+          <ellipse cx="330" cy="140" rx="26" ry="18" fill="url(#glowOrange)"/>
+          <circle cx="828" cy="330" r="6" fill="#e8703a"/>
+          <ellipse cx="828" cy="330" rx="26" ry="18" fill="url(#glowOrange)"/>
+        </g>
+
+        <!-- 引线标注 -->
+        <g>
+          <path class="leader" d="M610,330 L650,300 L720,300"/>
+          <text class="lbl" x="724" y="304">充电舱：noname 停机位 / 电量面板</text>
+          <path class="leader" d="M770,388 L840,360 L890,360"/>
+          <text class="lbl" x="798" y="352" text-anchor="end">收容台：异常物封盒入账</text>
+          <path class="leader" d="M486,470 L420,480 L360,480"/>
+          <text class="lbl" x="356" y="484" text-anchor="end">任务终端：接单 / 交差</text>
+          <path class="leader" d="M638,500 L700,560 L760,560"/>
+          <text class="lbl" x="764" y="564">回收商店：手电 / 扫描器 / 面板</text>
+        </g>
+
+        <!-- 图例 -->
+        <g transform="translate(40,590)">
+          <line x1="0" y1="0" x2="26" y2="0" stroke="#4fd2e3" stroke-width="2"/>
+          <text class="lbl" x="34" y="4">冷青：安全区 / 可用设备 / 界面</text>
+          <line x1="250" y1="0" x2="276" y2="0" stroke="#e8703a" stroke-width="2"/>
+          <text class="lbl" x="284" y="4">安全橙：警示 / 交互把手 / 门牌</text>
+          <line x1="520" y1="0" x2="546" y2="0" stroke="#5d7180" stroke-width="1.4"/>
+          <text class="lbl" x="554" y="4">灰线：混凝土 / 钢结构 / 旧设备</text>
+        </g>
+      </svg>
+    </div>
+
+    <!-- 右侧：平面动线 + 立面 + 机器人特写 -->
+    <div style="display:flex;flex-direction:column;gap:20px;">
+      <div class="card">
+        <h2>02 平面动线 <small>TOP-DOWN FLOW</small></h2>
+        <svg viewBox="0 0 520 330" xmlns="http://www.w3.org/2000/svg">
+          <rect x="18" y="18" width="484" height="294" fill="#0a1117" stroke="#2b3b48" stroke-width="2"/>
+          <!-- 墙厚 -->
+          <rect x="30" y="30" width="460" height="270" fill="none" stroke="#1e2b36" stroke-width="1"/>
+          <!-- 三门 -->
+          <g>
+            <rect x="30" y="74" width="14" height="52" fill="#4fd2e3" opacity=".85"/>
+            <text class="lbl lbl-c" x="54" y="96">METRO</text>
+            <rect x="30" y="150" width="14" height="52" fill="#e8703a" opacity=".85"/>
+            <text class="lbl lbl-o" x="54" y="172">FACTORY</text>
+            <rect x="30" y="226" width="14" height="52" fill="#3b7f8c" opacity=".9"/>
+            <text class="lbl" x="54" y="248" fill="#6fa6b3">FLOODED</text>
+          </g>
+          <!-- 功能区 -->
+          <rect x="120" y="60" width="150" height="70" fill="#101a23" stroke="#4fd2e3" stroke-opacity=".5"/>
+          <text class="lbl lbl-c" x="132" y="88">A 充电 / 维修舱</text>
+          <text class="lbl" x="132" y="106">noname 停机位 · 电量墙</text>
+
+          <rect x="330" y="60" width="140" height="86" fill="#101a23" stroke="#4fd2e3" stroke-opacity=".5"/>
+          <text class="lbl lbl-c" x="342" y="88">B 收容台</text>
+          <text class="lbl" x="342" y="106">封盒 · 入账 · 图鉴</text>
+
+          <rect x="330" y="196" width="140" height="80" fill="#101a23" stroke="#e8703a" stroke-opacity=".5"/>
+          <text class="lbl lbl-o" x="342" y="224">D 回收商店</text>
+          <text class="lbl" x="342" y="242">补给 / 改装 / 点数</text>
+
+          <rect x="150" y="200" width="130" height="72" fill="#101a23" stroke="#5d7180" stroke-opacity=".7"/>
+          <text class="lbl lbl-b" x="162" y="228">C 任务终端</text>
+          <text class="lbl" x="162" y="246">接单 · 查看 · 交差</text>
+
+          <!-- 玩家与视线 -->
+          <circle cx="262" cy="150" r="10" fill="#e7eef2"/>
+          <circle cx="262" cy="150" r="4" fill="#4fd2e3"/>
+          <path d="M262,150 L180,120 M262,150 L200,170 M262,150 L300,110" stroke="#4fd2e3" stroke-opacity=".5" stroke-width="1.2" stroke-dasharray="4 4"/>
+          <text class="lbl lbl-b" x="276" y="150">玩家出生点</text>
+
+          <!-- 动线箭头 -->
+          <path d="M240,150 C200,140 160,120 140,105" fill="none" stroke="#4fd2e3" stroke-opacity=".6" stroke-width="1.5" marker-end="url(#arr)"/>
+          <path d="M275,160 C320,170 360,150 390,130" fill="none" stroke="#4fd2e3" stroke-opacity=".6" stroke-width="1.5" marker-end="url(#arr)"/>
+          <path d="M250,170 C220,200 220,220 225,235" fill="none" stroke="#4fd2e3" stroke-opacity=".6" stroke-width="1.5" marker-end="url(#arr)"/>
+          <path d="M285,175 C330,220 370,225 395,225" fill="none" stroke="#e8703a" stroke-opacity=".7" stroke-width="1.5" marker-end="url(#arr)"/>
+          <defs>
+            <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L6,3 L0,6 z" fill="#4fd2e3"/>
+            </marker>
+          </defs>
+          <text class="lbl" x="38" y="302">入口位于下方：进门先看到三扇门，右手边依次是终端 / 商店 / 收容台，左手是充电舱。</text>
+        </svg>
+      </div>
+
+      <div class="card">
+        <h2>03 机器人比例与特征 <small>NONAME / UNIT FYP-07</small></h2>
+        <svg viewBox="0 0 520 300" xmlns="http://www.w3.org/2000/svg">
+          <!-- 正面剪影 -->
+          <g transform="translate(120,24)">
+            <circle cx="60" cy="34" r="22" fill="#131c24" stroke="#c9d6de" stroke-width="2"/>
+            <circle cx="60" cy="34" r="11" fill="#0a1117" stroke="#4fd2e3" stroke-width="2"/>
+            <circle cx="60" cy="34" r="5" fill="#4fd2e3"/>
+            <path class="sk-orange" d="M28,68 L22,52 L36,48"/>
+            <path class="sk-orange" d="M92,68 L98,52 L84,48"/>
+            <polygon points="30,74 90,74 96,150 24,150" fill="#131c24" stroke="#c9d6de" stroke-width="2"/>
+            <rect x="42" y="88" width="36" height="28" rx="2" fill="#081015" stroke="#4fd2e3" stroke-width="1.8"/>
+            <polyline points="46,104 52,96 58,108 64,94 70,102 74,98" fill="none" stroke="#f2b34c" stroke-width="1.5"/>
+            <path class="sk" d="M26,82 L4,112 L-2,150"/>
+            <path class="sk" d="M94,82 L116,112 L122,150"/>
+            <path class="sk" d="M40,150 L34,196 L30,236"/>
+            <path class="sk" d="M80,150 L86,196 L90,236"/>
+            <path class="sk-dim" d="M30,236 L22,244 M90,236 L98,244"/>
+            <path class="sk-cyan" d="M34,206 L30,236 M86,206 L90,236" stroke-opacity=".7"/>
+          </g>
+          <line x1="240" y1="20" x2="240" y2="280" stroke="#1e2b36" stroke-width="1"/>
+          <text class="lbl lbl-b" x="260" y="46">识别特征（保留）</text>
+          <text class="lbl" x="260" y="72">· 单眼圆形镜头：冷青光圈，常亮</text>
+          <text class="lbl" x="260" y="96">· 胸口 CRT：橙色心电波形</text>
+          <text class="lbl" x="260" y="120">· 双肩橙色把手：搬运 / 抓握点</text>
+          <text class="lbl" x="260" y="144">· 白色旧漆 + 磨损划痕 + 锈迹</text>
+          <text class="lbl" x="260" y="168">· 脚踝 / 关节青色线缆</text>
+          <text class="lbl" x="260" y="192">· 细长四肢、略前倾的待机姿态</text>
+          <text class="lbl lbl-c" x="260" y="232">营地里的定位：充电舱内停机待机，</text>
+          <text class="lbl lbl-c" x="260" y="254">玩家从第一人称视角看它像"另一个自己"。</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div class="card">
+      <h2>04 重制要点 <small>REMODEL NOTES</small></h2>
+      <ul class="note-list">
+        <li><span class="tag">体块</span><b>压低天花板、收紧开间</b>：做成"无人值守回收驻点"而不是大厅，设备贴着墙排布，中间留 2.2m 宽主通道。</li>
+        <li><span class="tag">动线</span><b>进门即见三门</b>：入口在营地后侧，出生点面向 Metro / Factory / Flooded 三扇门；终端与商店在右手侧，顺路交互。</li>
+        <li><span class="tag">光位</span>主光用顶部冷青工作灯 + 设备屏幕自发光；橙色只做警示灯、门牌与机器人把手，形成"安全区里的危险提示"。</li>
+        <li><span class="tag">材质</span>混凝土 / 旧钢 / 磨损白漆；地面加电缆槽与警示胶带，墙角堆回收箱与备用零件，避免空旷。</li>
+        <li><span class="tag">性能</span>静态几何合并 + 灯光隔离（WorldLightIsolation），自发光只留 3 处：机器人眼、CRT、收容罩。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>05 配色 <small>PALETTE</small></h2>
+      <div class="swatches">
+        <div class="sw"><i style="background:#0b1117"></i><span>BUNKER<br>#0B1117</span></div>
+        <div class="sw"><i style="background:#1a242d"></i><span>STEEL<br>#1A242D</span></div>
+        <div class="sw"><i style="background:#8ea0ac"></i><span>CONCRETE<br>#8EA0AC</span></div>
+        <div class="sw"><i style="background:#4fd2e3"></i><span>CYAN<br>#4FD2E3</span></div>
+        <div class="sw"><i style="background:#e8703a"></i><span>ORANGE<br>#E8703A</span></div>
+        <div class="sw"><i style="background:#f2b34c"></i><span>AMBER<br>#F2B34C</span></div>
+      </div>
+      <div style="margin-top:14px;font-size:12px;color:var(--dim);line-height:1.8">
+        <b style="color:var(--ink)">下一步（进 Blender 后）</b><br>
+        1. 用现有 <code style="color:var(--cyan)">BlenderSource/FYP07_Threshold_v3.blend</code> 的机器人资产作为比例参照；<br>
+        2. 按本草图搭白模：房间外壳 → 三扇门 → 充电舱 / 收容台 / 终端 / 商店；<br>
+        3. 加磨损材质与灯光，输出 3 张机位预览（入口视角 / 充电舱 / 收容台）；<br>
+        4. 确认后再回 Unity 替换 SpecimenLab 场景布置。
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span>THE BEYOND // LAB CAMP REMODEL — CONCEPT SHEET v1</span>
+    <span>草图仅表达体块 / 动线 / 光位，尺寸与细节待 Blender 白模阶段确认</span>
+  </div>
+</div>
+</body>
+</html>
