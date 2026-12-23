@@ -9,6 +9,8 @@ using UnityEngine.Rendering;
 ///   · 规则：**听见报时不要奔跑**——玩家只需站在黄线/安全岛内停步静默满 3.5 秒（水平移速低于阈值且不按冲刺），
 ///     回声平息后立即应急补电 +15，并在安全岛地面凝结一件高价值废料「03:15 停摆铜铃」（20 回收点数，每次进站最多凝结 2 次）；
 ///   · 若在报时期间惊慌冲刺乱跑，立即触发「时间失步」惩罚：电量 -12 + 震屏 + 周围灯组骤暗 3.2 秒，报时中断。
+///   · 钟走轨活（提案 §5.2 / M1 §9 N1）：报时 9 秒内站厅轨排「活」一次——踩上去同样失步（掀退由 MetroTrackHazard 做，
+///     首次只掀不罚、教学独立记）；补电只在电量 <50% 时发放；铜铃每次进站最多凝结 2 次（随 MetroBlackout.OnVisitBegin 复位）。
 ///   · 自动避开末班进站（MetroLastArrival）与撤离冲刺段，绝不互相打架。
 /// </summary>
 public class MetroClockAnomaly : MonoBehaviour
@@ -17,6 +19,8 @@ public class MetroClockAnomaly : MonoBehaviour
     [SerializeField] private MetroBlackout blackout;
     [SerializeField] private MetroLastArrival lastArrival;
     [SerializeField] private MetroLastTrainRush rush;
+    [Tooltip("轨道规则（钟走轨活：报时峰值内踩站厅轨排 → 失步）。空则运行时 FindObjectsOfType。")]
+    [SerializeField] private MetroTrackHazard hazard;
     [SerializeField] private MetroStationClock[] clocks;
     [SerializeField] private AudioSource sfxSource;
     [SerializeField] private AudioClip chimeClip;
@@ -35,6 +39,8 @@ public class MetroClockAnomaly : MonoBehaviour
     [SerializeField] private float maxCalmSpeed = 2.6f;
     [SerializeField] private float runPenaltyDrain = 12f;
     [SerializeField] private float calmRechargeBonus = 15f;
+    [Tooltip("静默奖励的补电只在电量低于此百分比时发放（提案 §5.2：去掉「无限电站」）")]
+    [SerializeField] private float rechargeBelowPercent = 50f;
     [SerializeField] private Vector3 safeIslandCenterXZ = new Vector3(-47.5f, 94.03f, 130f);
 
     private float nextIn;
@@ -50,6 +56,8 @@ public class MetroClockAnomaly : MonoBehaviour
     private MaterialPropertyBlock haloBlock;
     private Vector3 lastPlayerPos;
     private GameObject lastSpawnedReward;
+    /// <summary>已订阅 OnChimeDesync 的那份 MetroTrackHazard（引用是运行时找的，不落场景）。</summary>
+    private MetroTrackHazard boundHazard;
 
     public bool IsActive { get { return active; } }
     public float CalmProgress { get { return active ? Mathf.Clamp01(calmTimer / Mathf.Max(0.1f, calmRequiredSeconds)) : 0f; } }
@@ -57,9 +65,14 @@ public class MetroClockAnomaly : MonoBehaviour
     public int ResolvedCount { get; private set; }
     public GameObject LastSpawnedReward { get { return lastSpawnedReward; } }
     public int PenaltiesTriggered { get; private set; }
+    /// <summary>最近一次静默奖励是否真的补了电（Play 测试读它；电量 ≥ rechargeBelowPercent 时为 false）。</summary>
+    public bool LastResolveRecharged { get; private set; }
 
     private void OnEnable()
     {
+        // Q1=A 重访重武装：每次进站（PlayerInZone 上升沿）铜铃次数归零。事件由 MetroBlackout 提供（照 OnPowerRestored 的写法）。
+        MetroBlackout.OnVisitBegin += HandleVisitBegin;
+        BindHazard();
         nextIn = firstDelay;
         if (clocks == null || clocks.Length == 0) clocks = FindObjectsOfType<MetroStationClock>(true);
         if (blackout == null) blackout = FindObjectOfType<MetroBlackout>(true);
@@ -69,7 +82,12 @@ public class MetroClockAnomaly : MonoBehaviour
 
     private void OnDisable()
     {
+        MetroBlackout.OnVisitBegin -= HandleVisitBegin;
         StopAllCoroutines();
+        // 报时半途中组件下线：别把轨排留在「活」的状态
+        if (hazard != null) hazard.EndChimePeak();
+        if (boundHazard != null) boundHazard.OnChimeDesync -= HandleChimeDesync;
+        boundHazard = null;
         if (active && activeClock != null) activeClock.StopHands();
         CleanupHalo();
         var ctrl = blackout != null ? blackout.LightController : null;
@@ -129,6 +147,10 @@ public class MetroClockAnomaly : MonoBehaviour
         speedWindowDist = 0f;
         lastPlayerPos = player.position;
 
+        // 钟走轨活：报时 9 秒内站厅轨排「活」一次——峰值随报时开始 / 结束同步开关（EndEcho / OnDisable 里关）
+        BindHazard();
+        if (hazard != null) hazard.BeginChimePeak();
+
         if (sfxSource != null)
         {
             if (activeClock != null) sfxSource.transform.position = activeClock.transform.position;
@@ -136,7 +158,7 @@ public class MetroClockAnomaly : MonoBehaviour
         }
 
         TensionMeter.Add(0.08f);
-        HintToast.Show("03:15 回声报时——别奔跑！在黄线内静默 " + calmRequiredSeconds.ToString("F1") + " 秒。", 4.5f);
+        HintToast.Show("03:15 回声报时——别奔跑，别站在轨排上；在黄线内静默 " + calmRequiredSeconds.ToString("F1") + " 秒。", 4.5f);
         CreateHalo(activeClock != null ? activeClock.transform.position + Vector3.up * 1.4f : player.position + Vector3.up * 2.2f);
         StartCoroutine(PulseClockLightsRoutine());
         return true;
@@ -153,8 +175,10 @@ public class MetroClockAnomaly : MonoBehaviour
         }
 
         float dt = Time.deltaTime;
-        // 单帧长卡顿 / 暂停恢复（dt > 0.5s）或 0.75s 反应宽限期：不误判奔跑，但静默仍照常推进
-        if (dt <= 0.0001f || dt > 0.5f || Time.time < judgeGraceUntil)
+        // 单帧长卡顿 / 暂停恢复（dt > 0.5s）、0.75s 反应宽限期，或正被轨排掀退（钟走轨活 / 幽灵进站 / 带电轨排的分帧推移 ≈10 m/s，
+        // 不是玩家在跑）：不误判奔跑，但静默仍照常推进——否则「首次只掀不罚」会被自己的掀退位移吃成一次冲刺罚
+        bool beingPushed = hazard != null && hazard.IsPushing;
+        if (dt <= 0.0001f || dt > 0.5f || Time.time < judgeGraceUntil || beingPushed)
         {
             lastPlayerPos = player.position;
             speedWindowTime = 0f;
@@ -188,14 +212,7 @@ public class MetroClockAnomaly : MonoBehaviour
                 bool sprinting = (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) && avgSpeed > 0.6f;
                 if (avgSpeed > maxCalmSpeed || sprinting)
                 {
-                    PenaltiesTriggered++;
-                    if (BatterySystem.Instance != null) BatterySystem.Instance.Drain(runPenaltyDrain);
-                    CameraShake.Impulse(0.10f, 0.5f, 22f);
-                    TensionMeter.Add(0.14f);
-                    if (sfxSource != null && chimeClip != null) sfxSource.PlayOneShot(chimeClip, 1.0f);
-                    HintToast.Show("你惊动了 03:15 的回声——报时期间别奔跑！（电量 -" + Mathf.RoundToInt(runPenaltyDrain) + "）", 3.8f);
-                    StartCoroutine(DesyncBlackoutRoutine());
-                    EndEcho(false, true, false);
+                    ApplyDesync("你惊动了 03:15 的回声——报时期间别奔跑！（电量 -" + Mathf.RoundToInt(runPenaltyDrain) + "）");
                     return;
                 }
             }
@@ -214,8 +231,14 @@ public class MetroClockAnomaly : MonoBehaviour
     private void ResolveSuccess(Vector3 playerPos)
     {
         ResolvedCount++;
-        if (BatterySystem.Instance != null && calmRechargeBonus > 0f)
+        // 提案 §5.2：补电只在电量 < rechargeBelowPercent 时发放——报时不再是「无限电站」；铜铃照常凝结
+        bool recharged = false;
+        if (BatterySystem.Instance != null && calmRechargeBonus > 0f && BatterySystem.Instance.Battery < rechargeBelowPercent)
+        {
             BatterySystem.Instance.Recharge(calmRechargeBonus);
+            recharged = true;
+        }
+        LastResolveRecharged = recharged;
 
         if (sfxSource != null && resolveClip != null) sfxSource.PlayOneShot(resolveClip, 0.85f);
 
@@ -230,12 +253,52 @@ public class MetroClockAnomaly : MonoBehaviour
         }
 
         string where = playerPos.y > 99f ? "身边地面" : "安全岛上";
+        string bonus = recharged ? "，应急补电 +" + Mathf.RoundToInt(calmRechargeBonus) + "%！" : "。";
         HintToast.Show(spawned != null
-            ? "回声平息——" + where + "凝结出「03:15 停摆铜铃」（20 点废料），应急补电 +" + Mathf.RoundToInt(calmRechargeBonus) + "%！"
-            : "回声平息——应急电容补电 +" + Mathf.RoundToInt(calmRechargeBonus) + "%！",
+            ? "回声平息——" + where + "凝结出「03:15 停摆铜铃」（20 点废料）" + bonus
+            : "回声平息——" + (recharged ? "应急电容补电 +" + Mathf.RoundToInt(calmRechargeBonus) + "%！" : "钟声散进了隧道深处。"),
             4.2f);
 
         EndEcho(true, false, false);
+    }
+
+    /// <summary>
+    /// 「时间失步」惩罚：电量 -runPenaltyDrain + 震屏 + 周围灯组骤暗 3.2 秒，并中止报时。
+    /// 报时期间冲刺（TickActiveEcho）与钟走轨活——踩站厅轨排（MetroTrackHazard.OnChimeDesync）共用同一套。
+    /// </summary>
+    private void ApplyDesync(string hint)
+    {
+        PenaltiesTriggered++;
+        if (BatterySystem.Instance != null) BatterySystem.Instance.Drain(runPenaltyDrain);
+        CameraShake.Impulse(0.10f, 0.5f, 22f);
+        TensionMeter.Add(0.14f);
+        if (sfxSource != null && chimeClip != null) sfxSource.PlayOneShot(chimeClip, 1.0f);
+        HintToast.Show(hint, 3.8f);
+        StartCoroutine(DesyncBlackoutRoutine());
+        EndEcho(false, true, false);
+    }
+
+    /// <summary>钟走轨活：报时峰值内非首次踩站厅轨排。掀退由 MetroTrackHazard 做，这里施加与冲刺相同的失步惩罚并中止报时。</summary>
+    private void HandleChimeDesync()
+    {
+        if (!active) return;
+        ApplyDesync("你踩在轨排上听完了报时——时间失步！（电量 -" + Mathf.RoundToInt(runPenaltyDrain) + "）");
+    }
+
+    /// <summary>每次进站（MetroBlackout.PlayerInZone 上升沿）：铜铃凝结次数按进站重置（Q1=A 重访重武装）。</summary>
+    private void HandleVisitBegin()
+    {
+        spawnsThisVisit = 0;
+    }
+
+    /// <summary>找到场景里的轨道规则并订阅它的钟走轨活回调（引用运行时找，不依赖场景序列化；重复调用幂等）。</summary>
+    private void BindHazard()
+    {
+        if (hazard == null) hazard = FindObjectOfType<MetroTrackHazard>(true);
+        if (hazard == null || hazard == boundHazard) return;
+        if (boundHazard != null) boundHazard.OnChimeDesync -= HandleChimeDesync;
+        hazard.OnChimeDesync += HandleChimeDesync;
+        boundHazard = hazard;
     }
 
     private Vector3 ComputeSafeDropPos(Vector3 playerPos)
@@ -270,6 +333,7 @@ public class MetroClockAnomaly : MonoBehaviour
     private void EndEcho(bool resolved, bool penalized, bool silent)
     {
         active = false;
+        if (hazard != null) hazard.EndChimePeak();   // 报时结束 = 钟走轨活峰值结束（平息 / 中止 / 超时 / 离站都走这里）
         if (silent && activeClock != null) activeClock.StopHands();
         CleanupHalo();
         if (!silent && !resolved && !penalized)

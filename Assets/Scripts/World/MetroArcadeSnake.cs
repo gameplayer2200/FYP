@@ -12,6 +12,7 @@ using UnityEngine;
 ///   · 性能优化：按需脏标记重绘（倒计时仅变字时重绘、闪烁按固定 0.22s 节拍）+ 预缓存 8-bit 方波音效池（零 GC 抖动）；
 ///   · 游玩期间复用 <see cref="PlayerInputGate"/> 冻结移动，随时按 E 退出并解锁（离屏 3.5m / 组件下线自动解锁）。
 ///   · 游玩时视野经 <see cref="GameSettings.FovScale"/> 收窄到屏幕上（不挪相机），退出平滑还原到玩家设置的视野。
+///   · 重访重武装（P1-5）：进站（<see cref="MetroBlackout.OnVisitBegin"/>）复位「本次代币已兑」，+30 补电仍按会话一次。
 /// </summary>
 [DisallowMultipleComponent]
 public class MetroArcadeSnake : MonoBehaviour, IInteractable
@@ -135,6 +136,7 @@ public class MetroArcadeSnake : MonoBehaviour, IInteractable
     {
         InteractionRegistry.Register(this);
         MetroBlackout.OnPowerRestored += HandlePowerRestored;
+        MetroBlackout.OnVisitBegin += HandleVisitBegin;
         RefreshLabel();
     }
 
@@ -142,12 +144,24 @@ public class MetroArcadeSnake : MonoBehaviour, IInteractable
     {
         InteractionRegistry.Unregister(this);
         MetroBlackout.OnPowerRestored -= HandlePowerRestored;
+        MetroBlackout.OnVisitBegin -= HandleVisitBegin;
         ReleaseLock();
         RestoreScreen();
         ResetFocusFov();
     }
 
     private void HandlePowerRestored() { RefreshLabel(); }
+
+    /// <summary>
+    /// 重访重武装（P1-5 口径 B）：每次进站代币重新可兑（「每次进站 1 枚」原本因常驻世界不重跑 Awake 而实为每会话 1 枚）。
+    /// 推箱子 +30 应急补电仍按会话一次（sokobanBatteryBonusGiven 不复位——复明后可在充电桩退款，不做农场）。
+    /// </summary>
+    private void HandleVisitBegin()
+    {
+        rewardedThisVisit = false;
+        if (state == State.Idle) ShowIdle();   // 待机屏保的 TOKEN DISPENSED → TOKEN REWARD READY
+        RefreshLabel();
+    }
 
     private void RefreshLabel()
     {

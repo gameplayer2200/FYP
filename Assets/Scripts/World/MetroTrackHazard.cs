@@ -8,6 +8,8 @@ using UnityEngine;
 ///   1. <b>黄线规则</b>（复明前）：幽灵进站的峰值那几秒站在轨排上会被风压掀退，第一次只掀不罚；
 ///   2. <b>复电轨排</b>（复明后）：轨排带电，踩上去扣电并弹回，过轨板与绝缘检修区安全；
 ///   3. <b>末班进站</b>（冲刺段）：轨排伤害加倍，过轨板与检修区一起失效。
+///   4. <b>钟走轨活</b>（03:15 报时峰值，MetroClockAnomaly 驱动）：报时 9 s 内站厅段轨排「活」一次，
+///      首次只掀不罚（独立 chimeTaught，不吃掉幽灵进站的教学），之后掀退 + 由 MetroClockAnomaly 施加失步惩罚。
 /// 伤害 = <see cref="BatterySystem.Drain"/> + 镜头震动 + 张力，冷却内不重复；
 /// 掀退沿用归途敲击的做法：用 CharacterController 分帧推移，不碰速度、不碰传送门。
 /// 区域数据（世界坐标 XZ 矩形）由编辑器工具 MetroSceneDev.Stage9 写入。
@@ -65,6 +67,11 @@ public class MetroTrackHazard : MonoBehaviour
     [SerializeField] private float surgeCooldown = 3f;
     [SerializeField] private string surgeText = "轨道在尖啸——快离开轨排！（电量 -40）";
 
+    [Header("钟走轨活（03:15 报时峰值；MetroClockAnomaly 驱动）")]
+    [Tooltip("站厅段的 z 范围：报时期间只有这一段的轨排会「活」（提案 §5.2：站厅轨排）。过轨板 / 检修区 / 接地保护内仍安全。")]
+    [SerializeField] private float chimeHallZMin = 126f, chimeHallZMax = 142f;
+    [SerializeField] private string chimeTeachText = "钟声一响，轨排把你掀开——站钟走针的时候，别站在轨道上。";
+
     private struct GroundZone
     {
         public Vector3 center;
@@ -78,6 +85,9 @@ public class MetroTrackHazard : MonoBehaviour
     private float cooldown;
     private bool pushing;
     private bool taughtThisPeak;
+    /// <summary>钟走轨活是否已教过（实例字段：MetroTrackHazard 场景里只有一份，但按 AGENTS §7 #14 不做静态）。与幽灵进站的 TaughtArrival 分开记。</summary>
+    private bool chimeTaught;
+    private bool chimeTaughtThisPeak;
 
     /// <summary>复电后轨排是否带电。</summary>
     public bool IsLive { get; private set; }
@@ -85,13 +95,21 @@ public class MetroTrackHazard : MonoBehaviour
     public int ActiveGroundCount { get { return activeGroundZones.Count; } }
     /// <summary>幽灵进站是否处在峰值判定阶段（由 GhostArrivalEvent 的峰值事件驱动）。</summary>
     public bool IsArrivalPeak { get; private set; }
+    /// <summary>03:15 报时峰值是否进行中（MetroClockAnomaly 报时开始 / 结束时驱动，持续 9 s）。</summary>
+    public bool IsChimePeak { get; private set; }
     /// <summary>末班进站演出是否进行中（由 MetroLastArrival 驱动）。</summary>
     public bool IsSurging { get; private set; }
     /// <summary>黄线规则是否已经教过一次（之后开始扣电）。</summary>
     public bool TaughtArrival { get; private set; }
+    /// <summary>钟走轨活是否已经教过一次（之后开始失步惩罚）。独立于 <see cref="TaughtArrival"/>：两者共用会让幽灵进站与报时的教学互相吃掉（M1 §9 N1）。</summary>
+    public bool ChimeTaught { get { return chimeTaught; } }
+    /// <summary>报时峰值内非首次踩站厅轨排：掀退由本组件做，「失步」惩罚（电量 -12 + 骤黑 3.2 s + 中止报时）由 MetroClockAnomaly 施加。</summary>
+    public event System.Action OnChimeDesync;
+    /// <summary>掀退进行中（CharacterController 分帧推移，约 0.3 s）。MetroClockAnomaly 用它把这段被迫位移排除在「报时期间奔跑」判定外。</summary>
+    public bool IsPushing { get { return pushing; } }
     /// <summary>本局累计扣电次数（Play 测试读它）。</summary>
     public int Hits { get; private set; }
-    /// <summary>最近一次判定的名字（teach / arrival / rail / surge，Play 测试读它）。</summary>
+    /// <summary>最近一次判定的名字（teach / arrival / chimeTeach / chime / rail / surge，Play 测试读它）。</summary>
     public string LastEvent { get; private set; } = "";
 
     private void OnEnable()
@@ -114,6 +132,7 @@ public class MetroTrackHazard : MonoBehaviour
             ghost.OnPeakEnd -= HandlePeakEnd;
         }
         IsArrivalPeak = false;
+        IsChimePeak = false;
         activeGroundZones.Clear();
     }
 
@@ -208,6 +227,19 @@ public class MetroTrackHazard : MonoBehaviour
     /// <summary>测试驱动：无视复明流程直接给轨排送 / 断电。</summary>
     public void DebugSetLive(bool on) { IsLive = on; }
 
+    /// <summary>钟走轨活开始（MetroClockAnomaly.TriggerNow 调用）：报时 9 s 内站厅轨排「活」一次，本轮峰值的教学豁免重新计。</summary>
+    public void BeginChimePeak() { IsChimePeak = true; chimeTaughtThisPeak = false; }
+
+    /// <summary>钟走轨活结束（报时平息 / 中止 / 超时 / 离站 / 组件下线都调）。</summary>
+    public void EndChimePeak() { IsChimePeak = false; }
+
+    /// <summary>钟走轨活判定：站厅段（z chimeHallZMin~chimeHallZMax）的轨排，且不在过轨板 / 检修区 / 接地保护内。末班进站期间归 surge 规则，这里不算。</summary>
+    public bool InChimeDanger(Vector3 p)
+    {
+        if (IsSurging || p.z < chimeHallZMin || p.z > chimeHallZMax) return false;
+        return InDanger(p);
+    }
+
     private void Update()
     {
         if (GamePause.Paused) return;
@@ -245,6 +277,33 @@ public class MetroTrackHazard : MonoBehaviour
                 return;
             }
             Hit(arrivalDrain, arrivalPush, 1.5f, arrivalHitText, 0.14f, "arrival");
+            return;
+        }
+
+        if (IsChimePeak && InChimeDanger(p))
+        {
+            // 钟走轨活（提案 §5.2 / M1 §9 N1）：报时 9 s 内踩站厅轨排 = 失步。教学节拍与幽灵进站分开记（chimeTaught 独立实例字段）：
+            // 首次只掀不罚，且本轮峰值内不补刀；之后掀退 + 交给 MetroClockAnomaly 施加「失步」惩罚（电量 -12 + 骤黑 3.2 s + 中止报时）。
+            if (!chimeTaught || chimeTaughtThisPeak)
+            {
+                if (!chimeTaught)
+                {
+                    chimeTaught = true;
+                    TensionMeter.Add(0.06f);
+                    HintToast.Show(chimeTeachText, 4.5f);
+                }
+                chimeTaughtThisPeak = true;
+                LastEvent = "chimeTeach";
+                cooldown = 1.5f;
+                StartCoroutine(PushRoutine(p, arrivalPush));
+                return;
+            }
+            chimeTaughtThisPeak = true;
+            LastEvent = "chime";
+            Hits++;
+            cooldown = 1.5f;
+            StartCoroutine(PushRoutine(p, arrivalPush));
+            if (OnChimeDesync != null) OnChimeDesync();
             return;
         }
 

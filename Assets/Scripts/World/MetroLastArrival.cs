@@ -9,6 +9,8 @@ using UnityEngine.Rendering;
 /// 播报一句「列车已进站」。站台上什么都没有。恐怖感来自缺席，所以本组件**不创建任何列车模型**：
 /// 头灯 = 一盏 SpotLight + 一张始终面朝相机的柔边光斑（让玩家看得见“一团光”在逼近）。
 /// 演出期间把 <see cref="MetroTrackHazard"/> 切到加倍档（轨排 -40、过轨板失效）。
+/// 「每次进站一次」（2026-12-22 重访重武装）：进站时 MetroBlackout.OnVisitBegin 复位 Fired；
+/// 拾物触发冲刺后至少隔 rushGraceSeconds 才允许开始（P0-4 拾物宽限）。
 /// </summary>
 public class MetroLastArrival : MonoBehaviour
 {
@@ -31,6 +33,8 @@ public class MetroLastArrival : MonoBehaviour
     [Header("时机（秒）")]
     [Tooltip("撤离窗口剩余多少秒时开始")]
     [SerializeField] private float triggerAtRemaining = 75f;
+    [Tooltip("拾物触发冲刺后至少隔多少秒才允许开始（P0-4 拾物宽限：让玩家来得及走下失效的过轨板）")]
+    [SerializeField] private float rushGraceSeconds = 8f;
     [Tooltip("播报到头灯亮起的间隔")]
     [SerializeField] private float headlightDelay = 3f;
     [Tooltip("头灯从北口扫到站厅南侧的时间")]
@@ -51,23 +55,38 @@ public class MetroLastArrival : MonoBehaviour
     [SerializeField] private Material glowMaterial;
     [SerializeField] private float glowSize = 1.8f;
 
-    /// <summary>本局是否已经发生过。</summary>
+    /// <summary>本次进站是否已经发生过（进站时复位；演出进行中发生的进站算作本次已发生）。</summary>
     public bool Fired { get; private set; }
     /// <summary>演出是否进行中。</summary>
     public bool Running { get; private set; }
     /// <summary>演出开始的时刻（Time.time，测试用）。</summary>
     public float StartedAt { get; private set; }
+    /// <summary>拾物宽限秒数（P0-4，测试读它）。</summary>
+    public float RushGraceSeconds { get { return rushGraceSeconds; } }
 
     private Light headlight;
     private GameObject glow;
     private MaterialPropertyBlock glowBlock;
     private Coroutine routine;
 
+    private void OnEnable()
+    {
+        MetroBlackout.OnVisitBegin += HandleVisitBegin;
+    }
+
     private void OnDisable()
     {
+        MetroBlackout.OnVisitBegin -= HandleVisitBegin;
         if (routine != null) StopCoroutine(routine);
         routine = null;
         Cleanup();
+        Running = false;   // 演出已被停掉，就不再「进行中」（否则要等看门狗 chimeAt+6 才清）
+    }
+
+    /// <summary>重访重武装：每次进站一次。演出还在进行中的「进站」算作本次已发生，不复位。</summary>
+    private void HandleVisitBegin()
+    {
+        if (!Running) Fired = false;
     }
 
     private void Update()
@@ -81,12 +100,17 @@ public class MetroLastArrival : MonoBehaviour
             Running = false;
         }
         if (Fired || Running) return;
-        if (rush == null || !rush.IsRushing) return;
+        // Q1=A（2026-12-22 总监拍板，XF-revisit §5 B / P1-5）：末班进站「撤离窗口剩 triggerAtRemaining，每次进站一次」，
+        // 不以 rush 为前提——首次进站没拾车厢异常物也会在剩 75 s 来车；重访时 Fired 已随 OnVisitBegin 复位。
         if (!ExtractionClock.Armed || ExtractionClock.Remaining > triggerAtRemaining) return;
+        // P0-4 拾物宽限：冲刺刚触发时玩家多半正站在车厢前的过轨板上，而演出会把 MetroTrackHazard 切到加倍档——
+        // 拾物那一下就被掀回失效的过轨板再吃 -40 是非设计尖刺。窗口已 ≤ triggerAtRemaining 也要等满宽限。
+        // 未触发过冲刺（TriggeredAt = 负无穷）或未接线 rush 时 Time.time − TriggeredAt 为正无穷，天然放行，不会卡在宽限上。
+        if (rush != null && Time.time - rush.TriggeredAt < rushGraceSeconds) return;
         TriggerNow();
     }
 
-    /// <summary>立刻开始末班进站演出（测试驱动用；每局只生效一次）。</summary>
+    /// <summary>立刻开始末班进站演出（测试驱动用，不受拾物宽限约束；每次进站只生效一次）。</summary>
     public void TriggerNow()
     {
         if (Fired) return;

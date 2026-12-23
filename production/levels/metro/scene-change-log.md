@@ -4,6 +4,30 @@
 > **总监口述的布置改动也登记在这里**（来源写「总监口述」），坐标以场景实测为准。
 > 坐标为世界坐标（y 已含 +93.9 抬高），旋转为欧拉角 (x,y,z)。「脚本」列 = 负责生成 / 挪位的 `MetroSceneDev` 阶段，改场景请改脚本再重跑，别手摆。
 
+## 2026-12-22 · 增补提案 P0 波落实（蜂群实现团队 metro-p0-impl，总监批准跳过独立 review 直接提交）
+
+来源：`augmentation-proposal-2026-12-22.md` §2–§5、§10；总监拍板 Q1=A（重访重武装）/ Q3=B（baseDrain 0.2×倍率 3.5）/ Q4=B（轨道车维持否决）/ Q7=A（11:55 有意）/ Q8=A（随机口径）。重跑：`MetroSceneDev.P0Wave.Run()`（幂等）+ `Stage9_P0Wave(skipPlate)`（只挪 5 个值不重建）+ `Stage12_Run`。本波未重跑 `Stage9_Run / Stage10–14`（Stage13 只改测试期望）。
+
+| # | 对象（场景路径） | 原坐标 / 旋转 / 值 | 新坐标 / 旋转 / 值 | 原因 | 脚本 |
+|---|---|---|---|---|---|
+| 1 | `MetroGameplay/过轨板/过轨板_西走道南段` + pads 判定矩形 | 中心 (−52.55, 94.03, 50.5)；pads z 48.5~52.5 | 中心 z **55.0**；pads z 53~57；新位全宽 z 53.3~56.7 胶囊畅通 | 现位被 `Wall_Exodus_broken_01a_PRE (19)` 压到净空 1.1~1.3 m（CheckCapsule 实测被挡），复电后绝缘子 / 末班记录不可达（P0-3） | Stage9 `Stage9_P0Wave(false)` |
+| 2 | `高压警示牌_西走道南段` | (−49.9, 94.03, 53.1) | z **57.6** | 随南板同步 | Stage9 `Stage9_P0Wave` |
+| 3 | `站钟_南口` | (−46.6, 97.75, 128.6) | (**−48.9**, 97.75, **129.0**) | 与软盘箱 0.5 m；从南面 z≈100 同时读到两只钟面（P0-2） | Stage9 `PlaceClock` / `Stage9_P0Wave` |
+| 4 | `DoorBeaconLight` | 旧值 ≈(−47.89, 97.3, 132.69)（AGENTS 旧门坐标实为此灯） | (**−46.24, 97.9, 134.6**) 门楣前 | 门区读法（P0-2 信标半）；默认创建在 Stage0_Env，Stage9 按名挪位 | Stage9 `Stage9_P0Wave` |
+| 5 | `充电桩` | (−39.2, 94.22, 131) yaw 270 | (**−49.2, 94.22, 144.5**) yaw **90**；BoxCollider 0.65×1.70×0.78（视觉尺寸） | 让出过轨板·站厅东出口（视觉盒西缘压坡道 0.14 m），P0-5；OverlapBox 三脚印 0 命中 | P0Wave ① |
+| 6 | 4 盏立柱废灯（intensity≈0.01，套件层） | 开阴影 | `shadows = None` | 0.1 天白腾 4 盏阴影灯槽（P0-6，T1:255 口径） | P0Wave ② |
+| 7 | 楼梯井空腔临空边护栏（10 柱 + 9 杆） | — | 沿走出测试实测的临空边布置；柱高 1.0，`MC_Hazard` / `MC_Yellow`，带 BoxCollider | 防坠落（P0-7）。**偏离提案 x −8.2**：走出测试证明斜板② 西沿是套件侧墙不是坠落口，真坠落口是楼梯井空腔四周；`P0Wave_WalkOff()` 可复现 | P0Wave ③ |
+| 8 | `MC_导视` 楼梯口牌（复用 `metro_sign`） | — | (**−37.5**, 94.03, 129.8)，牌顶 96.55，面朝西 | 关键路径入口地标 + 充电桩挪位后的东出口地标（P0-7） | P0Wave ③ |
+| 9 | `MetroGameplay/异常/门阈回拉`（新 GO） | — | 挂 `MetroThresholdPullback`，blackout / beacon 引用显式接线 | 撤离软锁收口（P0-1，Q1=A）：锁门 → 信标锈红 8 s 渐快 + 提示 → `BatterySystem.Drain(当前电量)` → 现有瘫倒管线 | P0Wave ④ |
+| 10 | `MetroBlackout` 组件（`MetroGameplay`） | `baseDrain=1`，`darknessMultiplier=1.5` | **baseDrain=0.2**，**darknessMultiplier=3.5** | Q3=B（M1 电量总账：单改 0.2 破坏开灯 / 关灯两难） | P0Wave ⑤ |
+| 11 | `MetroGameplay/残档/残档_夜班须知`（b1《值班记录》） | (−44.8, 94.09, 136.5) 骑轨排判定边 | (**−45.8**, 94.09, 136.5)，脚下托面 gap 0.06 | 挪 1 m 到托盘旁箱面（P0-8） | Stage12 表改后重跑 |
+
+验收（t5，经离线 Roslyn 编译 + Unity Play 实测）：编译 0 Error · PT_ClockRail 14/0 · PT_Hazards 7c 南板不扣 · PT_HazardsLate ✓ · PT_NewMechanics 13/0（需在末班演出结束且一次重访边沿后跑；Stage13 3b 按新规则「补电仅 <50%」改期望）· PT_Snake 19/0 · PT_ArcadeDual 9/0 · PT_MetroGuide 9/9 · PT_RushChain 6/0+3/0（宽限 8.00 s）· PT_RushReset 8/0 · PT_VisitReset PASS · PT_ThresholdPullback PASS · Verify8/9/11/12/13/14 全 ✓ · `isDirty=false`。`Packages/packages-lock.json` 的 M 为本波之前既有（Unity 注册表 URL 重写），不属本波。
+
+**待跟进的既有问题（与本波无关、未动）**：① 斜板② 坡顶 z≈134.6 被 `Seal_Floor_Hall` 盖住净空 1.68 m（E-integrate 实测，建议 Play 复核 L2 可达性）；② `PT_HazardsLate` 的 `flashlightComponent=true` 依赖 `GearComponents.Sync()`（Metro 直开玩家无手电组件，建议 PT_Hazards 第 11 步补一行 Sync）；③ `AGENTS.md §4`「Metro↔实验室 81 m」过期（实际 ≈1118 m）；④ `MetroSceneDev.cs:130` 信标默认坐标仍是旧值（Stage9_P0Wave 会挪，不影响本波）。
+
+---
+
 ## 2026-12-20 · 玩家视角走查修复（第一、二组）
 
 来源：`player-review-2026-12-20.md` 第一、二组 13 条（总监口头「建议直接做的先做」）+ 第三组已拍板 4 条（8 / 11 / 17 / 20，仍挂起 6 / 12 / 3-射灯 / 18）。重跑：菜单 `FYP/Metro/走查修复(2026-12-20)/全部执行`（`MetroSceneDev.Review20261220.cs`，幂等；生成层面的修正已写回 Stage7 / Stage8 / Stage9 / Stage13 / Models，重跑阶段脚本不会改回去）。

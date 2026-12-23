@@ -1,7 +1,7 @@
 # Metro 站 · 增补提案（蜂群博弈版）
 
 > 所属项目：《门阈行动 (Operation: Threshold)》· 异世界层域 #1 · 场景 `Assets/Scenes/Metro.unity`
-> 日期：2026-12-22 · 状态：**待总监拍板**（§9 八问）· 术语严格遵守 `GLOSSARY.md` · 分层遵守 `Docs/adr/0004`
+> 日期：2026-12-22 · 状态：**P0 已落实（2026-12-22 波 A/B，见 §13）· P1/P2 待做** · 八问已拍板：Q1=A · Q2=A · Q3=B · Q4=B · Q5=A · Q6=A · Q7=A · Q8=A · 术语严格遵守 `GLOSSARY.md` · 分层遵守 `Docs/adr/0004`
 > 来源：9 名成员三波蜂群（五路独立审计 → 红队六维攻击 vs 组合员配对 → 终审），14 份报告归档于 [`swarm-2026-12-22/`](swarm-2026-12-22/README.md)。每条结论都带 `文件:行` 证据，本提案只转录结论，证据回查归档。
 > 上游：`level-design.md`（v1 坐标）· `gameplay-v2.md`（v2 轨道规则三段式）· `player-review-2026-12-20.md`（走查 19 条）· `design/narrative/canon.md`（正典 v3）
 > 本提案**不改**四个否决项（追击怪 / 列车模型 / 局内随机 / 挪复读磁带·改订单目标）；所有候选都已按正典与 §9 否决项过筛。
@@ -314,3 +314,27 @@ AFTERIMAGE-07：不在首访、不在停电期与暗影同场（单相机观测�
 | `XF-final.md` | **终审**：四档排序 / 八问 / 三件事 / 覆盖核对 | §2 · §4 · §5 · 附 C 断链复核 |
 
 > 复盘（蜂群配合的问题与教训）见 [`swarm-2026-12-22/README.md`](swarm-2026-12-22/README.md)。
+
+---
+
+## 13. 落实记录（2026-12-22 · P0 波，实现团队 metro-p0-impl）
+
+> 总监指令：P0-0 先修、P0 全做、八问按推荐（Q7 取 A——`build_p3.py:90` 写明 11:55 有意）；**跳过独立 review 直接提交**。场景实际落点见 `scene-change-log.md` 同日条目。
+
+| P0 | 状态 | 落点 / 证据 |
+|---|---|---|
+| P0-0 末班冲刺断链 | ✅ | `MetroLastTrainRush.cs:87` 判定 `== null \|\| !carriageSpecimen.activeSelf`；PT_RushChain 走真实 `SpecimenPickup.Interact`，宽限 8.00 s 实测 |
+| P0-1 门阈回拉 | ✅ | `MetroThresholdPullback.cs`（World）挂 `MetroGameplay/异常/门阈回拉`；信标锈红 8 s + 提示 → `BatterySystem.Drain(当前电量)`；PT_ThresholdPullback PASS |
+| P0-2 钟走轨活 + 南钟 | ✅ | `MetroClockAnomaly` → `MetroTrackHazard.BeginChimePeak/EndChimePeak`（独立 `chimeTaught`）；顺手修「掀退位移被报时测速当奔跑」；南钟 (−48.9, 97.75, 129.0)、信标 (−46.24, 97.9, 134.6)；PT_ClockRail 14/0 |
+| P0-3 南板北移 | ✅ | 实测现位被 `Wall_Exodus_broken_01a_PRE (19)` 挡 → 板 z 55.0、pads 53~57、警示牌 57.6；新位全宽胶囊畅通 |
+| P0-4 8 s 宽限 + 警示牌 | ✅ | `MetroLastArrival.rushGraceSeconds=8`；警示牌随南板同步至 z 57.6（⚠ 警示牌朝向那份 L1 内部分歧未另做 Play 截图） |
+| P0-5 充电桩挪位 + 碰撞盒 | ✅ | (−49.2, 94.22, 144.5) yaw 90；BoxCollider 0.65×1.70×0.78（视觉尺寸）；OverlapBox 三脚印 0 命中 |
+| P0-6 关 4 废灯阴影 | ✅ | 4 盏 I≈0.01 灯 `shadows=None` |
+| P0-7 护栏 + 楼梯口牌 | ✅（位置按走出测试修正） | 护栏 10 柱 + 9 杆沿**楼梯井空腔临空边**（偏离提案 x −8.2——走出测试证明斜板② 西沿是套件侧墙不是坠落口）；牌 (−37.5, 94.03, 129.8) 顶 96.55 朝西 |
+| P0-8 值班记录挪 1 m | ✅ | b1 → (−45.8, 94.09, 136.5)，脚下托面 gap 0.06 |
+| 前置三句 / Q7 / Q8 | ✅ | b2 碎墙台 · b5 03:12+11:55 · b8 首次拍继电柱 `MarkRead` · v2 §9 随机口径 + 轨道车维持否决 · LDD「值班员 noname」· AGENTS §4 四对门名与坐标按场景校正 |
+| Q1=A 重访重武装 | ✅（含 P1-5） | `MetroBlackout.OnVisitBegin`（:24 声明，:196 唯一 Invoke），上升沿 `timer=min(timer, segmentInterval−10)` + 提示；Snake / Stalker / Rush / Arrival / ClockAnomaly 各自订阅复位；末班进站去掉 `rush.IsRushing` 前置 → **每次进站一次**（首次不拾物也会在剩 75 s 来车） |
+| Q3=B baseDrain | ✅ | `MetroBlackout` 场景值 0.2 × darknessMultiplier 3.5 |
+| 测试期望 | ✅ | `Stage13 PT_NewMechanics 3b` 按「补电仅 <50%」改；新增 PT_RushChain / PT_RushReset / PT_ClockRail / PT_VisitReset / PT_ThresholdPullback 全过 |
+
+**未做 / 待跟进**：P1 12 条、P2 13 条全部未开工；`MetroSceneDev.cs:130` 信标默认坐标仍是旧值（Stage9_P0Wave 运行时会挪）；`PT_HazardsLate` 的 `flashlightComponent=true` 依赖 `GearComponents.Sync()`（直开 Metro 的测试会话建议补 Sync）；E-integrate 实测「斜板② 坡顶 z≈134.6 被 `Seal_Floor_Hall` 盖住净空 1.68 m」——与前人 BFS「连通到 L2」矛盾，**待 Play 复核 L2 主路径可达性**；`AGENTS.md §4`「Metro↔实验室 81 m」过期（实际 ≈1118 m）。

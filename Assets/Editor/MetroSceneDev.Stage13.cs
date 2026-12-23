@@ -566,15 +566,18 @@ public static partial class MetroSceneDev
                 "报时期间奔跑触发失步惩罚（电量 " + batBeforePen.ToString("F0") + "->" + batAfterPen.ToString("F0") + "）");
 
             // 3b) 一层静默平息 → 补电 + 凝结 20 点铜铃（独立图标 echo_bell）
+            //     2026-12-22 P0-2（提案 §5.2 / t2）：补电仅当电量 < rechargeBelowPercent(50)。原断言「batPost > batPre」在电量 >50% 时必然失败
+            //     （设计变更导致测试过期，非 bug）——先把电量压到 40 再平息，断言补电；3b' 再用 80% 验证「不补电、铜铃照常」。任务书 C 条授权改此期望。
             PlayerRef.Teleport(new Vector3(-47.2f, 94.03f, 130.5f), Quaternion.Euler(0f, 0f, 0f));
             ca.TriggerNow();
             fCalm.SetValue(ca, 3.6f);
+            if (BatterySystem.Instance != null) typeof(BatterySystem).GetProperty("Battery").SetValue(BatterySystem.Instance, 40f, null);
             float batPre = BatterySystem.Instance != null ? BatterySystem.Instance.Battery : 0f;
             fLastPos.SetValue(ca, player.position);
             mTick.Invoke(ca, null);
             float batPost = BatterySystem.Instance != null ? BatterySystem.Instance.Battery : 0f;
-            check(!ca.IsActive && ca.ResolvedCount > 0 && ca.LastSpawnedReward != null && batPost > batPre,
-                "一层静默平息：补电 " + batPre.ToString("F0") + "->" + batPost.ToString("F0") + " + 凝结「" + (ca.LastSpawnedReward != null ? ca.LastSpawnedReward.name : "null") + "」");
+            check(!ca.IsActive && ca.ResolvedCount > 0 && ca.LastSpawnedReward != null && ca.LastResolveRecharged && batPost > batPre,
+                "一层静默平息（电量 40% <50%）：补电 " + batPre.ToString("F0") + "->" + batPost.ToString("F0") + " + 凝结「" + (ca.LastSpawnedReward != null ? ca.LastSpawnedReward.name : "null") + "」");
             if (ca.LastSpawnedReward != null)
             {
                 var sp = ca.LastSpawnedReward.GetComponent<ScrapPickup>();
@@ -583,6 +586,22 @@ public static partial class MetroSceneDev
                 Vector3 t = ca.LastSpawnedReward.transform.position;
                 Screenshot(t.x - 0.6f, t.y + 0.45f, t.z - 0.6f, t.x, t.y, t.z, "metro_v13_echo_bell.png", 960, 540, 45f, false);
             }
+
+            // 3b') 电量 80%（≥ rechargeBelowPercent）静默平息：不补电，铜铃照常凝结
+            //      铜铃每次进站最多凝结 maxSpawnsPerVisit(2) 枚：3b 已用 1 枚，3b' 再用 1 枚后 3c（L2）就没得凝结——
+            //      先走一次 OnVisitBegin（与重访同一条路径）把本进站计数复位（Q1=A 每次进站重武装），3b'/3c 各凝结 1 枚。
+            var fVisit = typeof(MetroBlackout).GetField("OnVisitBegin", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+            (fVisit.GetValue(null) as System.Action).Invoke();
+            PlayerRef.Teleport(new Vector3(-47.2f, 94.03f, 130.5f), Quaternion.Euler(0f, 0f, 0f));
+            ca.TriggerNow();
+            fCalm.SetValue(ca, 3.6f);
+            if (BatterySystem.Instance != null) typeof(BatterySystem).GetProperty("Battery").SetValue(BatterySystem.Instance, 80f, null);
+            float batPre2 = BatterySystem.Instance != null ? BatterySystem.Instance.Battery : 0f;
+            fLastPos.SetValue(ca, player.position);
+            mTick.Invoke(ca, null);
+            float batPost2 = BatterySystem.Instance != null ? BatterySystem.Instance.Battery : 0f;
+            check(!ca.IsActive && ca.LastSpawnedReward != null && !ca.LastResolveRecharged && Mathf.Abs(batPost2 - batPre2) < 0.01f,
+                "一层静默平息（电量 80% ≥50%）：不补电 " + batPre2.ToString("F0") + "->" + batPost2.ToString("F0") + "，铜铃照常「" + (ca.LastSpawnedReward != null ? ca.LastSpawnedReward.name : "null") + "」");
 
             // 3c) 上层 L2 静默平息 → 奖励落在 L2 同层（y > 105），不飞回一层
             PlayerRef.Teleport(new Vector3(-16.0f, 108.83f, 168.0f), Quaternion.Euler(0f, 0f, 0f));

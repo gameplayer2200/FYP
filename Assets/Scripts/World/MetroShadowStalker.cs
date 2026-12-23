@@ -85,13 +85,25 @@ public class MetroShadowStalker : MonoBehaviour
         SetVisible(false);
     }
 
+    private void OnEnable()
+    {
+        MetroBlackout.OnVisitBegin += HandleVisitBegin;
+    }
+
     private void OnDisable()
     {
+        MetroBlackout.OnVisitBegin -= HandleVisitBegin;
         StopAllCoroutines();
         var ctrl = blackout != null ? blackout.LightController : null;
         if (ctrl != null) ctrl.ClearOverrides(this);
         SetVisible(false);
         manifest = false;
+    }
+
+    /// <summary>重访重武装（P1-5 口径 B）：每次进站「它站在路中间」的堵路提示可再弹一次；出没 / 堵路门槛仍按灯组进度算。</summary>
+    private void HandleVisitBegin()
+    {
+        blockHintShown = false;
     }
 
     private void Update()

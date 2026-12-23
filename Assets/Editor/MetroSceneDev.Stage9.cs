@@ -147,7 +147,10 @@ public static partial class MetroSceneDev
             Z("平台东沿", -44.8f, -44.0f, 29.9f, 33.1f),
             // 2026-12-19 总监：复电后站厅 / 西走道整块被带电轨排切断（充电桩、楼梯口、复明显形物全够不着）——补三块宽板
             Z("过轨板_站厅", -45.0f, -40.1f, 130.0f, 134.0f),
-            Z("过轨板_西走道南段", -55.0f, -50.1f, 48.5f, 52.5f),
+            // 2026-12-22 P0-3（提案 §4）：南板北移 4.5 m 让出净空——上方斜靠碎墙 Wall_Exodus_broken_01a_PRE (19)（z 48.8~52.2）把板中段
+            // 净空压到 1.1~1.3 m（身高 2.0 / 蹲 1.2），复电后去拿绝缘子 / 末班记录的唯一通道形同虚设。
+            // ⚠️ 前提：t5 先在 Play 用 CheckCapsule（r 0.3、身高 2.0，照 L1-floor §2 #7 的胸高胶囊写法）判定现板净空 <2.0 m 才重跑本项；通畅就跳过。
+            Z("过轨板_西走道南段", -55.0f, -50.1f, 53.0f, 57.0f),
             Z("过轨板_西走道北段", -55.0f, -50.1f, 158.0f, 162.0f),
         };
         SetPrivate(hz, "blackout", blackout);
@@ -180,7 +183,8 @@ public static partial class MetroSceneDev
         // 复明显形物 (−38.1,128.6)(−38.8,127.6)；西走道两块分别给绝缘子 (−56.3,50) / 末班记录 (−56,50.7) 和末班残页 (−55,160)。
         // 白盒阶段先用缩放，纹素会被横向拉伸；定稿后 build_p3.py 加一个 width 参数重导。
         plate("过轨板_站厅", "metro_crossing_plate.glb", new Vector3(-42.55f, FloorY, 132.0f), 4.8f, 4.0f);
-        plate("过轨板_西走道南段", "metro_crossing_plate.glb", new Vector3(-52.55f, FloorY, 50.5f), 4.8f, 4.0f);
+        // P0-3：南板 z 50.5 → 55.0（pads 与警示牌同步 +4.5，碎墙 z 48.8~52.2 让出 ≥2.0 m 净空）。前提同上：t5 先 CheckCapsule 判定净空 <2.0 m 才重跑本项
+        plate("过轨板_西走道南段", "metro_crossing_plate.glb", new Vector3(-52.55f, FloorY, 55.0f), 4.8f, 4.0f);
         plate("过轨板_西走道北段", "metro_crossing_plate.glb", new Vector3(-52.55f, FloorY, 160.0f), 4.8f, 4.0f);
         sb.AppendLine("plates placed: 5");
 
@@ -210,15 +214,28 @@ public static partial class MetroSceneDev
         sign("高压警示牌_配电平台", new Vector3(-44.4f, 95.98f, 32.9f), 180f);
         // 2026-12-19 总监：新板子各立一块，站在门口 / 从隧道南下就能看见——1:00 踩板上楼时就埋下「轨排会带电」
         sign("高压警示牌_站厅过轨口", new Vector3(-45.4f, FloorY, 129.3f), 180f);
-        sign("高压警示牌_西走道南段", new Vector3(-49.9f, FloorY, 53.1f), 180f);
+        sign("高压警示牌_西走道南段", new Vector3(-49.9f, FloorY, 57.6f), 180f);   // P0-3：随南板 z +4.5（53.1 → 57.6），南下时正面朝北可见；前提同上（CheckCapsule <2.0 m 才挪）
         sb.AppendLine("rail signs placed: 4");
 
         // 5) 站钟 ×2（站厅南北口）。2026-12-20 走查第 9 条：原「各朝来路」让两面钟盘都背对归途门，
-        //    出生点第一眼只看到北口钟的空白背面、03:15 倒转也看不见——改为都朝门区（南口 yaw 0 / 北口 yaw 180）
+        //    出生点第一眼只看到北口钟的空白背面、03:15 倒转也看不见——改为都朝门区（南口 yaw 0 / 北口 yaw 180）。
+        //    2026-12-22 P0-2（提案 §4 / L1 候选 3）：两钟原同在 x −46.6 轴线上，南面回程时南钟背板挡住北钟钟面——
+        //    南口错位到 (−48.9, 94.03, 129.0)（钟柱落点；钟头仍在 97.75），与软盘箱 (−48, 95.12, 128) 相距 0.5 m（t5 跑 Verify12 式胶囊复核）。
         var clocksRoot = Child(root, "站钟");
-        var clockA = PlaceClock("站钟_南口", clocksRoot, new Vector3(-46.6f, 97.75f, 128.6f), 0f);
-        var clockB = PlaceClock("站钟_北口", clocksRoot, new Vector3(-46.6f, 97.75f, 140.2f), 180f);
+        var clockA = PlaceClock("站钟_南口", clocksRoot, new Vector3(-48.9f, FloorY, 129.0f), 0f);   // (−48.9, 94.03, 129.0)
+        var clockB = PlaceClock("站钟_北口", clocksRoot, new Vector3(-46.6f, FloorY, 140.2f), 180f);
         sb.AppendLine("station clocks placed: 2");
+
+        // 5b) 归途信标挪门楣（2026-12-22 P0-2 半，提案 §4 / L1 候选 7）：门根 (−46.244, 94.031, 133.874) yaw 180，玩家从北侧 (z≈137) 回程，
+        //     信标原在门后 (−47.9, 97.3, 132.7)、照的是门背——挪到门楣前上方 (−46.24, 97.9, 134.6)，南面 60～100 m 读成「门上方一团暖光」。
+        //     DoorBeaconLight 由 Stage0_Env 创建（MetroSceneDev.cs，存在即跳过），改那里的默认坐标挪不动已有实例——所以在这里按名找出来直接摆位（幂等：每轮写同一值）。
+        var beacon = root.Find("DoorBeaconLight");
+        if (beacon != null)
+        {
+            beacon.position = new Vector3(-46.24f, 97.9f, 134.6f);
+            sb.AppendLine("door beacon moved to lintel (-46.24, 97.9, 134.6)");
+        }
+        else sb.AppendLine("WARN DoorBeaconLight NOT FOUND (run Stage0_Env first)");
 
         // 6) 复明显形：带电指示灯 + 3 处补给（复电后才出现）
         var reveal = Child(root, "复明显形");
@@ -330,6 +347,69 @@ public static partial class MetroSceneDev
 
     // ---------- 阶段 9 小工具 ----------
 
+    /// <summary>
+    /// 2026-12-22 P0 波 · 坐标级改动（幂等；只挪现有对象、不重建任何东西；编辑模式下跑，t5 集成用）：
+    ///   · P0-2 站钟_南口 → 落点 (−48.9, 94.03, 129.0)（钟头 97.75，钟柱碰撞随动）；DoorBeaconLight → (−46.24, 97.9, 134.6)
+    ///   · P0-3 过轨板_西走道南段 z 50.5 → 55.0；MetroTrackHazard.pads「过轨板_西走道南段」z 53~57；高压警示牌_西走道南段 z 53.1 → 57.6
+    /// ⚠️ P0-3 前提：先在 Play 用 CheckCapsule 判定现板净空 &lt;2.0 m 才挪（skipPlate=false）；通畅就传 skipPlate=true 跳过本项。
+    /// 与 Stage9_Run 里的常量是同一组值——全量重跑 Stage9_Run 会得到同样的结果。本函数只 MarkSceneDirty，不存场景（存盘由集成任务统一做）。
+    /// </summary>
+    public static string Stage9_P0Wave(bool skipPlate = false)
+    {
+        var sb = new StringBuilder();
+        var scene = SceneManager.GetActiveScene();
+        if (scene.name != "Metro") return "请在 Metro 场景里运行（当前：" + scene.name + "）";
+        var root = GameRoot();
+        if (root == null) return "MetroGameplay NOT FOUND";
+
+        // P0-2：站钟南口错位 + 信标挪门楣
+        var south = root.Find("站钟/站钟_南口");
+        if (south != null)
+        {
+            Vector3 want = new Vector3(-48.9f, FloorY + ClockHeadHeight, 129.0f);
+            sb.AppendLine("站钟_南口 " + south.position.ToString("F2") + " -> " + want.ToString("F2") + (south.position == want ? " (unchanged)" : ""));
+            south.position = want;   // MC_钟柱碰撞是其子节点，随动
+        }
+        else sb.AppendLine("WARN 站钟/站钟_南口 NOT FOUND");
+        var beacon = root.Find("DoorBeaconLight");
+        if (beacon != null)
+        {
+            Vector3 want = new Vector3(-46.24f, 97.9f, 134.6f);
+            sb.AppendLine("DoorBeaconLight " + beacon.position.ToString("F2") + " -> " + want.ToString("F2") + (beacon.position == want ? " (unchanged)" : ""));
+            beacon.position = want;
+        }
+        else sb.AppendLine("WARN DoorBeaconLight NOT FOUND (run Stage0_Env first)");
+
+        // P0-3：南板北移（板 + pads + 警示牌三件同步 +4.5）
+        if (skipPlate) sb.AppendLine("P0-3 skipped（skipPlate=true：现板净空通畅，不挪）");
+        else
+        {
+            var plate = root.Find("过轨板/过轨板_西走道南段");
+            if (plate != null) { plate.position = new Vector3(-52.55f, FloorY, 55.0f); sb.AppendLine("过轨板_西走道南段 -> " + plate.position.ToString("F2")); }
+            else sb.AppendLine("WARN 过轨板/过轨板_西走道南段 NOT FOUND");
+            var signT = root.Find("高压警示牌/高压警示牌_西走道南段");
+            if (signT != null) { signT.position = new Vector3(-49.9f, FloorY, 57.6f); sb.AppendLine("高压警示牌_西走道南段 -> " + signT.position.ToString("F2")); }
+            else sb.AppendLine("WARN 高压警示牌/高压警示牌_西走道南段 NOT FOUND");
+            var hz = root.GetComponentInChildren<MetroTrackHazard>(true);
+            bool padOk = false;
+            if (hz != null && hz.pads != null)
+            {
+                for (int i = 0; i < hz.pads.Length; i++)
+                {
+                    if (hz.pads[i] == null || hz.pads[i].name != "过轨板_西走道南段") continue;
+                    hz.pads[i].zMin = 53.0f;
+                    hz.pads[i].zMax = 57.0f;
+                    padOk = true;
+                }
+            }
+            if (padOk) { EditorUtility.SetDirty(hz); sb.AppendLine("pads 过轨板_西走道南段 -> z 53~57"); }
+            else sb.AppendLine("WARN pads 过轨板_西走道南段 NOT FOUND（区域数据由 Stage9_Run 写入）");
+        }
+
+        EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
+        return sb.ToString();
+    }
+
     private static readonly Color HeadlightColor = new Color(0.81f, 0.91f, 1f);
 
     /// <summary>头灯光斑材质：黑底 + 柔边径向渐变自发光贴图（贴图是程序生成的 64² 小图）。</summary>
@@ -424,8 +504,16 @@ public static partial class MetroSceneDev
         return go;
     }
 
-    private static MetroStationClock PlaceClock(string name, Transform parent, Vector3 pos, float yaw)
+    /// <summary>钟头离地高度：97.75 − 94.03。模型原点在钟面中心，吊杆翻下来落地成柱（见 PlaceClock）。</summary>
+    private const float ClockHeadHeight = 3.72f;
+
+    /// <summary>
+    /// 落地站钟。groundPos = 钟柱落点（x/z 摆位，y 应为 FloorY；提案 §4 的站钟坐标一律按地面落点写），钟头抬到 FloorY + ClockHeadHeight = 97.75
+    /// ——与 2026-12-19 立柱式改法（头 97.75、柱落地）完全等价，只是把坐标口径统一成地面落点。yaw 0 = 钟盘朝北（门区）。
+    /// </summary>
+    private static MetroStationClock PlaceClock(string name, Transform parent, Vector3 groundPos, float yaw)
     {
+        Vector3 pos = new Vector3(groundPos.x, FloorY + ClockHeadHeight, groundPos.z);
         var inst = InstantiateModel("metro_station_clock.glb", parent, pos, Quaternion.Euler(0f, yaw, 0f));
         if (inst == null) { Debug.LogWarning("station clock model missing"); return null; }
         inst.name = name;
@@ -668,7 +756,7 @@ public static partial class MetroSceneDev
         // 2026-12-19 新增三块宽板（站厅 / 西走道南北）：复电后站上去都不该扣
         tele(-42.55f, 132f); float b6b = bs.Battery; step();
         sb.AppendLine("7b on hall plate: " + bat(b6b) + " ev=" + hz.LastEvent + " (expect no change)");
-        tele(-52.55f, 50.5f); float b6c = bs.Battery; step();
+        tele(-52.55f, 55f); float b6c = bs.Battery; step();   // 2026-12-22 P0-3：南板北移到 z 55（原 50.5）
         sb.AppendLine("7c on west-south plate: " + bat(b6c) + " ev=" + hz.LastEvent + " (expect no change)");
         tele(-52.55f, 160f); float b6d = bs.Battery; step();
         sb.AppendLine("7d on west-north plate: " + bat(b6d) + " ev=" + hz.LastEvent + " (expect no change)");
