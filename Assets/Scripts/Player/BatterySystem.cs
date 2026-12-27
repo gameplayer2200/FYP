@@ -17,6 +17,8 @@ public class BatterySystem : MonoBehaviour
     [SerializeField] private float hitDrain = 20f;             // 每次受创掉电（数值待定，Inspector 可调）
     [SerializeField] private float restartBattery = 30f;      // 瘫倒重启时的电量
     [SerializeField] private float chargeRate = 5f;           // 充电速度/秒
+    [Tooltip("消耗一枚应急电芯后立即回的电量（回收商店可重复购买）")]
+    [SerializeField] private float spareCellCharge = 45f;
 
     [Header("降级阈值")]
     [SerializeField] private float sprintLockThreshold = 50f; // ≤50 锁冲刺
@@ -132,6 +134,16 @@ public class BatterySystem : MonoBehaviour
 
     private void Die()
     {
+        // 应急电芯：电量归零时自动顶上——消耗一枚、不瘫倒、不回实验室，直接回到能行动的电量。
+        if (PlayerGear.TryConsumeSpareCell())
+        {
+            Battery = Mathf.Min(MaxBattery, Mathf.Max(1f, spareCellCharge));
+            if (anim != null) anim.PlayHit();
+            HintToast.Show("应急电芯接管供电 · 电量回 " + Mathf.CeilToInt(Battery) + "%（剩 " + PlayerGear.SpareCells + " 枚）", 3f);
+            Debug.Log("[Battery] 应急电芯接管供电，当前电量 " + (int)Battery + "，余量 " + PlayerGear.SpareCells + " 枚");
+            Notify();
+            return;
+        }
         IsDead = true;
         if (anim != null) anim.PlayDead();
         Debug.Log("[Battery] 电量归零——强制休眠");

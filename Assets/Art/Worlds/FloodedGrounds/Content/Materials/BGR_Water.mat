@@ -94,7 +94,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _BumpIntensity: 1
-    - _BumpLerp: 0.5
+    - _BumpLerp: 0.55
     - _DetailInt: 0.4
     - _DetailTile: 10
     - _DetailTiling: 10
@@ -115,16 +115,16 @@ Material:
     - _RimWidth: 3
     - _SSSIntensity: 0.5
     - _SSSPower: 1
-    - _ScrollSpeed: 0.4
+    - _ScrollSpeed: 0.2
     - _Shift: 0
     - _Shininess: 0.6012862
     - _Smoothness: 1
-    - _Smth: 0.95
+    - _Smth: 0.55
     - _SpecContrast: 2
     - _SpecIntensity: 2.3
     - _Transparency: 0.95
-    - _WaveFreq: 20
-    - _WaveHeight: 0.25
+    - _WaveFreq: 9
+    - _WaveHeight: 0.06
     - _WavePower: 1.4029856
     - _WaveScale: 0.058
     - _fogEnd: 400

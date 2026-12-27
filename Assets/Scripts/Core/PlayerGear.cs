@@ -173,6 +173,31 @@ public static class PlayerGear
         }
     }
 
+    // ─────────────────────────────────────────────────────────────
+    // 应急电芯（回收商店的可重复消耗品，随存档保存）：
+    // 电量归零时自动顶上——不瘫倒，直接回到能行动的电量（数值读在 BatterySystem）。
+    // 上限 SpareCellMax 枚，可以反复购买；属于机体物资，瘫倒不掉落。
+    // ─────────────────────────────────────────────────────────────
+
+    public const int SpareCellMax = 3;
+    public static int SpareCells { get; private set; }
+
+    /// <summary>补一枚应急电芯；已带满返回 false。</summary>
+    public static bool AddSpareCell()
+    {
+        if (SpareCells >= SpareCellMax) return false;
+        SpareCells++;
+        return true;
+    }
+
+    /// <summary>电量归零时尝试消耗一枚；没有返回 false。</summary>
+    public static bool TryConsumeSpareCell()
+    {
+        if (SpareCells <= 0) return false;
+        SpareCells--;
+        return true;
+    }
+
     /// <summary>
     /// 是否解锁了超级跳（蓄力跳）。
     ///
@@ -405,6 +430,7 @@ public static class PlayerGear
     {
         public bool multimeter, flashlight, emfDetector, orderTerminal, shiftWatch, lantern;
         public bool reserveCell, focusLens, echoChamber;
+        public int spareCells;
         public int selected;
         public int[] heldKeys;      // 与 heldCounts 一一对应
         public int[] heldCounts;
@@ -424,6 +450,7 @@ public static class PlayerGear
             reserveCell = HasReserveCell,
             focusLens = HasFocusLens,
             echoChamber = HasEchoChamber,
+            spareCells = SpareCells,
             selected = SelectedIndex,
             heldKeys = new int[heldCount.Count],
             heldCounts = new int[heldCount.Count]
@@ -456,6 +483,7 @@ public static class PlayerGear
         HasReserveCell = s.reserveCell;
         HasFocusLens = s.focusLens;
         HasEchoChamber = s.echoChamber;
+        SpareCells = Mathf.Clamp(s.spareCells, 0, SpareCellMax);
         SelectedIndex = Mathf.Clamp(s.selected, 0, SlotCount - 1);
         if (s.heldKeys == null || s.heldCounts == null) return;
         for (int i = 0; i < s.heldKeys.Length && i < s.heldCounts.Length; i++)
@@ -469,6 +497,7 @@ public static class PlayerGear
         HasReserveCell = false;
         HasFocusLens = false;
         HasEchoChamber = false;
+        SpareCells = 0;
     }
 
     /// <summary>

@@ -45,6 +45,13 @@ public class FloodedWaterLevel : MonoBehaviour
     [Tooltip("本世界场景名；留空则取本物体所在场景名")]
     [SerializeField] private string worldName = "";
 
+    [Header("陆地判定（二楼 = 陆地）")]
+    [Tooltip("上层楼板高度：脚底不低于它（且水位还没漫到这一层）就按陆地处理，水的任何影响都不生效。Villa2 2F 地板顶面 = 2160.14")]
+    [SerializeField] private float upperFloorY = 2160.14f;
+
+    [Tooltip("站在上层楼板上时脚底的容差（米）：胶囊/台阶/蹲伏的误差余量")]
+    [SerializeField] private float upperFloorTolerance = 0.35f;
+
     private float currentY;
     private float targetY;
     private float elapsedSinceEnter;
@@ -127,6 +134,33 @@ public class FloodedWaterLevel : MonoBehaviour
     public bool IsSubmerged(Vector3 feetWorldPos, float minDepth = 0.05f)
     {
         return DepthAt(feetWorldPos) >= minDepth;
+    }
+
+    /// <summary>上层楼板高度（二楼地板顶面）。</summary>
+    public float UpperFloorY { get { return upperFloorY; } }
+
+    /// <summary>
+    /// 脚底位置是否站在「上层陆地」上：脚底不低于上层楼板（留一点容差），且水位还没漫到这一层。
+    /// 这是「二楼 = 陆地」规则的唯一出处：站在二楼时水的任何影响（掉电/减速/水下滤镜/水下音效）全部不生效。
+    /// 若水位被抬到漫过上层楼板，则不再视为陆地（整层被淹）。
+    /// </summary>
+    public bool IsUpperFloorLand(Vector3 feetWorldPos)
+    {
+        return feetWorldPos.y >= upperFloorY - upperFloorTolerance
+            && currentY < upperFloorY - upperFloorTolerance;
+    }
+
+    /// <summary>水的影响深度（米）：上层陆地按 0 计，其余等于 <see cref="DepthAt"/>。</summary>
+    public float EffectiveDepthAt(Vector3 feetWorldPos)
+    {
+        if (IsUpperFloorLand(feetWorldPos)) return 0f;
+        return DepthAt(feetWorldPos);
+    }
+
+    /// <summary>统一判定：脚底这个位置此刻是否处于「水淹状态」（上层陆地永远返回 false）。</summary>
+    public bool IsUnderwaterAt(Vector3 feetWorldPos, float minDepth = 0.05f)
+    {
+        return EffectiveDepthAt(feetWorldPos) >= minDepth;
     }
 
     /// <summary>设定目标水位（水会按对应速度向它移动）。immediate=true 则立刻到位。</summary>

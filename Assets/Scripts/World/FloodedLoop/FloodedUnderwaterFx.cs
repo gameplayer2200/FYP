@@ -12,10 +12,14 @@ public class FloodedUnderwaterFx : MonoBehaviour
 {
     private const string ShaderName = "FYP/FloodedUnderwater";
 
-    [SerializeField] private Color tint = new Color(0.74f, 0.93f, 0.86f, 1f);
-    [SerializeField] private Color deepColor = new Color(0.06f, 0.15f, 0.16f, 1f);
-    [SerializeField] private float fogStart = 3.0f;
-    [SerializeField] private float fogEnd = 26f;
+    [SerializeField] private Color tint = new Color(0.90f, 1.00f, 0.95f, 1f);
+    [SerializeField] private Color deepColor = new Color(0.10f, 0.21f, 0.22f, 1f);
+    [Tooltip("清晰区终点（米）：这个距离内只看得到轻微偏色")]
+    [SerializeField] private float fogStart = 8.0f;
+    [Tooltip("可视距离（米）：到这个距离完全融进水雾（默认 20 m ≈ 一栋楼的长度）")]
+    [SerializeField] private float fogEnd = 20f;
+    [Tooltip("每深 1 米可视距离缩短多少米（深水更浑）")]
+    [SerializeField] private float depthFogShrink = 0.35f;
     [SerializeField] private float wobble = 1f;
     [SerializeField] private float specks = 1f;
 
@@ -62,8 +66,8 @@ public class FloodedUnderwaterFx : MonoBehaviour
         mat.SetColor("_Tint", tint);
         mat.SetColor("_DeepColor", deepColor);
         mat.SetFloat("_FogStart", fogStart);
-        // 越深越浑：雾终点随水深略微收短
-        mat.SetFloat("_FogEnd", Mathf.Max(fogStart + 0.5f, fogEnd - depthBelow * 0.8f));
+        // 越深越浑：可视距离随水深略微收短
+        mat.SetFloat("_FogEnd", Mathf.Max(fogStart + 0.5f, fogEnd - depthBelow * depthFogShrink));
         mat.SetFloat("_Wobble", wobble);
         mat.SetFloat("_Specks", specks);
         mat.SetFloat("_Intensity", intensity);

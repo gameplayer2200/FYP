@@ -3,11 +3,12 @@ using UnityEngine;
 /// <summary>
 /// 回收商店（世界交互物）：把回收废料换来的点数花在随身装备与机体改装上。
 ///
-/// 商品两类：
+/// 商品三类：
 ///   · 随身装备（手电筒 / 扫描器 / 任务提示板）：拿过就进物品栏，可丢下、可被瘫倒掉落；
-///   · 机体改装（备用电芯 / 聚光环 / 回波腔）：永久生效、不占物品栏格、瘫倒不丢，随存档保存。
+///   · 机体改装（备用电芯 / 聚光环 / 回波腔）：永久生效、不占物品栏格、瘫倒不丢，随存档保存；
+///   · 消耗品（应急电芯）：可反复购买，最多带 3 枚；电量归零时自动顶上，不瘫倒。
 ///
-/// 操作：按 E 打开/关闭；面板打开时点选或按 1–6 申领，Esc 离开；走远自动关闭。
+/// 操作：按 E 打开/关闭；面板打开时点选或按 1–7 申领，Esc 离开；走远自动关闭。
 /// 申领结果写在面板底栏（不抢画面中央的 HintToast），新装备会自动落到选中格，拿到就能按 F 试。
 /// 用数字键而不是强制鼠标：FPS 里鼠标锁在准心，做纯点击 UI 反而要反复解锁指针。
 ///
@@ -15,7 +16,7 @@ using UnityEngine;
 /// </summary>
 public class SalvageShop : MonoBehaviour, IInteractable
 {
-    private enum GoodKind { Gear, Upgrade }
+    private enum GoodKind { Gear, Upgrade, Consumable }
 
     private struct Good
     {
@@ -42,6 +43,8 @@ public class SalvageShop : MonoBehaviour, IInteractable
             kind = GoodKind.Upgrade, key = PlayerGear.UpgradeKeyFocusLens },
         new Good { name = "回波腔", desc = "机体改装 · 扫描耗电 -40%", icon = "echo", cost = 30,
             kind = GoodKind.Upgrade, key = PlayerGear.UpgradeKeyEchoChamber },
+        new Good { name = "应急电芯", desc = "耗材 · 电量归零时自动顶上 +45（最多带 3 枚）", icon = "cell", cost = 25,
+            kind = GoodKind.Consumable, key = 0 },
     };
 
     [Tooltip("交互距离（米）")]
@@ -137,7 +140,15 @@ public class SalvageShop : MonoBehaviour, IInteractable
         if (index < 0 || index >= Goods.Length) return;
         var good = Goods[index];
 
-        if (Owned(index))
+        if (good.kind == GoodKind.Consumable)
+        {
+            if (PlayerGear.SpareCells >= PlayerGear.SpareCellMax)
+            {
+                Say(good.name + " 已带满 " + PlayerGear.SpareCellMax + " 枚", false);
+                return;
+            }
+        }
+        else if (Owned(index))
         {
             Say(good.kind == GoodKind.Upgrade ? good.name + " 已经装上了" : good.name + " 已在身上", false);
             return;
@@ -155,8 +166,13 @@ public class SalvageShop : MonoBehaviour, IInteractable
         }
 
         Grant(index);
-        string done = good.kind == GoodKind.Upgrade ? "已装配 " : "已领取 ";
-        Say(done + good.name + " · 结余 " + SalvageLedger.Points + " 点", true);
+        if (good.kind == GoodKind.Consumable)
+            Say("已补充 " + good.name + " ×1 · 现有 " + PlayerGear.SpareCells + " 枚 · 结余 " + SalvageLedger.Points + " 点", true);
+        else
+        {
+            string done = good.kind == GoodKind.Upgrade ? "已装配 " : "已领取 ";
+            Say(done + good.name + " · 结余 " + SalvageLedger.Points + " 点", true);
+        }
     }
 
     private void Say(string text, bool good)
@@ -169,6 +185,7 @@ public class SalvageShop : MonoBehaviour, IInteractable
     private static bool Owned(int index)
     {
         var good = Goods[index];
+        if (good.kind == GoodKind.Consumable) return false;
         if (good.kind == GoodKind.Upgrade) return PlayerGear.HasUpgrade(good.key);
         switch (good.key)
         {
@@ -185,6 +202,12 @@ public class SalvageShop : MonoBehaviour, IInteractable
         var p = player != null ? player : (PlayerRef.Root != null ? PlayerRef.Root.gameObject : null);
         if (p == null) return;
         var good = Goods[index];
+
+        if (good.kind == GoodKind.Consumable)
+        {
+            PlayerGear.AddSpareCell();
+            return;
+        }
 
         if (good.kind == GoodKind.Upgrade)
         {
@@ -288,16 +311,16 @@ public class SalvageShop : MonoBehaviour, IInteractable
             // 图标：装备读烘焙贴图；改装画同一终端笔触的机件符号（电池 / 聚光环 / 回波）。
             var iconRect = new Rect(row.x + CrtTheme.Px(46f),
                 row.y + (inner - CrtTheme.Px(26f)) * 0.5f, CrtTheme.Px(26f), CrtTheme.Px(26f));
-            if (good.kind == GoodKind.Upgrade)
-            {
-                Color gc = owned ? CrtTheme.InkFaint : (hover ? CrtTheme.Done : CrtTheme.InkDim);
-                DrawUpgradeGlyph(iconRect, good.icon, gc);
-            }
-            else
+            if (good.kind == GoodKind.Gear)
             {
                 var sprite = Resources.Load<Sprite>("UI/Icons/" + good.icon);
                 if (sprite != null && sprite.texture != null)
                     GUI.DrawTexture(iconRect, sprite.texture, ScaleMode.ScaleToFit);
+            }
+            else
+            {
+                Color gc = owned ? CrtTheme.InkFaint : (hover ? CrtTheme.Done : CrtTheme.InkDim);
+                DrawUpgradeGlyph(iconRect, good.icon, gc);
             }
 
             // 名称 + 一行说明：左对齐起排，不居中。
@@ -307,7 +330,10 @@ public class SalvageShop : MonoBehaviour, IInteractable
             CrtTheme.Tracked(new Rect(tx, row.y + CrtTheme.Px(9f), textW, CrtTheme.Px(24f)), good.name,
                 CrtTheme.Style(17, owned ? CrtTheme.InkDim : (hover ? Color.white : CrtTheme.Ink),
                     false, false, TextAnchor.MiddleLeft), 0.4f, TextAnchor.MiddleLeft);
-            GUI.Label(new Rect(tx, row.y + CrtTheme.Px(35f), textW, CrtTheme.Px(18f)), good.desc,
+            string desc = good.desc;
+            if (good.kind == GoodKind.Consumable && PlayerGear.SpareCells > 0)
+                desc += " · 现有 " + PlayerGear.SpareCells + " 枚";
+            GUI.Label(new Rect(tx, row.y + CrtTheme.Px(35f), textW, CrtTheme.Px(18f)), desc,
                 CrtTheme.Style(10, owned ? CrtTheme.InkFaint : CrtTheme.InkDim, false, false, TextAnchor.MiddleLeft));
 
             // 价格贴右端：数字等宽、单位小字。
@@ -315,6 +341,11 @@ public class SalvageShop : MonoBehaviour, IInteractable
             if (owned)
             {
                 GUI.Label(pr, good.kind == GoodKind.Upgrade ? "已装配" : "已拥有",
+                    CrtTheme.Style(11, CrtTheme.InkFaint, false, false, TextAnchor.MiddleRight));
+            }
+            else if (good.kind == GoodKind.Consumable && PlayerGear.SpareCells >= PlayerGear.SpareCellMax)
+            {
+                GUI.Label(pr, "已带满",
                     CrtTheme.Style(11, CrtTheme.InkFaint, false, false, TextAnchor.MiddleRight));
             }
             else
@@ -379,6 +410,16 @@ public class SalvageShop : MonoBehaviour, IInteractable
             CrtTheme.Fill(new Rect(cx - t * 0.5f, cy + b, t, a - b), c);
             CrtTheme.Fill(new Rect(cx - a, cy - t * 0.5f, a - b, t), c);
             CrtTheme.Fill(new Rect(cx + b, cy - t * 0.5f, a - b, t), c);
+            return;
+        }
+
+        if (glyph == "cell")
+        {
+            // 应急电芯：一圈圆角边框 + 中心闪电，表示「可反复补充的一次性供电」。
+            CrtTheme.RoundBorder(new Rect(r.x + r.width * 0.14f, r.y + r.height * 0.14f,
+                    r.width * 0.72f, r.height * 0.72f), c, Mathf.Max(2, Mathf.RoundToInt(r.width * 0.16f)), dot);
+            CrtTheme.DrawBoltIcon(new Rect(r.x + r.width * 0.28f, r.y + r.height * 0.24f,
+                r.width * 0.44f, r.height * 0.52f), c);
             return;
         }
 
