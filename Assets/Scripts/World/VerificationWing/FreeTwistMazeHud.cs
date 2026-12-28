@@ -103,11 +103,11 @@ public partial class FreeTwistMazeController
             AddHudRow(rows, "> 核验项目 CUBE-03 · 六面归一", titleStyle, w, 4f);
             AddHudRow(rows, "  异常物 斜转核验魔方 · 交联环真实转层", metaStyle, w, 3f);
             AddHudRow(rows, "  目标 已齐 " + faces + " / 6 面 · 已校准 " + twistCount + " 次", dataStyle, w, 4f);
-            AddHudRow(rows, faces >= 6 ? "> 下一步 核验通过，等待内腔坍缩" : "> 下一步 拖住色点让整条环连续滑动 · 转满30°才吸附，未到位平滑回退",
+            AddHudRow(rows, faces >= 6 ? "> 下一步 核验通过，等待内腔坍缩" : "> 下一步 拖住任意色点：整环四组×三点同步转动，各组走自己的真实弧长",
                 CrtTheme.Style(13, faces >= 6 ? CrtTheme.Done : CrtTheme.Warn, true), w, 4f);
             footer = "[鼠标左键] 沿环拖动色点转层 · [E] 退出盘面";
             AddHudRow(detailRows, "  按住色点沿经过它的圆环拖动，指针偏离会自动吸附到理想圆周。", detailStyle, w, 3f);
-            AddHudRow(detailRows, "> 拖过阈值松手：驱动对应真实图层转 90°，色点随层移动。", CrtTheme.Style(13, CrtTheme.Done, true), w, 4f);
+            AddHudRow(detailRows, "> 拖过半程松手：四组三点一起平滑到位并整组换位；未过半程则整环阻尼回退。", CrtTheme.Style(13, CrtTheme.Done, true), w, 4f);
             AddHudRow(detailRows, "  二维展开图 · 六簇九点各自同色即还原", CrtTheme.Style(11, CrtTheme.InkFaint, true), w, 2f);
             showFigure = true;
         }

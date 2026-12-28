@@ -30,6 +30,9 @@ public class InteractionRunner : MonoBehaviour
     [SerializeField] private float rangeHysteresis = 0.6f;
 
     [Tooltip("打印每次按键选中的目标，排查交互失灵时开。")]
+    /// <summary>cube 关卡的掌心交互物目标很小：只在该场景运行时放宽距离与角度，不影响其它交互物自身范围。</summary>
+    public void RelaxAimForCube(float range, float tolerance) { maxInteractionRange = Mathf.Max(maxInteractionRange, range); aimTolerance = Mathf.Max(aimTolerance, tolerance); }
+
     [SerializeField] private bool verbose;
 
     [Header("拾取物瞄准高亮")]
@@ -252,7 +255,7 @@ public class InteractionRunner : MonoBehaviour
         {
             missStreak = 0;
         }
-        else if (current != null && IsAlive(current))
+        else if (current != null && IsAlive(current) && nearby.Contains(current))
         {
             missStreak++;
             if (missStreak < Mathf.Max(2, releaseAfterMisses)) best = current;
@@ -280,6 +283,12 @@ public class InteractionRunner : MonoBehaviour
     }
 
     private void OnDisable() { ClearAimHighlight(); }
+    /// <summary>交互物已退出玩法（例如掌心魔方被收走）：不等下一次扫描粘滞衰减，立即清掉当前目标、文字和描边。</summary>
+    public void ForgetInteractionTarget(IInteractable target)
+    {
+        if (!ReferenceEquals(current, target)) return;
+        current = null; currentLabel = ""; missStreak = 0; UpdateAimHighlight();
+    }
     private void OnDestroy()
     {
         ClearAimHighlight();

@@ -57,7 +57,7 @@ public partial class Inventory : MonoBehaviour
     public int SlotCapacity { get { return PlayerGear.SlotCount; } }
 
     /// <summary>此刻占用的格数（道具占格 + 随身废料 + 随身异常物）。</summary>
-    public int SlotsUsed { get { return PlayerGear.HeldGearCount + scrap.Count + pending.Count; } }
+    public int SlotsUsed { get { return PlayerGear.HeldGearCount + scrap.Count + pending.Count + (HasPalmCube ? 1 : 0); } }
 
     /// <summary>五格已满（再捡就超格）。</summary>
     public bool SlotsFull { get { return SlotsUsed >= PlayerGear.SlotCount; } }
@@ -489,7 +489,7 @@ public partial class Inventory : MonoBehaviour
     public int StagedScrapCount { get { return stagedScrap.Count; } }
 
     /// <summary>箱内暂存总数（异常物 + 废料），提示文案用。</summary>
-    public int StagedTotalCount { get { return staged.Count + stagedScrap.Count; } }
+    public int StagedTotalCount { get { return staged.Count + stagedScrap.Count + (StagedPalmCube ? 1 : 0); } }
 
     /// <summary>箱内暂存的异常物件数。</summary>
     public int StagedSpecimenCount { get { return staged.Count; } }

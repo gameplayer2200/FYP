@@ -150,7 +150,7 @@ public partial class SpecimenDeposit : MonoBehaviour, IInteractable
         if (label == null) return;
         var inv = Inventory.Instance;
         int staged = inv != null ? inv.StagedTotalCount : 0;
-        int carrying = inv != null ? inv.SpecimenCount + inv.ScrapCount : 0;
+        int carrying = inv != null ? inv.SpecimenCount + inv.ScrapCount + (inv.HasPalmCube ? 1 : 0) : 0;
         if (staged > 0) label.Text = "合盖清点（" + staged + "）";
         else if (carrying > 0) label.Text = "放入回收物（" + carrying + "）";
         else label.Text = "收容台 · 空";
@@ -171,20 +171,22 @@ public partial class SpecimenDeposit : MonoBehaviour, IInteractable
         }
 
         // 第一段：箱内空 → 把随身异常物与废料一起放进箱子（此时还不给点数）。
-        if (inv.SpecimenCount <= 0 && inv.ScrapCount <= 0)
+        if (inv.SpecimenCount <= 0 && inv.ScrapCount <= 0 && !inv.HasPalmCube)
         {
             HintToast.Show("箱底空着 · 层域里还有能带走的东西", 2.5f);
             return;
         }
         int nSpec = inv.StageAllSpecimens();
         int nScrap = inv.StageAllScrap();
-        int total = nSpec + nScrap;
-        SpawnStagedVisuals(nSpec, nScrap);
+        bool nPalm = inv.StagePalmCubeForRecycle();
+        int total = nSpec + nScrap + (nPalm ? 1 : 0);
+        SpawnStagedVisuals(nSpec, nScrap + (nPalm ? 1 : 0));
 
         // 入箱即给本批票据：几件杂物、几件异常物、封盖后能折多少点，不必等结算才知道。
-        int value = inv.StagedScrapValue;
+        int value = inv.StagedScrapValue + inv.StagedPalmCubeValue;
         string receipt = "入箱 " + total + " 件";
-        if (nScrap > 0 && nSpec > 0) receipt = "入箱 " + nScrap + " 件杂物 · " + nSpec + " 件异常物";
+        if (nPalm) receipt = "入箱 " + total + " 件 · 含高价异常珍品掌心魔方（+" + inv.StagedPalmCubeValue + " 点）";
+        else if (nScrap > 0 && nSpec > 0) receipt = "入箱 " + nScrap + " 件杂物 · " + nSpec + " 件异常物";
         else if (nScrap > 0) receipt = "入箱 " + nScrap + " 件杂物";
         else if (nSpec > 0) receipt = "入箱 " + nSpec + " 件异常物";
         receipt += value > 0 ? " · 待核 +" + value + " 点" : " · 待封存";
@@ -214,10 +216,19 @@ public partial class SpecimenDeposit : MonoBehaviour, IInteractable
         int n = inv != null ? inv.CommitStaged() : 0;
         int scrapCount = 0;
         int pts = inv != null ? inv.TakeStagedScrap(out scrapCount) : 0;
-        if (pts > 0) SalvageLedger.AddSalvage(scrapCount, pts);
-        ContractSystem.NotifySalvageRecycled(scrapCount, pts);
+        int palmPts = inv != null ? inv.TakeStagedPalmCubeValue() : 0;
+        int totalPts = pts + palmPts; int recycledItems = scrapCount + (palmPts > 0 ? 1 : 0);
+        if (totalPts > 0) SalvageLedger.AddSalvage(recycledItems, totalPts);
+        ContractSystem.NotifySalvageRecycled(recycledItems, totalPts);
 
-        if (n > 0 && pts > 0)
+        if (palmPts > 0)
+        {
+            string receipt = "清点回执 // 异常掌心魔方 ×1 → +" + palmPts + " 点（高价珍品）";
+            if (scrapCount > 0) receipt += " · 杂物 ×" + scrapCount + " → +" + pts + " 点";
+            if (n > 0) receipt += " · 异常物 ×" + n + " 已入档";
+            HintToast.Show(receipt + " · 结余 " + SalvageLedger.Points + " 点", 5f);
+        }
+        else if (n > 0 && pts > 0)
             HintToast.Show("清点回执 // 杂物 ×" + scrapCount + " · 异常物 ×" + n + " → +" + pts
                            + " 点 · 结余 " + SalvageLedger.Points, 4f);
         else if (pts > 0)

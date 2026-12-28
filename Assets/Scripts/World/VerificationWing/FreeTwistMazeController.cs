@@ -32,7 +32,7 @@ public partial class FreeTwistMazeController : MonoBehaviour, IInteractable
     public Light portalLight;             // 还原后才点亮的传送门内光源（可选）
 
     [Header("交互")]
-    public float interactionRange = 2.8f;
+    public float interactionRange = 6.5f; // 放大接入范围：站在透明底板上无需挪位置找距离
     public float twistAngle = 90f;
     public float twistDuration = 0.38f;
 
@@ -130,6 +130,8 @@ public partial class FreeTwistMazeController : MonoBehaviour, IInteractable
         homePosition = transform.position;
         homeRotation = transform.rotation;
         itemRenderers = GetComponentsInChildren<Renderer>(true);
+        interactionRange = Mathf.Max(interactionRange, 6.5f); // 场景序列化旧值可能更小，运行时显式抬到足够大的接入范围
+        var runner = PlayerRef.Root != null ? PlayerRef.Root.GetComponent<InteractionRunner>() : null; if (runner != null) runner.RelaxAimForCube(7.5f, 22f); // 大幅放宽准心角度，不再要求精确对准掌心
         label = GetComponent<InteractionLabel>();
         if (label == null) label = gameObject.AddComponent<InteractionLabel>();
         RefreshLabel();
@@ -175,12 +177,14 @@ public partial class FreeTwistMazeController : MonoBehaviour, IInteractable
         return p.z <= 0.05f && p.z >= -1.8f && Mathf.Abs(p.x) <= entranceHalfWidth && p.y >= -0.25f && p.y <= 4.2f;
     }
 
-    private void OnEnable() { InteractionRegistry.Register(this); }
+    private void OnEnable() { if (!discInteractionRetired) InteractionRegistry.Register(this); }
     private void OnDisable()
     {
         InteractionRegistry.Unregister(this);
         ReleaseDragCursor();
         EndOverheadNow(); // 组件禁用/销毁时不能停在运镜中途
+        ForceStopPalmInspect();
+        if (palmTurnAudio != null) palmTurnAudio.Stop();
         ReleaseInputLock();
     }
 
@@ -201,6 +205,7 @@ public partial class FreeTwistMazeController : MonoBehaviour, IInteractable
 
     private void RefreshLabel()
     {
+        if (discInteractionRetired) { if (label != null) label.Text = ""; return; }
         if (label == null) return;
         if (levelComplete) label.Text = "核验完成";
         else if (collapsed) label.Text = holdingItem ? "放下掌心魔方" : "拾起掌心魔方";
@@ -342,6 +347,43 @@ public partial class FreeTwistMazeController : MonoBehaviour, IInteractable
         externalCellSize = Vector3.Distance(b.localPosition, a.localPosition);
     }
 
+    private readonly Material[] palmMaterials = new Material[6];
+    private void CachePalmMaterials()
+    {
+        foreach (var r in GetComponentsInChildren<Renderer>(true))
+        {
+            if (!r.name.StartsWith("Sticker_ItemCube_") || r.sharedMaterial == null) continue;
+            string mn = r.sharedMaterial.name;
+            if (mn.EndsWith("White")) palmMaterials[0] = r.sharedMaterial;
+            else if (mn.EndsWith("Yellow")) palmMaterials[1] = r.sharedMaterial;
+            else if (mn.EndsWith("Red")) palmMaterials[2] = r.sharedMaterial;
+            else if (mn.EndsWith("Orange")) palmMaterials[3] = r.sharedMaterial;
+            else if (mn.EndsWith("Green")) palmMaterials[4] = r.sharedMaterial;
+            else if (mn.EndsWith("Blue")) palmMaterials[5] = r.sharedMaterial;
+        }
+    }
+
+    /// <summary>把state六面颜色画到掌心魔方26块模型的可见贴纸上；每次圆点运动后颜色立刻同步。</summary>
+    private void RefreshPalmCubeVisual()
+    {
+        if (externalBlocks == null || externalBlocks.Count < 26) return;
+        for (int i = 0; i < palmMaterials.Length; i++) if (palmMaterials[i] == null) CachePalmMaterials();
+        foreach (var blk in externalBlocks)
+        {
+            if (blk.tr == null) continue;
+            Vector3Int cell = new Vector3Int(blk.ix - 1, blk.iy - 1, blk.iz - 1);
+            foreach (var r in blk.tr.GetComponentsInChildren<Renderer>(true))
+            {
+                if (!r.name.StartsWith("Sticker_ItemCube_")) continue;
+                int us = r.name.LastIndexOf('_'); if (us < 0 || us + 1 >= r.name.Length) continue;
+                string dir = r.name.Substring(us + 1);
+                int face = System.Array.IndexOf(RubiksCubeState.FaceNames, dir); if (face < 0) continue;
+                int color = state.ColorAt(cell, RubiksCubeState.FaceNormals[face]);
+                if (color >= 0 && color < 6 && palmMaterials[color] != null) r.sharedMaterial = palmMaterials[color];
+            }
+        }
+    }
+
     private static Vector3 MeshCenter(Transform t)
     {
         var mf = t.GetComponent<MeshFilter>();
@@ -362,30 +404,17 @@ public partial class FreeTwistMazeController : MonoBehaviour, IInteractable
 
     public void Interact(GameObject player)
     {
+        if (discInteractionRetired) return; // 掌心魔方已收走：圆盘永久退出交互
         if (ignoreInteractUntilRelease || levelComplete || GamePause.Paused) return;
         if (VerificationRuleReader.IsOpen || twisting || collapsing) return;
-        if (collapsed)
-        {
-            holdingItem = !holdingItem;
-            if (!holdingItem)
-            {
-                // 丢弃/放回：回到圆盘中心上方缓慢升起后的悬停位置，可再次拾取。
-                transform.position = homePosition;
-                transform.rotation = homeRotation;
-            }
-            RefreshLabel();
-            HintToast.Show(holdingItem
-                ? (exitPortal != null ? "已拾起掌心魔方 · 可继续携带或再按 E 放下" : "已拾起掌心魔方 · 可携带观察，再按 E 放回圆盘中心")
-                : "已放回圆盘中心 · 可再次按 E 拾起", 3.6f);
-            return;
-        }
+        if (collapsed) { InteractCollapsedPalm(); return; }
         held = !held;
         if (held)
         {
             interactArmedFrame = Time.frameCount + 1;
             AcquireInputLock();
             AcquireDragCursor();
-            HintToast.Show("展开盘已接管：按住色点沿圆环拖动 · 拖过阈值松手驱动巨魔方转层", 5f);
+            HintToast.Show("展开盘已接管：按住色点沿环拖动 · 三点一组同步滑动，过半松手整环换位", 5f);
         }
         else
         {
@@ -399,6 +428,7 @@ public partial class FreeTwistMazeController : MonoBehaviour, IInteractable
     private void LateUpdate()
     {
         ApplyOverheadView();
+        if (inspectingPalm) UpdatePalmInspectPose();
     }
 
     private void Update()
@@ -417,12 +447,7 @@ public partial class FreeTwistMazeController : MonoBehaviour, IInteractable
         }
         if (collapsed)
         {
-            if (holdingItem && !exiting)
-            {
-                FollowHeldPose();
-                // 复原后掌心魔方可自由拾取/丢弃；只有作者之后显式接入归途门时，穿门才触发离场结算。
-                if (exitPortal != null && InExitPortal()) BeginExit();
-            }
+            TickPalmInspection();
             return;
         }
         if (!held || twisting || collapsing) return;
@@ -483,30 +508,32 @@ public partial class FreeTwistMazeController : MonoBehaviour, IInteractable
         twistCount = 0;
         collapsed = false;
         holdingItem = false;
-        SetItemVisible(false); // 复原前掌心魔方不可见：它不是开局摆在台边的道具
+        collapsed = false;
+        holdingItem = false;
         if (entranceRoot != null && entranceRoot.activeSelf) entranceRoot.SetActive(false);
 
-        // 掌心魔方在复原前保持隐藏；复原后由 RaisePalmCube 从圆盘中心慢慢升起。
+        // 掌心魔方开局就在圆盘正中心：放大为可辨认的展品，由透明舱罩住，颜色随圆点实时同步。
         Transform extRoot = externalCube != null ? externalCube : transform;
         extRoot.rotation = mazeRoot.rotation;
-        extRoot.localScale = Vector3.one; // 道具为独立根对象，导入尺度即掌心 6cm
-        float itemHalfHeight = 0f;
-        if (itemRenderers != null)
-            foreach (var r in itemRenderers)
-                if (r != null && r.enabled) itemHalfHeight = Mathf.Max(itemHalfHeight, r.bounds.extents.y);
+        extRoot.localScale = Vector3.one * PalmDisplayScale;
+        SetItemVisible(true);
+        Vector3 center = Vector3.zero;
         Renderer plate = consoleRoot != null ? consoleRoot.Find("Console_DiscPlate")?.GetComponent<Renderer>() : null;
-        Vector3 anchor = mazeRoot.TransformPoint(new Vector3(0f, -0.55f, insideLocalPosition.z));
-        float surfaceY = plate != null ? plate.bounds.max.y : anchor.y;
-        extRoot.position = new Vector3(anchor.x, surfaceY + itemHalfHeight + 0.002f, anchor.z);
-        transform.position = extRoot.position;
-        transform.rotation = extRoot.rotation;
-        homePosition = extRoot.position;
-        homeRotation = extRoot.rotation;
+        if (plate != null) center = new Vector3(plate.bounds.center.x, plate.bounds.max.y, plate.bounds.center.z);
+        else center = new Vector3(transform.position.x, transform.position.y, transform.position.z);
+        Bounds ib = new Bounds(); bool first = true;
+        if (itemRenderers != null) foreach (var r in itemRenderers) { if (r == null) continue; if (first) { ib = r.bounds; first = false; } else ib.Encapsulate(r.bounds); }
+        float halfH = first ? 0.11f : ib.extents.y;
+        extRoot.position = new Vector3(center.x, center.y + halfH + 0.012f, center.z);
+        transform.position = extRoot.position; transform.rotation = extRoot.rotation;
+        homePosition = extRoot.position; homeRotation = extRoot.rotation;
+        EnsurePalmCabin(new Vector3(center.x, extRoot.position.y, center.z), PalmCabinRadius);
+        RefreshPalmCubeVisual();
         EnsureInnerFloor();
         AimPlayerAt(extRoot.position);
         SetDoorLit(false);
         RefreshLabel();
-        HintToast.Show("交联环已打散 " + scrambleSteps + " 次 · 对准台上的掌心魔方按 E 接入并拖动色点", 7f);
+        HintToast.Show("交联环已打散 " + scrambleSteps + " 次 · 按 E 俯视圆盘，拖动色点让掌心魔方六面归一", 7f);
     }
 
     /// <summary>站到台前并让准心正对指定世界点（用于开场引导与坍缩后的回收提示）。</summary>
@@ -734,6 +761,7 @@ public partial class FreeTwistMazeController : MonoBehaviour, IInteractable
     {
         RefreshInnerWalls();
         RefreshNetDisc();
+        RefreshPalmCubeVisual(); // 掌心魔方六面颜色与圆点/巨魔方状态同步
     }
 
     /// <summary>六面内墙按当前绝对方位更新；中心块被拧走时六面墙仍自洽</summary>

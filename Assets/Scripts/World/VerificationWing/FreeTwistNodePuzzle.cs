@@ -42,12 +42,24 @@ public partial class FreeTwistMazeController
     private Transform[] nodeTiles = new Transform[54];
     private Vector3[] nodeBaseWorld = new Vector3[54]; // 真实 Transform 枢轴原始世界位置
     private Vector3[] nodePuckCenter = new Vector3[54]; // 包围盒中心原始世界位置（位于环上）
+    private Vector3[] nodeBaseLocalScale = new Vector3[54];
+    private const float TokenLiftMeters = 0.23f; // 行进中的圆片抬离盘面，形成独立上层通道
+    private const float TokenTransitScale = 0.70f; // 抬起时略缩小，给静止邻居留出轮廓间隙
+    private const float PuckRadius = 0.08f; // 实测圆片外径0.160m
     private int previewCircle = -1;
-    private bool ringReturning;
-    private float ringReturnFromAngle;
-    private float ringReturnElapsed;
-    private const float RingStepDegrees = 30f;
-    private const float RingReturnSeconds = 0.32f;
+    // 0=无动画，1=单点未到位弹簧回退，2=已锁定后整环补间
+    private int tokenAnim;
+    private int animCircle = -1, animNode = -1, animDir = 1;
+    private float animFromAngle, animVelocity, animElapsed;
+    private const float SpringOmega = 13f;       // 临界阻尼 ω：约0.5秒平稳归位
+    private const float RingSettleSeconds = 0.44f;
+    private float dragAngularVelocity;
+    private int[][] ringOrder;
+    private float[][] ringTheta;
+    private float animProgressFrom, animProgressVelocity, animDuration = 0.4f;
+    private float dragProgress, dragTravel;
+    public const float LockRatio = 0.58f;
+
     private Vector2 dragPosScreen;       // 俯视实体盘上的指针投影像素（GUI 顶左原点）
     private Vector2 dragPosHudScreen;    // 同一投影换到任务终端附件坐标，供 HUD 预览
     private Vector2 netCenterScreen;
@@ -64,7 +76,7 @@ public partial class FreeTwistMazeController
     private float overheadPlateTop;
     private float overheadRadiusX;       // 仅用于取景的盘面外半径
     private float overheadWorldScale;    // 环线原始坐标 → 世界米：独立圆盘实例真实缩放（2.6），不是盘半径2.444
-    private const float OverheadElevationDegrees = 45f; // 玩家侧前上方45°俯角，既看清盘面又能看到巨魔方内壁
+    private const float TopDownMargin = 1.32f; // 正俯视取景余量：盘沿完整入镜，中心玻璃舱清晰可见
     private float netScale;
     private float netRpx;
     private bool ownsDragCursor;
@@ -76,28 +88,13 @@ public partial class FreeTwistMazeController
         return new Vector2(CircleX[circle / 3], CircleY[circle / 3]);
     }
 
-    /// <summary>从标准还原态初始化54节点：每个节点继承其所属贴纸面的颜色，然后做可逆的环内交换打乱。</summary>
+    /// <summary>从标准还原态初始化：只施加合法整环转动（每步四组三点换位），记录可逆路径，保证一定可以拧正。</summary>
     private void InitializeNodePuzzle()
     {
+        state.Reset();
         for (int i = 0; i < 54; i++) nodeColors[StickerNode[i]] = i / 9;
-        var rng = new System.Random(System.DateTime.Now.Millisecond + 7919);
-        int prevCircle = -1, prevA = -1, prevB = -1;
-        for (int s = 0; s < Mathf.Max(1, scrambleSteps); s++)
-        {
-            int circle, ia, ib;
-            int guard = 0;
-            do
-            {
-                circle = rng.Next(0, CircleNodes.Length);
-                ia = rng.Next(0, 12);
-                ib = rng.Next(1, 12);
-                if (ib == ia) ib = (ib + 1) % 12;
-                guard++;
-            } while ((circle == prevCircle && ((ia == prevA && ib == prevB) || (ia == prevB && ib == prevA)) || nodeColors[CircleNodes[circle][ia]] == nodeColors[CircleNodes[circle][ib]]) && guard < 200);
-            int a = CircleNodes[circle][ia], b = CircleNodes[circle][ib];
-            int tmp = nodeColors[a]; nodeColors[a] = nodeColors[b]; nodeColors[b] = tmp;
-            prevCircle = circle; prevA = ia; prevB = ib;
-        }
+        BuildRingOrder();
+        InitializeRestorationHistory();
         nodePuzzleReady = true;
         twistCount = 0;
         dragNode = dragCircle = dragTarget = -1;
@@ -138,51 +135,44 @@ public partial class FreeTwistMazeController
             nodeTiles[node] = t.tr;
             nodeBaseWorld[node] = t.tr.position;
             nodePuckCenter[node] = t.rend.bounds.center;
+            nodeBaseLocalScale[node] = t.tr.localScale;
         }
     }
 
-    /// <summary>接入专用机位：从玩家侧(+Z)前上方倾斜俯看圆盘；按当前FOV/宽高比求能完整容纳盘面的距离。</summary>
+    /// <summary>圆盘正俯视：相机在盘心正上方，严格沿世界−Y看，按FOV/宽高比完整容纳盘面。</summary>
     private void ComputeOverheadPose(out Vector3 position, out Quaternion rotation)
     {
-        Vector3 target = new Vector3(overheadPlateCenter.x, overheadPlateTop, overheadPlateCenter.z);
+        Vector3 target = new Vector3(overheadPlateCenter.x, overheadPlateTop + 0.08f, overheadPlateCenter.z);
         Camera cam = overheadCamera != null ? overheadCamera : PlayerRef.Camera;
         float halfV = Mathf.Tan(Mathf.Max(20f, cam != null ? cam.fieldOfView : 60f) * 0.5f * Mathf.Deg2Rad);
-        float aspect = cam != null ? Mathf.Max(0.5f, cam.aspect) : 1.6f;
-        float halfH = halfV * aspect;
-        float elev = OverheadElevationDegrees * Mathf.Deg2Rad;
-        float sin = Mathf.Sin(elev), cos = Mathf.Cos(elev);
-        // 倾斜后盘面纵向投影缩短；分别满足左右与上下半角，再留 50% 取景边距让巨魔方同框。
-        float needH = overheadRadiusX / Mathf.Max(0.05f, halfH);
-        float needV = overheadRadiusX * sin / Mathf.Max(0.05f, halfV);
-        float distance = Mathf.Max(needH, needV) * 1.50f; // 留足画幅：圆盘完整入镜，周围巨魔方内壁同时可见
-        position = target + new Vector3(0f, sin, cos) * distance;
-        rotation = Quaternion.LookRotation(target - position, Vector3.up);
+        float aspect = cam != null ? Mathf.Max(0.5f, cam.aspect) : 1.6f; float halfH = halfV * aspect;
+        float distance = Mathf.Max(overheadRadiusX / Mathf.Max(0.05f, halfH), overheadRadiusX / Mathf.Max(0.05f, halfV)) * TopDownMargin;
+        position = target + Vector3.up * distance;
+        rotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
     }
 
-    /// <summary>不再切相机：只绑定玩家当前第一人称相机与盘面几何，供鼠标射线求交。</summary>
+    /// <summary>接入即正俯视；保存第一人称相机本地姿态，退出时原样归还。</summary>
     private void BeginOverheadView()
     {
-        Camera cam = PlayerRef.Camera;
-        if (cam == null || mazeRoot == null || consoleRoot == null) return;
-        Transform dn = consoleRoot.Find("Console_DiscPlate");
-        Renderer pr = dn != null ? dn.GetComponent<Renderer>() : null; if (pr == null) return;
-        Bounds pb = pr.bounds;
-        overheadPlateCenter = new Vector3(pb.center.x, pb.center.y, pb.center.z);
-        overheadPlateTop = pb.max.y;
-        overheadRadiusX = pb.extents.x;
-        overheadWorldScale = Mathf.Abs(consoleRoot.lossyScale.x);
-        overheadCamera = cam;
-        overheadActive = true;
-        overheadReturning = false; overheadBlend = 0f;
+        Camera cam = PlayerRef.Camera; if (cam == null || mazeRoot == null || consoleRoot == null) return;
+        Transform dn = consoleRoot.Find("Console_DiscPlate"); Renderer pr = dn != null ? dn.GetComponent<Renderer>() : null; if (pr == null) return;
+        Bounds pb = pr.bounds; overheadPlateCenter = pb.center; overheadPlateTop = pb.max.y; overheadRadiusX = pb.extents.x; overheadWorldScale = Mathf.Abs(consoleRoot.lossyScale.x);
+        overheadCamera = cam; savedCameraLocalPos = cam.transform.localPosition; savedCameraLocalRot = cam.transform.localRotation;
+        overheadActive = true; overheadReturning = false; overheadBlend = 1f; ApplyOverheadView();
     }
 
-    // 保留旧空壳给并行部分引用：绝不写相机位置或旋转，第一人称相机完全归 PlayerMovement。
-    private void ApplyOverheadView() { }
+    private void ApplyOverheadView()
+    {
+        if (!overheadActive || overheadCamera == null) return;
+        Vector3 posePos; Quaternion poseRot; ComputeOverheadPose(out posePos, out poseRot);
+        overheadCamera.transform.position = posePos; overheadCamera.transform.rotation = poseRot;
+    }
 
     private void EndOverheadView() { EndOverheadNow(); }
 
     private void EndOverheadNow()
     {
+        if (overheadActive && overheadCamera != null) { overheadCamera.transform.localPosition = savedCameraLocalPos; overheadCamera.transform.localRotation = savedCameraLocalRot; }
         overheadActive = false; overheadReturning = false; overheadBlend = 0f; overheadCamera = null;
     }
 
@@ -227,8 +217,10 @@ public partial class FreeTwistMazeController
 
     private void ReleaseDragCursor()
     {
+        HideRestoreHint();
+        RestoreAllTokenVisuals();
         dragNode = dragCircle = dragTarget = -1; dragDeltaAngle = 0f;
-        ResetRingPreview();
+        CancelTokenAnimation();
         EndOverheadView();
         if (!ownsDragCursor) return;
         ownsDragCursor = false;
@@ -237,134 +229,207 @@ public partial class FreeTwistMazeController
         Cursor.visible = false;
     }
 
-    /// <summary>倾斜俯视下直接在实体盘上拾取：鼠标射线投到盘面，平面内贴圆，再投回屏幕预览。</summary>
+    private static float Wrap360(float d) { while (d < 0f) d += 360f; while (d >= 360f) d -= 360f; return d; }
+
+    private void BuildRingOrder()
+    {
+        ringOrder = new int[9][]; ringTheta = new float[9][];
+        for (int c = 0; c < 9; c++)
+        {
+            int[] ids = (int[])CircleNodes[c].Clone(); Vector2 cc = CircleScreenCenter(c);
+            float[] th = new float[ids.Length]; for (int i = 0; i < ids.Length; i++) th[i] = Mathf.Atan2(NodeY[ids[i]] - cc.y, NodeX[ids[i]] - cc.x) * Mathf.Rad2Deg;
+            // 关键：按各环自身圆心的相对角排，而非相对盘面原点；否则三点组和真实弧长全都错。
+            float[] key = new float[ids.Length]; for (int i = 0; i < ids.Length; i++) key[i] = Wrap360(th[i]);
+            System.Array.Sort(key, ids); for (int i = 0; i < ids.Length; i++) { float v = key[i]; th[i] = v >= 180f ? v - 360f : v; }
+            // 从最大缺口之后开始排，使四个三点组成为连续的 i/3 块，不跨数组回绕。
+            int cut = 0; float maxGap = 0f; for (int i = 0; i < ids.Length; i++) { int j = (i + 1) % ids.Length; float g = Wrap360(th[j] - th[i]); if (g > maxGap) { maxGap = g; cut = j; } }
+            ringOrder[c] = new int[ids.Length]; ringTheta[c] = new float[ids.Length];
+            for (int i = 0; i < ids.Length; i++) { int k = (cut + i) % ids.Length; ringOrder[c][i] = ids[k]; ringTheta[c][i] = th[k]; }
+        }
+    }
+
+    private int RingIndex(int circle, int node) { int[] o = ringOrder[circle]; for (int i = 0; i < o.Length; i++) if (o[i] == node) return i; return 0; }
+    private float GapPositive(int circle, int idx, int dir)
+    {
+        int n = ringOrder[circle].Length; int j = ((idx + dir) % n + n) % n;
+        return Wrap360(dir > 0 ? ringTheta[circle][j] - ringTheta[circle][idx] : ringTheta[circle][idx] - ringTheta[circle][j]);
+    }
+
+    private int TriadDest(int circle, int idx, int dir)
+    {
+        int n = ringOrder[circle].Length; int t = idx / 3, m = idx % 3, groups = n / 3;
+        int nt = ((t + dir) % groups + groups) % groups; return nt * 3 + m;
+    }
+    /// <summary>一枚点从当前槽位到下一三点组对应槽位的有向真实圆心角，单位度。+方向为正，-方向为负。</summary>
+    private float Travel(int circle, int idx, int dir)
+    {
+        int dst = TriadDest(circle, idx, dir); return Wrap360((ringTheta[circle][dst] - ringTheta[circle][idx]) * dir) * dir;
+    }
+    /// <summary>视频实测运动：整圈分四组×3；每组内部保持刚性，四组共享归一化进度但按各自真实弧长前进。</summary>
+    private void ApplyRingProgress(int circle, int dir, float progress)
+    {
+        int[] ord = ringOrder[circle];
+        float transit = Mathf.Abs(Mathf.Sin(Mathf.PI * Mathf.Clamp01(progress)));
+        float lift = TokenLiftMeters * transit;
+        float movingScale = Mathf.Lerp(1f, TokenTransitScale, transit);
+        float rMove = PuckRadius * movingScale;
+        // 1. 先按视频弧长放好运动圆片（抬升+缩小，互不改变路径）。
+        for (int i = 0; i < ord.Length; i++) ApplySingleToken(ord[i], circle, progress * Travel(circle, i, dir), lift, movingScale);
+        // 2. 静止圆片按第一人称真实投影动态让位：抬升后的运动圆片在屏幕上可能与较远的静止点重合，
+        //    因此用相机投影后的中心距和半径计算，而不是只用盘面平面距离。
+        Camera cam = overheadCamera != null ? overheadCamera : PlayerRef.Camera;
+        if (cam != null)
+        {
+            float focal = Screen.height / (2f * Mathf.Tan(cam.fieldOfView * Mathf.Deg2Rad * 0.5f));
+            Vector2[] movP = new Vector2[ord.Length]; float[] movR = new float[ord.Length];
+            for (int i = 0; i < ord.Length; i++)
+            {
+                int a = ord[i]; Vector2 cc = CircleScreenCenter(circle); float ang = progress * Travel(circle, i, dir) * Mathf.Deg2Rad; float cs = Mathf.Cos(ang), sn = Mathf.Sin(ang);
+                float dx = NodeX[a] - cc.x, dy = NodeY[a] - cc.y; float rx = cc.x + dx * cs - dy * sn, ry = cc.y + dx * sn + dy * cs;
+                Vector3 c = new Vector3(overheadPlateCenter.x - rx * overheadWorldScale, nodePuckCenter[a].y + lift, overheadPlateCenter.z + ry * overheadWorldScale);
+                movP[i] = cam.WorldToScreenPoint(c); float depth = Vector3.Dot(c - cam.transform.position, cam.transform.forward); movR[i] = rMove * focal / Mathf.Max(0.1f, depth);
+            }
+            float fade = Mathf.Clamp01(transit / 0.04f); // 起步/落位末尾极短距离内完成让位过渡，离开后平滑恢复
+            for (int j = 0; j < 54; j++)
+            {
+                if (System.Array.IndexOf(ord, j) >= 0 || nodeTiles[j] == null) continue;
+                Vector3 cj = nodePuckCenter[j]; Vector2 pj = cam.WorldToScreenPoint(cj);
+                float depthJ = Vector3.Dot(cj - cam.transform.position, cam.transform.forward); float rj = PuckRadius * focal / Mathf.Max(0.1f, depthJ);
+                float allowed = 1f;
+                for (int i = 0; i < ord.Length; i++) { float D = Vector2.Distance(pj, movP[i]); allowed = Mathf.Min(allowed, Mathf.Clamp01((D - movR[i]) / Mathf.Max(0.01f, rj))); }
+                float target = Mathf.Lerp(1f, allowed, fade);
+                nodeTiles[j].localScale = Vector3.Scale(nodeBaseLocalScale[j], Vector3.one * target);
+                nodeTiles[j].position = cj - Vector3.Scale(cj - nodeBaseWorld[j], Vector3.one * target);
+            }
+        }
+    }
+
+    private void RestoreAllTokenVisuals()
+    {
+        for (int j = 0; j < 54; j++) RestoreToken(j);
+    }
+
+    /// <summary>只移动被选中的一枚色点，其余11枚和另一条共享环完全不动。</summary>
+    private void ApplySingleToken(int node, int circle, float angleDeg, float liftMeters = 0f, float visualScale = 1f)
+    {
+        if (node < 0 || node >= 54 || nodeTiles[node] == null) return;
+        Vector2 cc = CircleScreenCenter(circle); float a = angleDeg * Mathf.Deg2Rad; float cs = Mathf.Cos(a), sn = Mathf.Sin(a);
+        float dx = NodeX[node] - cc.x, dy = NodeY[node] - cc.y;
+        float rx = cc.x + dx * cs - dy * sn, ry = cc.y + dx * sn + dy * cs;
+        Vector3 nc = new Vector3(overheadPlateCenter.x - rx * overheadWorldScale, nodePuckCenter[node].y, overheadPlateCenter.z + ry * overheadWorldScale);
+        float s = Mathf.Clamp(visualScale, 0.4f, 1f);
+        nodeTiles[node].localScale = Vector3.Scale(nodeBaseLocalScale[node], Vector3.one * s);
+        // 以包围盒中心为基准缩放并抬升，避免网格枢轴偏移造成圆片横向漂移。
+        Vector3 liftedCenter = nc + Vector3.up * liftMeters;
+        nodeTiles[node].position = liftedCenter - Vector3.Scale(nodePuckCenter[node] - nodeBaseWorld[node], Vector3.one * s);
+    }
+    private void RestoreToken(int node) { if (node >= 0 && node < 54 && nodeTiles[node] != null) { nodeTiles[node].position = nodeBaseWorld[node]; nodeTiles[node].localScale = nodeBaseLocalScale[node]; } }
+    private void CancelTokenAnimation()
+    {
+        CancelPalmTurnAnimation();
+        RestoreAllTokenVisuals(); // 同时恢复被动态让位的静止圆片
+        tokenAnim = 0; animCircle = -1; animNode = -1; animElapsed = 0f;
+    }
+
     private void TickNodeDrag()
     {
         Camera cam = overheadActive ? overheadCamera : null;
         if (!nodePuzzleReady || cam == null || overheadWorldScale <= 0f) return;
-        if (ringReturning) { TickRingReturn(); return; } // 回退期间不再接受新的拖动
+        TickRestorationHint();
+        if (tokenAnim != 0) { TickTokenAnimation(); return; }
         Vector2 mouse = MouseGui();
         if (dragNode < 0)
         {
+            dragAngularVelocity = 0f;
             if (!Input.GetMouseButtonDown(0)) return;
-            int pick = -1; float best = CrtTheme.Px(19f);
-            for (int i = 0; i < 54; i++)
-            {
-                float d = Vector2.Distance(ProjectedNodeGui(cam, i), mouse);
-                if (d < best) { best = d; pick = i; }
-            }
+            int pick = -1; float best = CrtTheme.Px(21f);
+            for (int i = 0; i < 54; i++) { float d = Vector2.Distance(ProjectedNodeGui(cam, i), mouse); if (d < best) { best = d; pick = i; } }
             if (pick < 0) return;
             dragNode = pick; dragTarget = pick; dragCircle = -1; dragDeltaAngle = 0f;
-            dragPosScreen = ProjectedNodeGui(cam, pick);
-            dragPosHudScreen = netCenterScreen + NodeScreen(pick) * netScale;
+            dragPosScreen = ProjectedNodeGui(cam, pick); dragPosHudScreen = netCenterScreen + NodeScreen(pick) * netScale;
             return;
         }
-        if (!Input.GetMouseButton(0))
-        {
-            CommitNodeDrag();
-            return;
-        }
-        Vector2 ptr;
-        if (!TryPlatePoint(cam, mouse, out ptr)) return;
-        Vector2 rc = new Vector2(overheadPlateCenter.x, overheadPlateCenter.z);
-        float ws = overheadWorldScale;
+        if (!Input.GetMouseButton(0)) { CommitNodeDrag(); return; }
+        Vector2 ptr; if (!TryPlatePoint(cam, mouse, out ptr)) return;
+        Vector2 rc = new Vector2(overheadPlateCenter.x, overheadPlateCenter.z); float ws = overheadWorldScale;
         int c1 = NodeCircleA[dragNode], c2 = NodeCircleB[dragNode];
         Vector2 sc1 = CircleScreenCenter(c1), sc2 = CircleScreenCenter(c2);
-        Vector2 wc1 = new Vector2(rc.x - sc1.x * ws, rc.y + sc1.y * ws);
-        Vector2 wc2 = new Vector2(rc.x - sc2.x * ws, rc.y + sc2.y * ws);
+        Vector2 wc1 = new Vector2(rc.x - sc1.x * ws, rc.y + sc1.y * ws), wc2 = new Vector2(rc.x - sc2.x * ws, rc.y + sc2.y * ws);
         float dev1 = Mathf.Abs(Vector2.Distance(ptr, wc1) - CircleRadii[CircleRadiusTier[c1]] * ws);
         float dev2 = Mathf.Abs(Vector2.Distance(ptr, wc2) - CircleRadii[CircleRadiusTier[c2]] * ws);
-        dragCircle = dev1 <= dev2 ? c1 : c2;
-        Vector2 wc = dragCircle == c1 ? wc1 : wc2;
-        Vector2 dir = ptr - wc;
-        if (dir.sqrMagnitude < 0.000001f) { dragTarget = dragNode; return; }
-        // 自动校正：盘面内把指针方向投影到理想圆半径，再按真实相机投回屏幕；偏差再大也沿环滑动。
-        float radiusWorld = CircleRadii[CircleRadiusTier[dragCircle]] * ws;
-        Vector2 onRing = wc + dir.normalized * radiusWorld;
+        int chosen = dev1 <= dev2 ? c1 : c2;
+        if (chosen != dragCircle) { if (dragCircle >= 0) RestoreAllTokenVisuals(); dragCircle = chosen; dragDeltaAngle = 0f; dragAngularVelocity = 0f; }
+        Vector2 wc = dragCircle == c1 ? wc1 : wc2; Vector2 dir = ptr - wc;
+        if (dir.sqrMagnitude < 0.000001f) return;
+        float radiusWorld = CircleRadii[CircleRadiusTier[dragCircle]] * ws; Vector2 onRing = wc + dir.normalized * radiusWorld;
         dragPosScreen = WorldToGui(cam, new Vector3(onRing.x, overheadPlateTop, onRing.y));
-        Vector2 raw = new Vector2(-(onRing.x - rc.x) / ws, (onRing.y - rc.y) / ws);
-        dragPosHudScreen = netCenterScreen + raw * netScale;
-        int nearest = dragNode; float nd = float.MaxValue;
-        int[] nodes = CircleNodes[dragCircle];
-        for (int k = 0; k < nodes.Length; k++)
-        {
-            Vector3 np = NodeWorld(nodes[k]);
-            float d = Vector2.Distance(ptr, new Vector2(np.x, np.z));
-            if (d < nd) { nd = d; nearest = nodes[k]; }
-        }
-        dragTarget = nearest;
+        Vector2 raw = new Vector2(-(onRing.x - rc.x) / ws, (onRing.y - rc.y) / ws); dragPosHudScreen = netCenterScreen + raw * netScale;
         Vector2 ccRaw = CircleScreenCenter(dragCircle);
         float startAng = Mathf.Atan2(NodeY[dragNode] - ccRaw.y, NodeX[dragNode] - ccRaw.x) * Mathf.Rad2Deg;
         float nowAng = Mathf.Atan2(raw.y - ccRaw.y, raw.x - ccRaw.x) * Mathf.Rad2Deg;
-        dragDeltaAngle = Mathf.DeltaAngle(startAng, nowAng);
-        ApplyRingPreview(dragCircle, dragDeltaAngle); // 随每帧指针角度连续滑动全部环点
-    }
-
-    /// <summary>没转过完整槽位就松手：从当前实际角度缓动回0，绝不一帧切回。</summary>
-    private void TickRingReturn()
-    {
-        ringReturnElapsed += Time.deltaTime;
-        float k = Mathf.Clamp01(ringReturnElapsed / RingReturnSeconds);
-        float eased = Mathf.SmoothStep(0f, 1f, k);
-        ApplyRingPreview(previewCircle, Mathf.Lerp(ringReturnFromAngle, 0f, eased));
-        if (k >= 1f) { ringReturning = false; ResetRingPreview(); }
-    }
-
-    /// <summary>连续拖动预览：整条环的12枚圆点绕真实圆心按当前指针角度刚性旋转，绝不是松手瞬跳。</summary>
-    private void ApplyRingPreview(int circle, float deltaDeg)
-    {
-        if (circle < 0) return;
-        if (previewCircle >= 0 && previewCircle != circle) { ringReturning = false; ResetRingPreview(); }
-        previewCircle = circle;
-        Vector2 cc = CircleScreenCenter(circle);
-        float r = Mathf.DeltaAngle(0f, deltaDeg) * Mathf.Deg2Rad;
-        float cs = Mathf.Cos(r), sn = Mathf.Sin(r);
-        int[] ns = CircleNodes[circle];
-        for (int k = 0; k < ns.Length; k++)
-        {
-            int j = ns[k]; if (nodeTiles[j] == null) continue;
-            float dx = NodeX[j] - cc.x, dy = NodeY[j] - cc.y;
-            float rx = cc.x + dx * cs - dy * sn, ry = cc.y + dx * sn + dy * cs;
-            Vector3 newCenter = new Vector3(overheadPlateCenter.x - rx * overheadWorldScale, nodePuckCenter[j].y, overheadPlateCenter.z + ry * overheadWorldScale);
-            nodeTiles[j].position = nodeBaseWorld[j] + (newCenter - nodePuckCenter[j]);
-        }
-    }
-
-    private void ResetRingPreview()
-    {
-        if (previewCircle >= 0) { int[] ns = CircleNodes[previewCircle]; for (int k = 0; k < ns.Length; k++) { int j = ns[k]; if (nodeTiles[j] != null) nodeTiles[j].position = nodeBaseWorld[j]; } }
-        previewCircle = -1; ringReturning = false;
+        float rawDelta = Mathf.DeltaAngle(startAng, nowAng);
+        int idx = RingIndex(dragCircle, dragNode); int stepDir = rawDelta >= 0f ? 1 : -1;
+        float travel = Travel(dragCircle, idx, stepDir); // 抓住的点所在三点组的真实有符号弧长
+        float maxTravel = Mathf.Abs(travel); float limited = stepDir > 0 ? Mathf.Min(rawDelta, maxTravel * 1.06f) : Mathf.Max(rawDelta, -maxTravel * 1.06f);
+        float dt = Mathf.Max(0.0001f, Time.unscaledDeltaTime); float vel = (limited - dragDeltaAngle) / dt; dragAngularVelocity = Mathf.Lerp(dragAngularVelocity, Mathf.Clamp(vel, -2000f, 2000f), 0.35f);
+        dragDeltaAngle = limited; dragTravel = travel; dragProgress = limited / travel;
+        dragPosScreen = ProjectedNodeGui(cam, dragNode); // 保持 HUD 参考，无需伪预览
+        ApplyRingProgress(dragCircle, stepDir, dragProgress); // 四组三枚同步，各走各的真实弧长
     }
 
     private void CommitNodeDrag()
     {
-        int circle = dragCircle; float delta = dragDeltaAngle;
-        dragNode = dragCircle = dragTarget = -1; dragDeltaAngle = 0f;
-        if (circle < 0) { ResetRingPreview(); return; }
-        int[] ns = CircleNodes[circle]; int len = ns.Length;
-        int full = Mathf.FloorToInt(Mathf.Abs(delta) / RingStepDegrees);
-        if (full <= 0)
+        int circle = dragCircle, node = dragNode; float raw = dragDeltaAngle, vel = dragAngularVelocity; float progress = dragProgress;
+        dragNode = dragCircle = dragTarget = -1; dragDeltaAngle = 0f; dragAngularVelocity = 0f; dragProgress = 0f;
+        if (circle < 0 || node < 0) { if (node >= 0) RestoreToken(node); return; }
+        int dir = raw >= 0f ? 1 : -1; int idx = RingIndex(circle, node); float travel = Travel(circle, idx, dir);
+        if (Mathf.Abs(progress) >= LockRatio)
         {
-            // 未转到位：保留最后预览角度并从那里平滑退回，不是 Reset 硬切。
-            ringReturning = true; ringReturnFromAngle = delta; ringReturnElapsed = 0f;
-            if (previewCircle != circle) ApplyRingPreview(circle, delta); // 保证从松手瞬间的同一角度开始回退
-            if (!collapsing && !levelComplete) HintToast.Show("未转到位 · 圆点正在回退", 1.4f);
-            return;
+            // 锁定：四组从当前进度一起平滑补间到1，结束时才整组换位。
+            animCircle = circle; animDir = dir; animNode = -1; animElapsed = 0f; tokenAnim = 2;
+            animProgressFrom = Mathf.Clamp(progress, 0f, 1.06f); animProgressVelocity = 0f;
+            animDuration = Mathf.Max(0.16f, RingSettleSeconds * Mathf.Max(0.15f, 1.03f - animProgressFrom));
+            BeginPalmTurnAnimation(dir, animDuration); // 只有真的锁定落位才转动掌心魔方并响一次；阻尼回退不响
         }
-        ringReturning = false;
-        ResetRingPreview(); // 只有真正转过完整槽位才吸附到目标节点
-        int steps = (delta > 0f ? full : -full) % len;
-        int[] old = new int[len]; for (int i = 0; i < len; i++) old[i] = nodeColors[ns[i]];
-        for (int i = 0; i < len; i++)
+        else
         {
-            int dst = ((i + steps) % len + len) % len; // 正向拖动：圆点沿角度增加方向移到下一个槽位
-            nodeColors[ns[dst]] = old[i];
+            // 未锁定：整个四组编队从当前进度/速度由临界阻尼弹簧一起返回0，组内与组间节奏关系保持。
+            if (Mathf.Abs(progress) >= 0.03f) RegisterRestoreFailure(); // 明显拖过但没到半程、松手回弹：记一次失败
+            animCircle = circle; animNode = -1; animDir = dir; animProgressFrom = progress; animProgressVelocity = travel != 0f ? vel / travel : 0f; animElapsed = 0f; tokenAnim = 1;
         }
-        twistCount++;
-        SyncStateFromNodes();
-        RefreshAllTiles();
-        CheckSolved(true);
-        if (!collapsing && !levelComplete) HintToast.Show("圆点已沿环滑动并吸附 · 校准 " + twistCount + " 次", 2.4f);
+    }
+
+    private void TickTokenAnimation()
+    {
+        animElapsed += Mathf.Min(Time.unscaledDeltaTime, 1f / 30f);
+        if (tokenAnim == 1)
+        {
+            float w = SpringOmega; float t = animElapsed; float x0 = animProgressFrom; float v0 = animProgressVelocity;
+            v0 = Mathf.Clamp(v0, -w * Mathf.Abs(x0) * 0.9f, w * Mathf.Abs(x0) * 0.9f);
+            float x = (x0 + (v0 + w * x0) * t) * Mathf.Exp(-w * t);
+            if (Mathf.Abs(x) < 0.0008f || t > 0.78f) { CancelTokenAnimation(); return; }
+            ApplyRingProgress(animCircle, animDir, x);
+        }
+        else if (tokenAnim == 2)
+        {
+            float k = Mathf.Clamp01(animElapsed / Mathf.Max(0.05f, animDuration)); float e = k * k * (3f - 2f * k);
+            ApplyRingProgress(animCircle, animDir, Mathf.Lerp(animProgressFrom, 1f, e));
+            ApplyPalmTurnProgress(e);
+            if (k >= 1f) FinishRingTurn();
+        }
+    }
+
+    private void FinishRingTurn()
+    {
+        int circle = animCircle, dir = animDir; int[] ord = ringOrder[circle]; int n = ord.Length;
+        CompletePalmTurnAnimation();
+        for (int i = 0; i < n; i++) RestoreToken(ord[i]);
+        int[] old = new int[n]; for (int i = 0; i < n; i++) old[i] = nodeColors[ord[i]];
+        // 每个三点组整体移到下一三点组；同组三枚颜色与成员索引保持对应。
+        for (int i = 0; i < n; i++) { int dst = TriadDest(circle, i, dir); nodeColors[ord[dst]] = old[i]; }
+        tokenAnim = 0; animCircle = -1; animNode = -1; animElapsed = 0f;
+        twistCount++; RecordRestorationMove(circle, dir); SyncStateFromNodes(); RefreshAllTiles(); CheckSolved(true);
+        if (!collapsing && !levelComplete) HintToast.Show("三点成组 · 整圈平滑吸附到位 · 校准 " + twistCount + " 次", 2.4f);
     }
 
     /// <summary>真实转层完成后，从 RubiksCubeState 的位置颜色反写54节点颜色。</summary>

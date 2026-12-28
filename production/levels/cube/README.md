@@ -1,5 +1,65 @@
 # CUBE-03 · 斜转核验魔方（独立关卡）
 
+> **独立异常魔方预制件**
+> - 资产：Assets/Prefab/AnomalyRubiksCube.prefab（以场景CUBE-03_掌心魔方为源，重新生成的独立副本；不改原场景对象/控制器）。根AnomalyRubiksCube在原点、rot identity、scale1；Model_26Cubies保留26 SubCube、54 Sticker渲染器，展示localScale4、localRot(270,0,0)；新增GlassCabin子球scale.45、64渲染器（外层玻璃1+模型80=81）；InspectionFillLight默认enabled暖白(1,.965,.91)/1.15/range2.4。总bounds中心原点，size(.45,.45,.45)。
+> - 持久材质 Assets/Material/LabCustom/AnomalyPalmCubeGlass.mat：Standard Fade _Mode3，RGBA(.42,.90,1,.26)，ZWrite0，SrcAlpha/OneMinusSrcAlpha，queue3010，emission keyword持久，非运行时临时实例。
+> - 根挂独立组件 Assets/Scripts/World/VerificationWing/AnomalyRubiksCube.cs（不依赖Player/Inventory/关卡控制器）。默认anomalyActive=true，同异常共鸣公式在本地root空间自转72°/s、wobble19°、悬浮.022+.028sin、缩放_pulse.045、紫(.62,.25,1)↔青(.18,.93,.86)与强度脉动。公开IsAnomalyActive/AnomalyElapsed/SpinDegrees/SetAnomalyActive(bool)/ToggleAnomaly()。
+> - 运行态从资产独立Instantiate实测：t=1.248s spin89.83°、模型localPos y=.0034、rotChangedFromAsset90.60°、scale3.907、lightRGB(.48,.47,.95)、intensity1.209；SetAnomalyActive(false)后posRestored=.00000、rotDelta=.0000°、scale4.00、暖白(1,.97,.91)/1.15。测试后实例销毁，原场景仍dirty=False且编译无错误。
+> - 注意：此独立预制件是自带共振演出的展品资产；当前cube关卡的环谜题、库存检视/F共鸣/高价回收仍由场景中原CUBE-03_掌心魔方实例的FreeTwistMazeController执行。
+
+
+> **拾取后锁盘 · 异常共鸣 · 高价珍品回收**
+> - RetireDiscInteraction：拾取成功当帧InteractionRegistry.Unregister(this)、InteractionRunner.ForgetInteractionTarget(this)清current/currentLabel/描边、label.Text置空、discRetired=true；Interact开头直接return，OnEnable不再注册。实测拾取前registered=True目标disc，拾取后registered=False target cleared label='' retired=True，再次直接Interact无效（inspecting仍True、held=False）。原中枢nearby粘滞也加registry成员校验。
+> - 异常共鸣：检视时F开关（TogglePalmAnomaly）。激活后无需鼠标操作：绕相机up自转72°/s并俯仰sin摆动19°，沿相机up悬浮约0.022+0.028sin(t*3.1)m，scale=4*(1+0.045sin(t*4.6))，局部补光在紫(.62,.25,1)与青(.18,.93,.86)间切换、强度1.15+0.6脉动。实测t1：自转72° rotFromManual73.92° hover0.0232m scale3.821 RGB(.33,.70,.91) intensity1.721；t2累计144°，scale4.040 RGB(.54,.38,.97) intensity1.216；关闭刷新后恢复scale4.00/暖白(1,.97,.91)/1.15。截图 Screenshots/cube_palm_anomaly_resonance.png。
+> - 高价回收：Inventory.PalmCubeRecycleValue=300（普通废料默认5）。新增StagePalmCubeForRecycle→HasPalmCube=false/StagedPalmCube=true（暂不计账，图标消失、格位释放）；TakeStagedPalmCubeValue结算返回300并清暂存。SpecimenDeposit两段式已接入：携带数/入箱票面包含掌心魔方，结算调用SalvageLedger.AddSalvage(recycledItems,totalPts)并将珍品计入1件回收，有专属清点回执。
+> - 回收实测：用真实SpecimenDeposit临时实例（零模型部件并把开合耗时设0，测试后销毁）从新增入栏开始：第一段E→hasPalm=False, stagedPalm=True, stagedTotal=1, stagedValue=300, ledger=0, slots=0；第二段E其协程结束后busy=False, ledgerPoints=300, recycledCount=1, stagedPalm=False, slots=0。售出后HasPalmCube=False，BeginInspect被拒，圆盘仍retired。真实实验室收容台的模型开合动画未在该临时实例上演，正式流程逻辑已实际执行。
+
+
+> **复原帮助规则更新（取代下方旧的停手10秒/连续3次错误规则，以本条为准）**
+> - 只有真正失败累计满10次才解锁：拖过盘面但未过0.58阈值后松手回弹且|progress|≥0.03计1次；成功提交却使restoreHistory长度增加（方向走错）计1次。计时器与连续错误早触发逻辑已移除。
+> - 解锁后永久保留帮助：每做对一步路径缩短时不再隐藏，下一帧直接更新为新的下一步。路径归零还原时才隐藏。
+> - 不显示任何复原HintToast或方向文字。只以圆环发光颜色编码：顺时针dir>0=暖橙(1.00,0.50,0.08)；逆时针dir<0=冷蓝(0.16,0.74,1.00)。底环同色高亮宽度0.064m脉动。
+> - 实机：用正式Commit/Tick执行10次30%回弹，attempt1..9 failures=1..9 unlocked=False visible=False；attempt10 failures=10 unlocked=True visible=True方向-1冷蓝。沿提示实际提交：所需方向序列逆蓝→顺橙→逆蓝→顺橙→顺橙→逆蓝，路径6→5→4→3→2→1→0，解锁后每步仍可见，最后solved=True隐藏。随后故意错转dir=-1使path7、failures11，仍解锁并改示顺时针暖橙。截图 Screenshots/cube_hint_counterclockwise_blue.png、cube_hint_clockwise_orange.png（均无复原文案）。
+
+
+> **掌心魔方实际转动动画 + CC0音效**
+> - FreeTwistTurnPresentation.cs：成功锁定落位(CommitNodeDrag progress≥0.58)时BeginPalmTurnAnimation(dir,animDuration)。掌心魔方绕世界+Y同向平滑转90°，用与圆点相同的SmoothStep补间；方向dir>0顶视为顺时针。每帧ApplyPalmTurnProgress(e)写Quaternion，FinishRingTurn到位才Complete+RefreshAllTiles换色。失败弹簧回退不启动，取消恢复base朝向。
+> - 实机正常提交（起始进度0.70、duration0.160s、pitch1.12）：commit angle0/audioPlaying=True/材料仍旧；采样21.16°/53.72°/81.90°时twistCount=0且面颜色仍未变；终点90.00°、twistCount=1、colorsChanged=True，audio source仍播尾音。受控延长duration1000ms捕获31.68°实机中间帧 Screenshots/cube_turn_mid_rotation.png；完成姿态 Screenshots/cube_turn_after_90.png。
+> - 边界：未过半程 progress0.30→tokenAnim1、turning=False、soundStarts不增、rotation不变；成功转动中18.96°取消→turning=False、angle0、朝向恢复、audioPlaying=False、soundStops+1、twistCount不变。
+> - 音效：网上取得 CC0 Sounds / rowink/CC0-Sounds-Web 的 Bb Rubik's Cube (Feb 2021) 合集中 Small Cube - Twist 9.wav。原文件SHA256 fdef8476e69c1ee349add7be1ec2bf33898599a13fe4b5bcaa86da5449ee50cd，与导入 Assets/Resources/Sourced/Audio/Cube/RubiksCube_Twist9_CC0.wav 一致；Unity导入clip长度0.569705s/44100Hz/双声道/DecompressOnLoad。来源见 production/levels/cube/AUDIO-CREDITS.md（CC0 1.0）。仅在成功落位时PlayOneShot一次，volumeScale1.35，pitch随补间时长0.94–1.12映射；取消Stop。
+> - 说明：动画是盘心掌心魔方整体绕竖轴转动并同步换色，不是26块按标准三阶层切割的物理刚体模拟。
+
+
+> **可解性修复与卡住自动提示**
+> - 旧 Initialize随机交换单枚节点，不保证能由三点组整环转动还原；现改为state.Reset后只施加合法整环移动（scrambleSteps步，从已复原态出发），并记录restoreHistory。每次真实提交FinishRingTurn调用RecordRestorationMove：相邻逆操作抵消，同环同向四次作为恒等抵消。历史空⇒还原，逆序操作即保证可行的解法。
+> - 卡住条件：在盘上累计无有效进展10秒(unscaled)，或历史长度连续3次高于最佳路径。自动显示琥珀脉冲高光环+提示方向（逆操作dir>0屏幕顺时针，dir<0逆时针），保留到路径长度下降。
+> - 高光环LineRenderer 96点闭合、宽0.052m、world y=plateTop+0.012，世界半径=CircleRadii[tier]*worldScale；已修正重复缩放。实机提示环世界直径1.5998m对应0.3809×2.1，截图 Screenshots/cube_restore_hint_ring.png。
+> - 实机验收：初始路径长度6，未停手操作等待至idle11.198s提示自动Visible且renderer enabled。严格沿6条提示用正式Commit/Tick撤销：6→5→4→3→2→1→0，最后solved=True且触发还原奖励。
+
+
+> **掌心魔方收入物品栏与滑动检视**
+> - 奖励结束后按E不再手持跟随：Inventory.AddPalmCube以独立珍品占1格，InventoryUI RebuildView在道具后显示palmcube.png（128×128自产图标）。World程序集经反射桥接，不破坏分层。实机拾取后 hasPalm=True、slotsUsed=1、holding=False；InventoryUI filled=1 slot0=palmcube。
+> - 拾取即进入检视：复用同一实体模型放大4.0×，位于相机前0.64m的屏幕中心；左键按住拖动，水平px绕相机up、垂直px绕相机right，0.28°/px，完整四元数无万向节。E/右键收起并隐藏世界模型放回图标；R或E重新打开。检视期间AcquireInputLock并显示光标，退出恢复第一人称。
+> - 实机注入−120px/+45px拖动：angleDelta=35.82°，模型投影仍(676.5,446.0)=屏幕中心，玩家/相机位移0.00000m。收起后 hasPalm=True、worldRenderersEnabled=0、cursor=Locked；重新打开4.0×。
+> - 检视专用无阴影随镜头补光intensity1.15/range2.4，放展品朝镜头侧略低；否则翻到朝下的色面呈黑。修正后旋转姿态清晰显示黄+蓝色面，54枚贴纸六色各9。截图 Screenshots/cube_palm_inspect_center.png、cube_palm_inspect_rotated.png。
+
+
+> **新交互（圆盘正俯视 + 盘心透明舱掌心魔方）**
+> - 按E接入后主相机锁正上方：实测 pos(0,8.412,0), forward(0,-1,0), up(0,0,1)，顶视边距1.32，盘面完整入镜；退出恢复正常第一人称。
+> - 掌心魔方开局常驻盘心并显示80个renderer：展示缩放4.0，位置(0,3.9494,0)，由半径0.225m的淡青透明玻璃泡罩住。RefreshPalmCubeVisual按state.ColorAt把六面颜色同步到54张贴纸；整环转一次后11枚材质变化与六面逻辑一致。
+> - CheckSolved→RaisePalmCube：先0.72s消散透明舱（实机中途alpha0.063，仍俯视），再缩回1.0×并悬停盘心上方(0,4.0683,0)，相机恢复第一人称。之后E拾取holding=True、距相机0.756m；再E放回。
+> - 仍为二维圆点运动与颜色同步；三阶掌心魔方以着色同步，不是刚体层翻转。截图 Screenshots/cube_topdown_palm_capsule.png、cube_topdown_after_triad_turn.png。
+
+
+> **运动规律校正（逐帧研究参考视频 bv1v.mp4：640×360/30fps/24.5s）**
+> - 视频每约0.4–0.5秒完成一次整环转动，静止间隔约0.1秒；右侧是真实三阶魔方转动，左侧是九环解析投影。
+> - 帧31/34/36/38/46追踪：一次动作只有一条环上的12枚点移动。以环1为例，点按真实圆心相对角分成4组×3，组内间隔约15°，组间缺口约30/30/30/145°。
+> - 四组共享归一化进度，但各自走向下一三点组，弧长分别约60/60/60/175°。实测归一化0.30：各组转18.08/约19.1/18.05/52.8°；1.00：60.27/约63.5/60.18/约176°。三枚同组保持约相同角速度，整组轮换到下一槽位。
+> - 运行时代码：`BuildRingOrder`按各环真实圆心相对角排序；每3点一组；`ApplyRingProgress`按组真实弧长应用进度。未达0.58→临界阻尼整环回退；达到→0.16–0.45秒SmoothStep整环补间，结束才按三点组整块轮换颜色。
+> - 实机（环1）：70%松手type=2补间期间twistCount=0，结束时=1且triadBlockRotationMatches=True，全部圆片基准偏移0.00000。仍仅圆点/颜色状态，巨魔方实体层未同步。
+> - 本关接入放宽：运行时controller interactionRange=6.5m、InteractionRunner maxInteractionRange=7.5m、aimTolerance=22°；仅cube控制器Start调用RelaxAimForCube。
+
+
 > **最新修订（缩小观看尺寸 + 圆点平滑回退 + 真实连续环滑）**
 > - 巨魔方 `RootScale=3.0`、`RootElevation=7.820`，外包围约44.94m；独立圆盘 `ConsoleScale=2.1`、物理半径1.974m、盘顶y=3.819；二者中心同为 `(0,7.820,0)`。透明舱半宽3.6m、高3.8m，6块带碰撞透明板；玩家 `(0,3.693,2.85)`，grounded=True。
 > - 主相机始终第一人称；接入只绑定 `PlayerRef.Camera` 做盘面射线，不写位置/朝向。

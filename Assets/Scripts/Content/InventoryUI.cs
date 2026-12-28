@@ -161,6 +161,11 @@ public partial class InventoryUI : MonoBehaviour
         var inv = Inventory.Instance;
         if (inv == null) return;
 
+        if (inv.HasPalmCube && at < SlotCount)
+        {
+            view[at++] = new SlotView { filled = true, icon = LoadIconOrFallback("palmcube", "掌心魔方") };
+        }
+
         var scrap = inv.Scraps;
         for (int i = 0; i < scrap.Count && at < SlotCount; i++, at++)
         {
