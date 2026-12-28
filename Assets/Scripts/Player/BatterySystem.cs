@@ -3,7 +3,7 @@ using UnityEngine;
 /// <summary>
 /// 电量系统：AI 调查员没有血量，受创掉电；低电量自动关闭部分功能保命；
 /// 只有在充电桩充回满电（100）才恢复全部功能。
-/// 降级链：≤50 锁冲刺，≤25 锁跳跃，蹲伏不锁。0 = Death01 瘫倒，强制休眠后回任意门旁重启（电量30）。
+/// 降级链：≤50 锁冲刺，≤25 锁跳跃，蹲伏不锁。0 = Death01 瘫倒，强制休眠后回实验室休眠舱重启（电量30）。
 /// </summary>
 public class BatterySystem : MonoBehaviour
 {
@@ -23,10 +23,12 @@ public class BatterySystem : MonoBehaviour
     [SerializeField] private float jumpLockThreshold = 25f;   // ≤25 锁跳跃
 
     [Header("瘫倒重启")]
-    [Tooltip("重启落点的参照物（实验室的任意门）。留空则原地重启。")]
+    [Tooltip("重启落点的参照物（实验室休眠舱内的出生锚点）。留空则原地重启。")]
     [SerializeField] private Transform restartAnchor;
     [SerializeField] private float restartDelay = 3f;
-    [SerializeField] private Vector3 restartOffset = new Vector3(1.5f, 0.2f, 0f);
+    [SerializeField] private Vector3 restartOffset = Vector3.zero;
+    [Tooltip("重启后镜头俯仰（度，正值=低头），与休眠舱开局视角一致")]
+    [SerializeField] private float restartPitch = 12f;
     [Tooltip("重生后起身动画时长（秒）。UAL2_LayToIdle ≈ 1.53s；此期间锁移动。")]
     [SerializeField] private float getUpDuration = 1.5f;
 
@@ -139,9 +141,9 @@ public class BatterySystem : MonoBehaviour
     }
 
     /// <summary>
-    /// 找实验室的重生锚点。正常从实验室出发时 restartAnchor 已在身上；
+    /// 找实验室休眠舱的重生锚点。正常从实验室出发时 restartAnchor 已在身上；
     /// 若当前是世界场景里的玩家（锚点为空），就到常驻的 SpecimenLab 场景里借实验室玩家的锚点，
-    /// 保证任何世界里瘫倒都回到实验室重启，而不是原地复活。
+    /// 保证任何世界里瘫倒都回到休眠舱重启，而不是原地复活。
     /// </summary>
     private Transform ResolveRestartAnchor()
     {
@@ -167,10 +169,17 @@ public class BatterySystem : MonoBehaviour
         Transform anchor = ResolveRestartAnchor();
         if (anchor != null)
         {
-            Vector3 target = anchor.position + restartOffset;
+            Vector3 target = anchor.position + anchor.TransformDirection(restartOffset);
+            Quaternion rot = Quaternion.Euler(0f, anchor.eulerAngles.y, 0f);
             var pm = GetComponentInParent<PlayerMovement>();
-            if (pm != null) pm.TeleportTo(target);
-            else PlayerRef.Teleport(target, transform.rotation);
+            if (pm != null)
+            {
+                pm.TeleportTo(target, rot);
+                pm.SetLook(anchor.eulerAngles.y, restartPitch);
+            }
+            else PlayerRef.Teleport(target, rot);
+            // 场景侧（休眠舱舱盖）据此把状态复位到与开局一致
+            RestartHooks.NotifyTeleport(anchor);
         }
         Battery = restartBattery;
         IsDead = false;

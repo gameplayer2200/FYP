@@ -9,7 +9,7 @@ using UnityEngine;
 /// Director 启动时读它即可拿到 prefab——既保留「Resources 只放加载入口」的分工，
 /// 又让 prefab 归位到敌人预制件目录，且移动/改名 prefab 不会悄悄断掉加载。
 /// </summary>
-[CreateAssetMenu(fileName = "Afterimage07Config", menuName = "门阈行动/电子幽灵配置")]
+[CreateAssetMenu(fileName = "Afterimage07Config", menuName = "FYP/电子幽灵配置")]
 public class Afterimage07Config : ScriptableObject
 {
     [Tooltip("电子幽灵成品 prefab（Assets/Prefab/Enemy/AFTERIMAGE07_GHOST.prefab）")]

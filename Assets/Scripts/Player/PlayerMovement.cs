@@ -26,6 +26,8 @@ public partial class PlayerMovement : MonoBehaviour
     [SerializeField] private Transform camTransform;
     [Tooltip("第一人称相机沿身体前向放在头骨前方的距离（米）。整具机体渲染时靠它把头壳留在镜头后、不遮 UI；胶囊半径 0.30，保持不超过它以防贴墙穿模。")]
     [SerializeField] private float firstPersonForwardOffset = 0.28f;
+    [Tooltip("开局/读档前的初始镜头俯仰（度，正值=低头）。场景可按出生点覆盖（如休眠舱出生朝向舱门）；运行时由鼠标改动。")]
+    [SerializeField] private float startPitch = 12f;
 
     [Header("重力")]
     [SerializeField] private float gravity = -20f;
@@ -81,7 +83,8 @@ public partial class PlayerMovement : MonoBehaviour
         {
             // 相机旋转强制归零：场景里存过的运行时转身（Play 中 Ctrl+S 落盘）曾被
             // yawOff 转嫁逻辑放大成"视角反 180°"，这里不再信任场景数据——
-            // 视线基准=身体朝向，俯仰由鼠标从 camPitch 起步
+            // 视线基准=身体朝向，俯仰由鼠标从 startPitch（场景可覆盖的开局俯仰）起步
+            camPitch = startPitch;
             baseCamLocalPos = camTransform.localPosition;
             camTransform.localRotation = Quaternion.Euler(camPitch, 0f, 0f);
             worldCam = camTransform.GetComponent<Camera>();
@@ -381,7 +384,13 @@ public partial class PlayerMovement : MonoBehaviour
     /// <summary>外部传送（电量重启）：清零速度。穿门请用 PlayerRef.Teleport——那条路要保留动量。</summary>
     public void TeleportTo(Vector3 position)
     {
-        PlayerRef.Teleport(position, transform.rotation);
+        TeleportTo(position, transform.rotation);
+    }
+
+    /// <summary>外部传送并指定朝向（瘫倒重启回休眠舱等需要面朝固定方向的落点）。</summary>
+    public void TeleportTo(Vector3 position, Quaternion rotation)
+    {
+        PlayerRef.Teleport(position, rotation);
         horizontalVel = Vector3.zero;
         knockbackVel = Vector3.zero;
         verticalVelocity = 0f;

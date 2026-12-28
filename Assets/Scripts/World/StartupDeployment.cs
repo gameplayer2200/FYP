@@ -35,6 +35,7 @@ public class StartupDeployment : MonoBehaviour
     private float doneAt = -1f;
     private bool finished;
     private bool ready;          // 画面已经显示出来（第一帧别抢 CrtOverlay 的初始化）
+    private bool selfContained;  // 独立关卡：无需等待任何世界装载
     private readonly HashSet<string> targets = new HashSet<string>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -43,6 +44,13 @@ public class StartupDeployment : MonoBehaviour
         // 主菜单场景里没有玩家也没有门：这时不部署（否则装卸器会把菜单场景记成起始世界），
         // 等菜单把实验室装载出来之后，再由 GameFlow 调 Run() 补上这一次。
         if (GameFlow.InMenu) return;
+        // 官方单世界测试模式：只有主工具栏「单世界测试」按钮为本次 Play 写入授权时才走这里，
+        // 只启动当前世界、不布置加载屏、不等其它世界。普通 Play 与主菜单启动都继续下面的完整开局部署。
+        if (WorldTestMode.IsActive)
+        {
+            WorldStreamer.InitializeSingleWorldTest();
+            return;
+        }
         Run();
     }
 
@@ -61,6 +69,7 @@ public class StartupDeployment : MonoBehaviour
     private void Awake()
     {
         startedAt = Time.unscaledTime;
+        selfContained = FindObjectOfType<SelfContainedLevel>() != null;
         PlayerInputGate.Set(true);       // 先冻住：Awake 早于玩家的第一帧输入
         ThresholdLoadScreen.ShowDeployment();
 
@@ -86,9 +95,13 @@ public class StartupDeployment : MonoBehaviour
             return;
         }
 
+        // 正式会话里没有门的场景（如早期魔方关卡）不会有人替它驱动 Tick；部署器本身主动推一次，
+        // 让所有非测试 Play 都走同一条正式装载链，而不是依赖旧 SelfContainedLevel 旁路。
+        if (!selfContained) WorldStreamer.Tick();
+
         // 第一帧 WorldStreamer 还没跑过 Tick，homeWorld / neighborhood 都是空的，
         // 这一帧只报"正在展开预载窗口"，不要据此判断完成。
-        if (!WorldStreamer.PreloadingReady)
+        if (!selfContained && !WorldStreamer.PreloadingReady)
         {
             ThresholdLoadScreen.SetDeploymentProgress(0.05f);
             return;
@@ -98,24 +111,26 @@ public class StartupDeployment : MonoBehaviour
         // 之后工厂 / 地铁 / 水淹区之间的传送与行走不再有任何装载或激活成本。
         // 四个世界已由主菜单后台预载到 0.9（见 WorldStreamer.TickMenuPreload），这里只付激活；
         // 激活逐个放行、总时长藏在 MinBootSeconds 的开机黑幕里。
-        targets.Clear();
-        foreach (string world in WorldStreamer.PreloadWindow) targets.Add(world);
-        foreach (string world in WorldStreamer.ResidentWorlds) targets.Add(world);
-        if (!string.IsNullOrEmpty(WorldStreamer.RestoreWorld)) targets.Add(WorldStreamer.RestoreWorld);
-
         int total = 0, done = 0;
-        foreach (string world in targets)
+        if (!selfContained)
         {
-            total++;
-            if (WorldStreamer.IsWorldReady(world)) { done++; continue; }
-            // 每帧都请求：forced 在世界就绪后会被清掉，没就绪就继续排队。
-            WorldStreamer.RequestActivation(world);
+            targets.Clear();
+            foreach (string world in WorldStreamer.PreloadWindow) targets.Add(world);
+            foreach (string world in WorldStreamer.ResidentWorlds) targets.Add(world);
+            if (!string.IsNullOrEmpty(WorldStreamer.RestoreWorld)) targets.Add(WorldStreamer.RestoreWorld);
+            foreach (string world in targets)
+            {
+                total++;
+                if (WorldStreamer.IsWorldReady(world)) { done++; continue; }
+                // 每帧都请求：forced 在世界就绪后会被清掉，没就绪就继续排队。
+                WorldStreamer.RequestActivation(world);
+            }
         }
 
-        float progress = total > 0 ? (float)done / total : 1f;
+        float progress = selfContained ? 1f : (total > 0 ? (float)done / total : 1f);
         ThresholdLoadScreen.SetDeploymentProgress(progress * 0.98f);
 
-        bool allReady = done >= total;
+        bool allReady = selfContained || done >= total;
         bool shownLongEnough = Time.unscaledTime - startedAt >= MinBootSeconds;
         bool timedOut = Time.unscaledTime - startedAt > TimeoutSeconds;
         // 读档落位没完成前一直盖着黑幕：玩家不该先瞟一眼实验室出生点再被瞬移到存档世界
@@ -127,9 +142,11 @@ public class StartupDeployment : MonoBehaviour
             ThresholdLoadScreen.SetDeploymentProgress(1f);
             finished = true;
             doneAt = Time.unscaledTime;
-            Debug.Log("[StartupDeployment] 开局部署完成：" + done + "/" + total
-                      + " 个世界就绪，用时 " + (Time.unscaledTime - startedAt).ToString("F1") + "s；音频隔离 "
-                      + WorldAudioGate.Describe());
+            Debug.Log(selfContained
+                ? "[StartupDeployment] 独立关卡就绪（无世界流送目标），用时 " + (Time.unscaledTime - startedAt).ToString("F1") + "s"
+                : "[StartupDeployment] 开局部署完成：" + done + "/" + total
+                  + " 个世界就绪，用时 " + (Time.unscaledTime - startedAt).ToString("F1") + "s；音频隔离 "
+                  + WorldAudioGate.Describe());
         }
     }
 

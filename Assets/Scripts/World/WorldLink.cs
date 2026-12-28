@@ -8,7 +8,7 @@ using UnityEngine;
 /// 而 Unity 无法序列化指向未加载场景中对象的引用。所以它是**本资产的字段**——
 /// 配置数据，而不是代码里的魔法字符串。判据见 docs/adr/0002-cross-scene-refs-are-data.md。
 /// </summary>
-[CreateAssetMenu(fileName = "WorldLink", menuName = "门阈行动/门配对")]
+[CreateAssetMenu(fileName = "WorldLink", menuName = "FYP/门配对")]
 public class WorldLink : ScriptableObject
 {
     [Header("目标世界")]

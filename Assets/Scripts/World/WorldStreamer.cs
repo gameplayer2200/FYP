@@ -274,6 +274,7 @@ public static partial class WorldStreamer
     private static int framesSinceActivate = 999;   // 距上次放行激活过了几帧
     private static int calmFrames;                   // 连续"帧时间正常"的帧数
 
+    private static bool singleWorldTestInitialized; // 本次测试会话已完成单世界账本初始化
     private static string homeWorld;     // 玩家根对象所在场景 = 实验室（起始世界），永不卸载
     private static string currentWorld;  // 玩家物理所在世界（穿门时登记），离开前不卸载
     private static bool ticking;
@@ -352,6 +353,8 @@ public static partial class WorldStreamer
     /// </summary>
     public static void RequestActivation(string world)
     {
+        // 官方单世界测试模式：忽略门的预取/激活请求，不把任何邻世界加入账目。
+        if (WorldTestMode.IsActive) return;
         if (!string.IsNullOrEmpty(world)) forced.Add(world);
     }
 
@@ -393,8 +396,44 @@ public static partial class WorldStreamer
     {
         if (ticking || !PlayerRef.IsReady) return;
         ticking = true;
-        try { TickInner(); }
+        try
+        {
+            if (WorldTestMode.IsActive) TickSingleWorldTest();
+            else TickInner();
+        }
         finally { ticking = false; }
+    }
+
+    /// <summary>
+    /// 官方单世界测试模式的唯一入口（WorldTestMode 判定为直接 Play 任意世界时由部署器调用）。
+    /// 只登记玩家当前所在场景为 home/current，让 WorldPresence、音频和交互 HUD 正常工作；
+    /// 不登记常驻世界、不展开门图、不创建任何异步装载。正式会话永远不会走到这里。
+    /// </summary>
+    public static void InitializeSingleWorldTest()
+    {
+        if (!WorldTestMode.IsActive) return;
+        if (singleWorldTestInitialized && homeWorld != null) { TickSingleWorldTest(); return; }
+        string world = SceneManager.GetActiveScene().name;
+        // 新一轮测试从干净账本开始：即使 Enter Play Mode 关闭域重载，也不继承上一局的预载/常驻。
+        ResetSession();
+        singleWorldTestInitialized = true;
+        homeWorld = world;
+        currentWorld = world;
+        neighborhood.Clear();
+        neighborhood.Add(world);     // 预载窗口只含当前世界；PreloadingReady 为 true，仅作诊断口径
+        neighborhoodOrigin = world;
+        graphDirty = false;
+        WorldPresence.SetHome(world);
+        WorldPresence.SetCurrent(world);
+        WorldAudioGate.Sync(world);
+    }
+
+    private static void TickSingleWorldTest()
+    {
+        if (homeWorld == null) { InitializeSingleWorldTest(); return; }
+        // 测试模式不接受任何装载/激活请求：门脚本的 RequestActivation 只会记进 forced，这里不消费。
+        WorldPresence.SetCurrent(currentWorld ?? homeWorld);
+        WorldAudioGate.Sync(currentWorld ?? homeWorld);
     }
 
     /// <summary>

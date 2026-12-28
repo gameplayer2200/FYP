@@ -12,6 +12,7 @@
 | `production/art/charge-station/charge_pillar_hero.png` | 主视图预览 |
 | `production/art/charge-station/charge_pillar_front.png` | 正视图预览 |
 | `Assets/Art/Props/LabCustom/charge_pillar.glb` | Unity 可直接导入的成品模型（GLB 2.0，纯色 PBR + 自发光，无贴图、无额外灯） |
+| `Assets/Prefab/ChargeStation_Pillar.prefab` | Unity 预制件：GLB 实例 + `ChargeStation` 脚本 + 两块 `BoxCollider`（详见 §6） |
 
 ## 2. 模型概览
 
@@ -21,7 +22,7 @@
   - 宽（含右侧旋钮）**0.560 m**
   - 深（含感应头前伸）**0.678 m**
   - 高 **2.337 m**（含天线；本体顶 2.092 m）
-- **朝向约定**：原点在地面中心，正面（屏幕 / 感应臂所在面）为设计 +Z。脚本内按设计坐标建模，最后统一乘 X 轴 90° 旋转换算到 Blender 世界；**导入 Unity 后该面朝 +X**（glTFast 会做 Z-up→Y-up 换算），若场景实例需要对齐既有朝向，按实现线调整 yaw。
+- **朝向约定**：原点在地面中心，正面（屏幕 / 感应臂所在面）为设计 +Z。脚本内按设计坐标建模，最后统一乘 X 轴 90° 旋转换算到 Blender 世界；**导入 Unity 后该面朝 +Z**（实测 glTFast 导入后的本地包围盒：X ±0.28、Y 0→2.337、Z −0.230→+0.448，感应头凸出在 +Z 侧）。
 
 ## 3. 结构分区（设计坐标 y 为高度）
 
@@ -61,16 +62,17 @@
 - 脉冲弧 `CP_Dock_WaveArc_1..3` 是向掌心方向扩散的能量提示；建议充电时做逐道放大淡出的循环。
 - 能量流短条把能量路径画在机身上，便于玩家读出「手掌 → 感应头 → 电量屏」。
 
-## 6. Unity 装配接口
+## 6. Unity 装配接口（已接入，2026-12-23）
 
-- 导入：`Assets/Art/Props/LabCustom/charge_pillar.glb` 由 glTFast 导入；根节点为 `CP_ROOT_LabPillar_DRAFT`，全部分件挂其下。
-- 现有实验室占位 `Assets/Prefab/ChargeStation.prefab`（外星独眼，scale 100，带 `ChargeStation` 与 `CapsuleCollider r=1`）与 `Assets/Scenes/SpecimenLab.unity` 中的实例 @ (0.068, −1022.45, 0.734) **不在本交付范围内**；更换其视觉属实现线。
-- 接口注意：
-  1. **碰撞体**：原 `CapsuleCollider r=1` 明显大于本模型（0.56 × 0.678 × 2.34 m），接入时应改为贴合包围盒的盒体/胶囊，或按需保留玩法范围。
-  2. **枢轴**：原点在地面中心；若旧实例的枢轴约定不同，按实现线偏移或重设。
-  3. **朝向**：模型正面朝 +X；与旧实例位置/朝向对齐后即可。
-  4. **实验室营地无 `RequiresPower`**（断电红/复明绿只在 Metro）；本模型发光件默认常亮，如需充电状态分档，由实现线驱动自发光。
-  5. 不要改动 GLB 内的共享材质；如需状态色，按 `CP_Lime` 等件单独覆盖或做材质实例。
+- 导入：`Assets/Art/Props/LabCustom/charge_pillar.glb` 由 glTFast 导入（GUID `0533c10b9af8f574b83218267adda857`），材质名 `CP_Acid / CP_Charcoal / CP_Cream / CP_DarkGlass / CP_Hazard / CP_Lime / CP_Orange / CP_Steel`。
+- **新预制件** `Assets/Prefab/ChargeStation_Pillar.prefab`：根节点名 `ChargeStation`，下挂 62 个 GLB 分件；根上挂回 `ChargeStation` 脚本 + 两块贴合 `BoxCollider`：
+  - 主体：center `(0, 1.17, −0.005)`，size `(0.58, 2.34, 0.47)`
+  - 感应头/臂：center `(0, 1.48, 0.30)`，size `(0.34, 0.32, 0.34)`
+- **场景实例**（`Assets/Scenes/SpecimenLab.unity`，根级对象 `ChargeStation`）：世界坐标 `(0.38, −1023.835, 0.98)`，旋转 `(0, 110, 0)`，缩放 `(1,1,1)`。旧的外星独眼实例已替换移除；旧资产 `Assets/Prefab/ChargeStation.prefab` 保留未动，可随时回退。
+- **落位说明**：旧实例根节点悬在地面上方 1.55 m（y −1022.45，地面/圆台碰撞顶 y −1023.80，圆台可见顶面约 −1023.835），且旧外星模型只占前方很浅的位置；新模型原点在地面中心、向后深 0.23 m、向前（感应头）伸至 +0.448 m。因此新实例按原点落地取 y = −1023.835，并从中央反应柱轴线外移（径向距离 1.051 m，柱半径约 0.605 m，主体半宽 0.28 m，净距约 0.13 m）以免插进中央柱；yaw 110° 使正面朝 +X 偏 −Z，正对玩家常活动的圆台东侧/厂门方向。
+- 交互：`ChargeStation` 的 `useRange = 2.5 m`、E 键开关、充电时玩家不可移动等玩法逻辑未改动；交互目标框由子渲染器包围盒中心（约 y −1022.67）计算。
+- 发光件默认常亮（实验室营地无 `RequiresPower`；断电红/复明绿只在 Metro）；如需充电状态分档，由实现线驱动 `CP_Lime` 等自发光。
+- 不要改动 GLB 内的共享材质；如需状态色，按 `CP_Lime` 等件单独覆盖或做材质实例。
 
 ## 7. 复现与版本
 

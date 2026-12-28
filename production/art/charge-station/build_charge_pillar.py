@@ -218,6 +218,11 @@ for ob in list(bpy.data.objects):
         if me is not None and me.users == 0:
             bpy.data.meshes.remove(me)
 
+# 清掉上一轮遗留的 CP_* 成品材质（否则重跑时 WB_* 改名会得到 CP_Charcoal.001）
+for m in list(bpy.data.materials):
+    if m.name.startswith("CP_") and m.users == 0:
+        bpy.data.materials.remove(m)
+
 # 删掉遗留的默认 Cube（不属于模型，避免与充电桩穿插）
 for ob in list(bpy.data.objects):
     if ob.type == "MESH" and not ob.name.startswith("CP_"):

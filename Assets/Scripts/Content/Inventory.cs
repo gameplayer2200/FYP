@@ -81,8 +81,8 @@ public partial class Inventory : MonoBehaviour
 
     private void Awake()
     {
-        // 销毁重复的**组件**而不是整个 GameObject——本脚本与 InventoryUI 同挂 WorldManager，
-        // 早先写的 Destroy(gameObject) 会连带把 WorldManager 和上面的 UI 一起删掉。
+        // 销毁重复的**组件**而不是整个 GameObject——本脚本与 InventoryUI 同挂 player 预制件，
+        // 早先写的 Destroy(gameObject) 会连带把玩家和上面的 UI 一起删掉。
         if (Instance != null && Instance != this) { Destroy(this); return; }
         Instance = this;
         dropOwnerId = GetInstanceID();

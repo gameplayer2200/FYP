@@ -47,6 +47,7 @@ public static partial class WorldStreamer
     public static void ResetSession()
     {
         SceneSwitchPending = false;
+        singleWorldTestInitialized = false;
         restoreWorld = null;
         RestoreBlocked = false;
 

@@ -1,4 +1,4 @@
-# AGENTS.md — 《门阈行动》项目对接手册
+# AGENTS.md — 《门后领域 / THE BEYOND》项目对接手册
 
 > 面向**接手的开发者与 AI agent**。阅读顺序：本文件 → `GLOSSARY.md`（术语强制）→ `Docs/adr/0001~0005`（设计决策）。
 > 文中数值均为**实测 / 代码核对**结论（截至提交 `104f838` + 第六轮素材入库，2026-10-21）。改门 / 传送逻辑前，先读 §4 和 §7。
@@ -7,7 +7,7 @@
 
 ## 0. 项目速览
 
-- **《门阈行动 (Operation: Threshold)》**：第一人称心理恐怖游戏。玩家从实验室接单出发，推开一扇门进入异世界（层域），回收异常物，在归途门锁死前撤回实验室。
+- **《门后领域 (THE BEYOND)》**：第一人称心理恐怖游戏。玩家从实验室接单出发，推开一扇门进入异世界（层域），回收异常物，在归途门锁死前撤回实验室。
 - 当前仓库 = MVP 纵向切片 + Metro / 工厂昼夜双世界玩法闭环：**链式六世界**（实验室 ↔ Metro；实验室 ↔ 工厂昼 ↔ 工厂夜 ↔ 水淹区）、完整门系统（实时取景 + 穿行传送 + 开关同步 + `autoPair` 自动配对）、WorldStreamer 世界装卸裁决、玩家基础（电量 / 降级 / 瘫倒 / 起身）、交互与背包、CRT 终端风 HUD、接单任务板 / 收容图鉴 / 值班播报（电费账单已于 2026-12-12 移除）、**存档 / 读档 + 主菜单 + 暂停与设置**（2026-12-12，规则见 §4「存档规则」，切换流程见 §3 末条）、**电子幽灵 AFTERIMAGE-07 观测异常**（2026-12-22，规则见 `design/art/afterimage07-spec.md`）。
 - 内容方向与扩展规划见 `FYP_Game_Proposal.md`（四支柱：主世界 + 三大世界 + 探索道具 + 异常体道具；单次流程 30~45 分钟）；素材许可规范见 `Docs/ASSET-SOURCING.md`，美术素材盘点（体积 / 引用 / 可回收）见 `Docs/ART-ASSETS.md`。
 
@@ -125,7 +125,7 @@ Assets/Material/     FYP 自制材质
   - **现状豁免**：Metro↔实验室 81m（垂直分层设计）、Flooded↔Metro 1986m（垂直隔离，差 14m 达标线）、FactoryDay 未对槽（x=−4324 历史位置，净距充足不动）；
   - 新世界入链流程：导入场景 → 菜单 `FYP/世界槽位/审计 + 未入槽世界自动归槽` → 复跑审计全 ✅ → 再接门。
   - ⚠️ 实测坑：整世界平移后**子渲染器的 `Renderer.bounds` 在编辑器进程内保留旧缓存**（跨工具调用仍在），世界坐标审计一律用「网格本地包围盒 × localToWorldMatrix 现算」——工具已内置此法，别再手写 bounds 扫描。
-- **物品栏显示规则（2026-12-09 全局约束，2026-12-10 修订）**：物品栏**永远只有五格**，不额外生成格子。探索道具占固定格位；空着的格子按顺序显示随身物料（废料 / 灭火器 / 异常物，同类合并 ×N），物料多于空位时最后一格显示“+N”。没拾取时五格全空，拾取后才有图标，丢下后图标消失。**新增拾取物的统一入口（2026-12-19 定式，别再手工改 InventoryUI）**：探索道具只在 `Assets/Scripts/Core/PlayerGear.cs` 的 `gearDefs` 目录登记一条 `GearDef { key, icon, displayName }` + 在拾取物里调用对应 `Acquire*`，`InventoryUI` 自动按 `icon` 去 `Assets/Resources/UI/Icons/<icon>.png` 加载并显示，**禁止再往 `InventoryUI.Build.cs` 手写 `slotIcons[...]`**；废料 / 异常物在拾取时传图标键（`AddScrap(icon,...)` / 固定 `floppy`）。图标文件用菜单 `FYP/UI/烘焙道具图标` 或 `ItemIconBaker` 渲染（新增图标记得同步加进 `BakeAll` 与 `InventoryArt.LoadIcon` 可读的目录）。图标缺失时 `InventoryUI` 会报错并用默认图标兜底，但**拾取后看不到图标 / 额外加格仍是缺陷**。
+- **物品栏显示规则（2026-12-09 全局约束，2026-12-10 修订）**：`Inventory` 与 `InventoryUI` 均挂在 `Assets/Prefab/player.prefab` 根对象上（2026-12-27 从 `SpecimenLab` 的 `WorldManager` 迁来），`InventoryUI` 运行时自建 `InventoryCanvas`，因此从任意场景直接 Play 都能看到五格。物品栏**永远只有五格**，不额外生成格子。探索道具占固定格位；空着的格子按顺序显示随身物料（废料 / 灭火器 / 异常物，同类合并 ×N），物料多于空位时最后一格显示“+N”。没拾取时五格全空，拾取后才有图标，丢下后图标消失。**新增拾取物的统一入口（2026-12-19 定式，别再手工改 InventoryUI）**：探索道具只在 `Assets/Scripts/Core/PlayerGear.cs` 的 `gearDefs` 目录登记一条 `GearDef { key, icon, displayName }` + 在拾取物里调用对应 `Acquire*`，`InventoryUI` 自动按 `icon` 去 `Assets/Resources/UI/Icons/<icon>.png` 加载并显示，**禁止再往 `InventoryUI.Build.cs` 手写 `slotIcons[...]`**；废料 / 异常物在拾取时传图标键（`AddScrap(icon,...)` / 固定 `floppy`）。图标文件用菜单 `FYP/UI/烘焙道具图标` 或 `ItemIconBaker` 渲染（新增图标记得同步加进 `BakeAll` 与 `InventoryArt.LoadIcon` 可读的目录）。图标缺失时 `InventoryUI` 会报错并用默认图标兜底，但**拾取后看不到图标 / 额外加格仍是缺陷**。
 - 回收商店（`Assets/Scripts/World/SalvageShop.cs`）：手电筒 / 扫描器 / 任务面板**只从商店购买**，点数来自废料 → 收容台回收（`SalvageLedger`）；实验室内挂 `InteractionLabel` 的 `shop` 物件是唯一入口。
 - **存档规则（2026-12-12 定式）**：
   - 文件：`persistentDataPath/save_1.json … save_3.json`（三个档位，`SaveSystem.SlotCount = 3`；本机 = `%USERPROFILE%\AppData\LocalLow\DefaultCompany\1234\`）。旧的单档 `save.json` 首次访问时自动改名为 `save_1.json`（仅当 `save_1.json` 不存在）。分节登记：`SaveSystem.Register(ISaveSection)`，现有三节——`"core"`（装备持有 `PlayerGear` + 回收点数 `SalvageLedger`）、`"inventory"`（收容图鉴）、`"player"`（电量）。要存新状态 = 在**它所属的程序集**里写一个分节并在 `SubsystemRegistration` 登记；Core 不反向引用上层状态。设置另存 `settings.json`，与存档互不影响。
@@ -240,6 +240,9 @@ return ok + " :: " + (string)args[0];
 钩子原文保留在 `.git/hooks/pre-commit.disabled`，需要恢复就把文件名改回 `pre-commit`。
 原来的意图仍然算**建议**而非硬性限制：单个 `.cs` 别长期长到几十 KB，按职责拆开更好读。
 注意 `.git/hooks/` 不纳入版本控制——队友和 CI 本来就没有这条约束。
+
+**编辑器菜单约束**（2026-12-23 用户明令）：不准擅自新增 Unity 顶部菜单 / 工具栏入口或 `CreateAssetMenu` 菜单根；
+确实需要新菜单时一律挂在既有的 `FYP/` 下，且**必须先经用户明确同意**再写。禁止用游戏名作菜单根。
 
 写新函数、新规则前，先搜项目里有没有现成的。
 
