@@ -98,33 +98,6 @@ public class OrderBoard : MonoBehaviour
             }
         }
     }
-    private static string WorldDisplay(string sceneName)
-    {
-        switch (sceneName)
-        {
-            case "SpecimenLab": return "实验室";
-            case "Metro": return "Metro 站";
-            case "Factory":
-            case "FactoryDay":
-            case "FactoryNight":
-                return FactoryShift.Current == FactoryShift.Phase.Day ? "工厂·昼" : "工厂·夜";
-            case "Flooded_Grounds": return "水淹区";
-            case "Shrine": return "荒废神社";
-            case "OfficePack": return "废弃办公层";
-            case "Laboratory": return "废弃实验室";
-            case "Shrine_game": return "荒废神社";
-            case "OfficePack_game": return "废弃办公层";
-            default: return string.IsNullOrEmpty(sceneName) ? "层域" : sceneName;
-        }
-    }
-
-    private static string WorldNameForDisplay(string sceneName)
-    {
-        if (GlitchState.Active == GlitchState.Kind.WorldName && !string.IsNullOrEmpty(GlitchState.WorldAlias))
-            return GlitchState.WorldAlias;
-        return WorldDisplay(sceneName);
-    }
-
     private static bool IsFactoryWorld(string sceneName)
     {
         return sceneName == "Factory" || sceneName == "FactoryDay" || sceneName == "FactoryNight";

@@ -59,9 +59,9 @@ public partial class FreeTwistMazeController
         if (palmPhaseActive) DrawPlayerTwoDimensionalHud(); // 玩家二维化独立状态条，与任务板是否开启无关
         // 项目规矩：右上任务终端是任务提示板道具的显示面；玩家没有用任务板（F 开机）时绝不显示。
         if (!PlayerGear.OrderTerminalOn) { netScale = 0f; return; }
-        if (!levelComplete && !held && !collapsed) return;
-        if (!levelComplete && PlayerInputGate.Locked && !held) return;
-        if (collapsing && !levelComplete) return;
+        if (!held && !collapsed) return;
+        if (PlayerInputGate.Locked && !held) return;
+        if (collapsing) return;
 
         // 以下尺寸/字体层级直接对齐 OrderBoard：W=440、padX=12、标题栏 30、页脚 24、底边距 8。
         float W = CrtTheme.Px(440f);
@@ -78,17 +78,7 @@ public partial class FreeTwistMazeController
         var footStyle = CrtTheme.Style(11, CrtTheme.InkFaint, false);
         var detailStyle = CrtTheme.Style(11, CrtTheme.InkDim, true);
 
-        if (levelComplete)
-        {
-            AddHudRow(rows, "> 核验完成 · CUBE-03 六面归一", CrtTheme.Style(14, CrtTheme.Done, true, false, TextAnchor.UpperLeft, false, true), w, 4f);
-            AddHudRow(rows, "  核验结果 PASS · 异常状态 已解除", metaStyle, w, 3f);
-            AddHudRow(rows, "  回收物 掌心魔方（6 cm）· 斜转核验项目关闭", dataStyle, w, 4f);
-            AddHudRow(rows, "> 产物已随行，核验流程结束。", CrtTheme.Style(13, CrtTheme.Done, true), w, 4f);
-            footer = "[归档] 掌心魔方已登记 · 流程结束";
-            AddHudRow(detailRows, "  六面内墙、台面圆盘与立体魔方已完成校准并坍缩。", detailStyle, w, 3f);
-            AddHudRow(detailRows, "  回收物：掌心魔方（6 cm）· 核验编号 CUBE-03 · 结果 PASS", detailStyle, w, 2f);
-        }
-        else if (collapsed)
+        if (collapsed)
         {
             AddHudRow(rows, "> 核验项目 CUBE-03 · 产物回收", titleStyle, w, 4f);
             AddHudRow(rows, "  状态 六面归一 · 巨魔方坍缩完成", metaStyle, w, 3f);
@@ -149,7 +139,7 @@ public partial class FreeTwistMazeController
             // 图直接画在终端板面上，无独立卡片/边框；只保留与任务板一致的留白节奏。
             DrawNet(panel.x + panel.width * 0.5f, y + Rpx + CrtTheme.Px(6f), Rpx);
         }
-        else if (!collapsed && !levelComplete) { netScale = 0f; }
+        else { netScale = 0f; }
     }
 
     private static Texture2D dotTexture;

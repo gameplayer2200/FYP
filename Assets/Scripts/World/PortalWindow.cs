@@ -20,20 +20,11 @@ using UnityEngine.SceneManagement;
 /// ── 职责边界 ─────────────────────────────────────────────────────────
 /// 传送门实现仅此一处（docs/adr/0001）；世界场景的装载/卸载由 WorldStreamer
 /// 按需求统一裁决（docs/adr/0003 复查后的收敛点），本类只管取景、穿行与开合同步。
-/// 配置全部来自门配对资产 WorldLink，代码里不再有场景名/门名的魔法字符串。
+/// 配对信息由门名约定 / 一键配对写入的显式配对在运行时解析，不再有 WorldLink 资产。
 /// </summary>
 [DisallowMultipleComponent]
 public class PortalWindow : MonoBehaviour
 {
-    [Header("门配对")]
-    [Tooltip("本门通往哪个世界、对面是哪扇门。autoPair 开启时不需要指定。")]
-    [SerializeField] private WorldLink link;
-
-    [Header("自动配对（方案 B：挪门后零操作）")]
-    [Tooltip("勾选后门配对信息（目标世界、目标门、朝向差）完全由门名运行时推导，" +
-             "不再需要 WorldLink 资产。挪门、改朝向后无需任何手动操作。")]
-    [SerializeField] private bool autoPair = true;
-
     // ── 一键配对写入的显式配对（比门名推导更硬，供 FYP/门配对 工具填） ──
     // 为什么要有它：同名两扇互配（主门 X / 副门 X-A）里，副门只有名字推不出"主门在哪个世界"——
     // 它需要知道全工程的门分布，运行时不具备。工具扫描全部场景后把答案写在这里，
@@ -50,7 +41,7 @@ public class PortalWindow : MonoBehaviour
     /// </summary>
     private string runtimePartnerScene;
 
-    [Header("取景参数（Link 为空时的兜底值）")]
+    [Header("取景参数")]
     [SerializeField] private int rtHeight = 720;
     [SerializeField] private float farClip = 200f;
     [SerializeField] private float nearClip = 0.05f;
@@ -176,7 +167,7 @@ public class PortalWindow : MonoBehaviour
     /// <summary>
     /// 初始化已判定失败（目标世界里找不到配对门 / 找不到门洞平面）。
     /// 一旦置位就彻底放弃：否则 ready 永远为 false，Update 会每帧重试并刷屏报错。
-    /// 典型场景：对面那扇门被删掉或挪到了别的场景，但本门的 WorldLink 还指着旧位置。
+    /// 典型场景：对面那扇门被删掉或挪到了别的场景。
     /// </summary>
     private bool failed;
 
@@ -220,14 +211,9 @@ public class PortalWindow : MonoBehaviour
     private void Awake()
     {
         if (srcFrame == null) srcFrame = transform;
-        if (!autoPair && link == null)
-        {
-            Debug.LogError("[PortalWindow] 未指定门配对（WorldLink）且 autoPair 关闭，本门不会工作。", this);
-            return;
-        }
         srcPlane = FindOpening(srcFrame);
         if (srcPlane == null)
-            Debug.LogError("[PortalWindow] 找不到门洞平面 " + ResolvedOpeningPath + "（挂在 " + srcFrame.name + " 下）", this);
+            Debug.LogError("[PortalWindow] 找不到门洞平面 " + openingPath + "（挂在 " + srcFrame.name + " 下）", this);
     }
 
     private void OnEnable()
@@ -243,7 +229,7 @@ public class PortalWindow : MonoBehaviour
     // 先按配置路径找，找不到就退化为「子树里名字含 plane 的节点」
     private Transform FindOpening(Transform doorRoot)
     {
-        var t = doorRoot.Find(ResolvedOpeningPath);
+        var t = doorRoot.Find(openingPath);
         if (t != null) return t;
         foreach (var c in doorRoot.GetComponentsInChildren<Transform>(true))
             if (c != doorRoot && c.name.ToLower().Contains("plane")) return c;
@@ -257,7 +243,7 @@ public class PortalWindow : MonoBehaviour
     public string TargetWorldName { get { return ResolvedWorldSceneName; } }
 
     /// <summary>本门的预载半径（米）：世界流送器据此决定何时装载目标世界。</summary>
-    public float PreloadRadius { get { return ResolvedPreloadRadius; } }
+    public float PreloadRadius { get { return preloadRadius; } }
 
     /// <summary>本门根节点：世界流送器用它量"玩家离本门多远"。</summary>
     public Transform SrcFrame { get { return srcFrame; } }
@@ -274,7 +260,7 @@ public class PortalWindow : MonoBehaviour
     /// <summary>走的真渲染分支的总帧数（含照片模式下偶尔的重拍）。诊断用。</summary>
     public int LiveRenders { get { return liveRenders; } }
 
-    // ── 方案 B：统一解析（autoPair 时推导，否则用 Link） ──
+    // ── 统一解析（门名推导 / 显式配对 / 跨场景自愈） ──
     // pairKey 校验"这扇门没被改名"：一键配对写下的 explicit 配对只对当时的门名有效，
     // 改名后必须作废退回门名推导，否则会指着一个已经不存在的门。
     private bool HasExplicitPair
@@ -291,7 +277,6 @@ public class PortalWindow : MonoBehaviour
     {
         get
         {
-            if (!autoPair) return link != null ? link.WorldSceneName : null;
             if (HasExplicitPair) return pairPartnerScene;
             if (!string.IsNullOrEmpty(runtimePartnerScene)) return runtimePartnerScene;
             return DerivePartnerScene();
@@ -302,19 +287,10 @@ public class PortalWindow : MonoBehaviour
     {
         get
         {
-            if (!autoPair) return link != null ? link.WorldDoorName : null;
             if (HasExplicitPair && !string.IsNullOrEmpty(pairPartnerDoor)) return pairPartnerDoor;
             return DerivePartnerDoor();
         }
     }
-
-    private bool ResolvedMapYaw180 { get { return autoPair ? derivedMapYaw180 : (link != null ? link.MapYaw180 : false); } }
-    private string ResolvedOpeningPath { get { return link != null && !string.IsNullOrEmpty(link.OpeningPath) ? link.OpeningPath : openingPath; } }
-    private int ResolvedRtHeight { get { return link != null ? link.RtHeight : rtHeight; } }
-    private float ResolvedFarClip { get { return link != null ? link.FarClip : farClip; } }
-    private float ResolvedNearClip { get { return link != null ? link.NearClip : nearClip; } }
-    private float ResolvedPreloadRadius { get { return link != null ? link.PreloadRadius : preloadRadius; } }
-    private bool ResolvedMirrorU { get { return link != null ? link.MirrorU : mirrorU; } }
 
     // ─────────────────────────────────────────────────────────────
     // 等待目标世界：装载/卸载由 WorldStreamer 按需求裁决（见其类注释），
@@ -328,7 +304,6 @@ public class PortalWindow : MonoBehaviour
             DumpAll();
         }
         if (srcFrame == null) return;
-        if (!autoPair && link == null) return;
         if (!PlayerRef.IsReady) return;
 
         WorldStreamer.Tick();   // 每帧一次装载/卸载裁决（幂等：多扇门重复调用无副作用）
@@ -338,7 +313,7 @@ public class PortalWindow : MonoBehaviour
         if (ready || failed) return;
 
         // 玩家还远就不建立取景。半径由门配对配置；≤0 表示开局立即建立
-        float radius = ResolvedPreloadRadius;
+        float radius = preloadRadius;
         if (radius > 0f && (PlayerRef.Root.position - srcFrame.position).sqrMagnitude > radius * radius) return;
 
         // 目标世界可能已由其它门装好——优先复用，绝不重复加载
@@ -403,7 +378,7 @@ public class PortalWindow : MonoBehaviour
             return;
         }
 
-        // 自配对护栏：门名（或用错配置的 WorldLink）把"目标世界"指到了本门自己所在的世界，
+        // 自配对护栏：门名把"目标世界"指到了本门自己所在的世界，
         // 于是配对门被找成它自己 —— 穿行时落点会落在**门背面 0.02m**，也就是挂门的那堵墙里，
         // 表现为"穿模 / 被墙挤出去 / 掉出世界"，而且这扇门永远回不到对面世界。
         if (scene == gameObject.scene)
@@ -418,10 +393,10 @@ public class PortalWindow : MonoBehaviour
         // 方案 B：运行时根据两扇门朝向差判定 mapYaw180
         DeriveMapYaw180(destFrame);
 
-        destPlane = destFrame.Find(ResolvedOpeningPath);
+        destPlane = destFrame.Find(openingPath);
         if (destPlane == null)
         {
-            Debug.LogError("[PortalWindow] 目标门找不到门洞平面：" + ResolvedOpeningPath, this);
+            Debug.LogError("[PortalWindow] 目标门找不到门洞平面：" + openingPath, this);
             failed = true;
             return;
         }
@@ -467,7 +442,7 @@ public class PortalWindow : MonoBehaviour
     /// <summary>
     /// 在已加载的目标场景里按名字找门。
     /// 这里保留按名字找是**刻意的**：门配对天然跨场景，而 Unity 无法序列化指向未加载
-    /// 场景中对象的引用。名字来自命名约定或 WorldLink 资产（配置数据），不是代码里的魔法字符串。
+    /// 场景中对象的引用。名字来自门名命名约定（配置数据），不是代码里的魔法字符串。
     /// 见 docs/adr/0002-cross-scene-refs-are-data.md。
     ///
     /// 三种匹配，从严到松：
@@ -771,14 +746,14 @@ public class PortalWindow : MonoBehaviour
     // ─────────────────────────────────────────────────────────────
     private Vector3 MapLocalPoint(Vector3 srcLocal)
     {
-        return ResolvedMapYaw180
+        return derivedMapYaw180
             ? new Vector3(-srcLocal.x, srcLocal.y, -srcLocal.z)
             : srcLocal;
     }
 
     private Vector3 MapLocalDirection(Vector3 srcLocalDir)
     {
-        return ResolvedMapYaw180
+        return derivedMapYaw180
             ? new Vector3(-srcLocalDir.x, srcLocalDir.y, -srcLocalDir.z)
             : srcLocalDir;
     }
@@ -803,8 +778,8 @@ public class PortalWindow : MonoBehaviour
         // 取景渲染距离 = preloadRadius × 2。
         // 但 preloadRadius ≤0 表示"开局即加载的常驻世界"，乘出来是 0 会让门洞**永远不渲染**，
         // 所以这种情况用一个够大的固定值兜底（常驻世界的取景本来就该一直可见）。
-        float renderRadius = ResolvedPreloadRadius > 0f
-            ? ResolvedPreloadRadius * 2f
+        float renderRadius = preloadRadius > 0f
+            ? preloadRadius * 2f
             : ResidentRenderRadius;
         if ((playerCam.transform.position - srcFrame.position).sqrMagnitude > renderRadius * renderRadius)
             return; // 离得远就不渲染取景，省性能
@@ -940,7 +915,7 @@ public class PortalWindow : MonoBehaviour
         float aspect = Mathf.Max(0.1f,
             (srcCorners[1] - srcCorners[0]).magnitude / Mathf.Max(0.05f, (srcCorners[3] - srcCorners[0]).magnitude));
         rtAspect = aspect;
-        int h = ResolvedRtHeight;
+        int h = rtHeight;
         rt = PortalRtPool.Get(Mathf.RoundToInt(h * aspect), h);
         currentRtHeight = h;
     }
@@ -975,7 +950,7 @@ public class PortalWindow : MonoBehaviour
 
         // 门洞在屏幕上实际占多少像素 → 这就是需要的 RT 高度
         int wanted = Mathf.CeilToInt(screenFraction * playerCam.pixelHeight);
-        int minH = ResolvedRtHeight;
+        int minH = rtHeight;
         int maxH = Mathf.Max(minH, maxRtHeight);
         wanted = Mathf.Clamp(wanted, minH, maxH);
 
@@ -1201,7 +1176,7 @@ public class PortalWindow : MonoBehaviour
         quadMat.SetVector("_Origin", srcCorners[1]);   // u=0 的那个角（本约定下 = 门局部 +X 侧）
         quadMat.SetVector("_UDir", new Vector4(uDir.x, uDir.y, uDir.z, uLen));
         quadMat.SetVector("_VDir", new Vector4(vDir.x, vDir.y, vDir.z, vLen));
-        quadMat.SetFloat("_MirrorU", ResolvedMirrorU ? 1f : 0f);
+        quadMat.SetFloat("_MirrorU", mirrorU ? 1f : 0f);
     }
 
     private void BuildCamera()
@@ -1210,8 +1185,8 @@ public class PortalWindow : MonoBehaviour
         go.transform.SetParent(transform, false);
         portalCam = go.AddComponent<Camera>();
         portalCam.targetTexture = rt;
-        portalCam.nearClipPlane = ResolvedNearClip;
-        portalCam.farClipPlane = ResolvedFarClip;
+        portalCam.nearClipPlane = nearClip;
+        portalCam.farClipPlane = farClip;
         portalCam.enabled = false;      // 手动 Render，便于藏门
         portalCam.allowHDR = false;
         portalCam.allowMSAA = false;
@@ -1268,9 +1243,9 @@ public class PortalWindow : MonoBehaviour
         if (!IsFinite(minX) || !IsFinite(maxX) || !IsFinite(minY) || !IsFinite(maxY) || !IsFinite(planeZ)) return;
         if (maxX - minX < 1e-4f || maxY - minY < 1e-4f) return;
 
-        float d2 = Mathf.Max(ResolvedNearClip * 1.01f, Mathf.Abs(planeZ));
-        float s = ResolvedNearClip / d2;
-        var proj = Matrix4x4.Frustum(minX * s, maxX * s, minY * s, maxY * s, ResolvedNearClip, ResolvedFarClip);
+        float d2 = Mathf.Max(nearClip * 1.01f, Mathf.Abs(planeZ));
+        float s = nearClip / d2;
+        var proj = Matrix4x4.Frustum(minX * s, maxX * s, minY * s, maxY * s, nearClip, farClip);
         // Frustum 本身不会抛错，但 NaN 会悄悄进去；这里再校验一次整体
         if (!IsFinite(proj.m00) || !IsFinite(proj.m11) || !IsFinite(proj.m22) || !IsFinite(proj.m23)) return;
         portalCam.projectionMatrix = proj;
@@ -1892,7 +1867,7 @@ public class PortalWindow : MonoBehaviour
     /// </summary>
     private void DeriveMapYaw180(Transform partnerFrame)
     {
-        if (!autoPair || partnerFrame == null || srcFrame == null) return;
+        if (partnerFrame == null || srcFrame == null) return;
         derivedMapYaw180 = true;
     }
 
@@ -1969,7 +1944,7 @@ public class PortalWindow : MonoBehaviour
             Vector3 uDir = new Vector3(ud.x, ud.y, ud.z);
             Vector3 vDir = new Vector3(vd.x, vd.y, vd.z);
             float align = Vector3.Dot(uDir, portalCam.transform.right);
-            if (ResolvedMirrorU) align = -align;
+            if (mirrorU) align = -align;
             float uLen = (srcCorners[0] - srcCorners[1]).magnitude;
             float vLen = (srcCorners[3] - srcCorners[0]).magnitude;
             bool scaleOk = Mathf.Abs(uDir.magnitude - 1f) < 0.001f && Mathf.Abs(vDir.magnitude - 1f) < 0.001f
@@ -1992,7 +1967,7 @@ public class PortalWindow : MonoBehaviour
         if (!ready || !showDebugOsd) return;
         GUI.color = Color.white;
         GUI.Label(new Rect(20f, Screen.height - 96f, 700f, 20f),
-            "PortalWindow  " + ResolvedWorldSceneName + "  映射Y180=" + ResolvedMapYaw180
-            + "  镜像U=" + ResolvedMirrorU + "  RT=" + rt.width + "x" + rt.height);
+            "PortalWindow  " + ResolvedWorldSceneName + "  映射Y180=" + derivedMapYaw180
+            + "  镜像U=" + mirrorU + "  RT=" + rt.width + "x" + rt.height);
     }
 }

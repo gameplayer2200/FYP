@@ -273,18 +273,15 @@ public class Afterimage07Ghost : MonoBehaviour
     /// <summary>刚进入吸取半径时，强制熄灭正在开启的电量道具并给一次提示。</summary>
     private void ForcePowerGearOff()
     {
-        bool changed = false;
         if (PlayerGear.FlashlightOn)
         {
             var fl = FindOnPlayer<Flashlight>();
             if (fl != null) fl.ForceOff(); else PlayerGear.SetFlashlight(false);
-            changed = true;
         }
         if (PlayerGear.OrderTerminalOn)
         {
             var ot = FindOnPlayer<OrderTerminal>();
             if (ot != null) ot.ForceOff(); else PlayerGear.SetOrderTerminal(false);
-            changed = true;
         }
         if (Time.time - lastPowerOffHint >= powerOffHintCooldown * 0.5f)
         {

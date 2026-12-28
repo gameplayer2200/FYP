@@ -11,11 +11,6 @@ public sealed class DimensionalPlayerDecal : MonoBehaviour
     private Transform sticker; private Material decalMaterial; private Renderer[] bodyRenderers; private bool[] bodyWasEnabled;
     private Camera cam; private bool camHadOrtho; private float camOrthoSize; private Vector3 camLocalPos; private Quaternion camLocalRot;
     private CharacterController controller; private float groundY; private float age; private bool active; private bool restored;
-    public static bool IsShowing { get { return live != null && live.active; } }
-    public float Age { get { return age; } }
-    public float GroundY { get { return groundY; } }
-    public Vector3 DecalWorldPosition { get { return sticker != null ? sticker.position : Vector3.zero; } }
-    public Vector3 CameraWorldPosition { get { return cam != null ? cam.transform.position : Vector3.zero; } }
 
     public static void Show()
     {

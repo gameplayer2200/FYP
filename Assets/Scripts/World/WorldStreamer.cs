@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 /// <summary>
 /// 世界流送：统一裁决"哪个世界现在装载、哪个世界该卸下、什么时候可以激活"。
 ///
-/// 分工：门配对（WorldLink / autoPair）只描述"谁通往谁"，PortalWindow 只负责取景与穿行；
+/// 分工：门配对（门名约定 / 显式配对）只描述"谁通往谁"，PortalWindow 只负责取景与穿行；
 /// 场景的装卸集中在这里，规则四条——
 ///   1) 邻近预载：从玩家**当前世界**沿门图向外 PreloadHops 跳（默认 1 跳）的世界，
 ///      以及玩家进入某扇门 preloadRadius 内的世界，开始**预载**；

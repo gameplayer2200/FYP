@@ -1,11 +1,9 @@
-using System;
 using UnityEngine;
 
 /// <summary>复原后拾得的掌心魔方作为独立珍品进入物品栏；可交收容台作为高价异常珍品回收，瘫倒时不会丢失。</summary>
 public partial class Inventory
 {
     public bool HasPalmCube { get; private set; }
-    public static event Action<bool> OnPalmCubeChanged;
 
     /// <summary>把掌心魔方收入物品栏（一格、不重复）。五格已满则失败。</summary>
     public bool AddPalmCube()
@@ -13,7 +11,6 @@ public partial class Inventory
         if (HasPalmCube) return true;
         if (SlotsFull) return false;
         HasPalmCube = true;
-        if (OnPalmCubeChanged != null) OnPalmCubeChanged(true);
         return true;
     }
 
@@ -28,7 +25,6 @@ public partial class Inventory
     {
         if (!HasPalmCube || StagedPalmCube) return false;
         HasPalmCube = false; StagedPalmCube = true;
-        if (OnPalmCubeChanged != null) OnPalmCubeChanged(false);
         return true;
     }
 

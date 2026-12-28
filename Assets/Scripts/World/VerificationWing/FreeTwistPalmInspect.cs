@@ -11,15 +11,7 @@ public partial class FreeTwistMazeController
     private int inspectArmedFrame = -1; private Vector3 inspectLastMouse; private Quaternion palmInspectRotation = Quaternion.identity;
     private Light palmInspectLight;
     private int palmPhaseCharges = PalmPhaseMaxCharges; private float palmPhaseRemaining; private bool palmPhaseActive;
-    private Camera phaseSavedCamera; private bool phaseHadOrtho, phaseViewCaptured; private float phaseSavedOrthoSize;
     private static readonly Color InspectWarmLight = new Color(1f, 0.965f, 0.91f);
-
-    public bool IsInspectingPalm { get { return inspectingPalm; } }
-    public bool IsPlayerTwoDimensional { get { return palmPhaseActive; } }
-    public bool IsPalmPhaseActive { get { return palmPhaseActive; } }
-    public float PalmPhaseRemaining { get { return palmPhaseRemaining; } }
-    public int PalmPhaseCharges { get { return palmPhaseCharges; } }
-    public bool IsDiscInteractionRetired { get { return discInteractionRetired; } }
 
     private void RetireDiscInteraction()
     {
@@ -30,7 +22,7 @@ public partial class FreeTwistMazeController
 
     private void InteractCollapsedPalm()
     {
-        if (exiting || collapsing || inspectingPalm || palmPhaseActive) return;
+        if (collapsing || inspectingPalm || palmPhaseActive) return;
         bool already = false; if (!TryStorePalmCubeItem(out already)) { HintToast.Show("物品栏已满", 2f); return; }
         RetireDiscInteraction(); BeginPalmInspect();
 
@@ -39,7 +31,7 @@ public partial class FreeTwistMazeController
     private void BeginPalmInspect()
     {
         if (inspectingPalm || collapsing || palmPhaseActive || !HasStoredPalmCubeItem()) return;
-        inspectingPalm = true; inspectDragging = false; holdingItem = false; inspectArmedFrame = Time.frameCount + 1;
+        inspectingPalm = true; inspectDragging = false; inspectArmedFrame = Time.frameCount + 1;
         Transform extRoot = externalCube != null ? externalCube : transform; SetItemVisible(true); extRoot.localScale = Vector3.one * PalmInspectScale;
         Camera cam = PlayerRef.Camera; if (cam != null) palmInspectRotation = cam.transform.rotation * Quaternion.Euler(18f, 31f, -7f);
         EnsurePalmInspectLight(); if (palmInspectLight != null) { palmInspectLight.enabled = true; palmInspectLight.color = InspectWarmLight; palmInspectLight.intensity = 1.15f; palmInspectLight.range = 2.4f; }

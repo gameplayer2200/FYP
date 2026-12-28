@@ -26,7 +26,7 @@ using UnityEngine.SceneManagement;
 /// 3) 把配对结果**写进门的序列化字段**（`pairKey` / `pairPartnerScene` / `pairPartnerDoor`），
 ///    运行时直接读，不再靠名字猜——副门光看名字推不出主门在哪个世界；
 /// 4) 把新世界补进 Build Settings（不加进去 WorldStreamer 根本装载不了它）；
-/// 5) 把每扇门的 PortalWindow 参数归一化（autoPair / backSlot / openingPath /
+/// 5) 把每扇门的 PortalWindow 参数归一化（backSlot / openingPath /
 ///    showDebugOsd / 取景参数 / 穿行参数 / srcFrame）——新建的门不用再手动调；
 /// 6) 给新世界在 TagManager 里登记 `World_{场景名}` 图层（光影隔离用）；
 /// 7) 保存所有涉及的门场景。
@@ -320,8 +320,6 @@ public static class DoorLinkAutoRepair
         var so = new SerializedObject(pw);
         bool changed = false;
 
-        changed |= SetBool(so, "autoPair", true);
-        changed |= SetObject(so, "link", null);
         changed |= SetObject(so, "srcFrame", d.t);
         changed |= SetString(so, "openingPath", "Cube.001/Plane");
         changed |= SetInt(so, "backSlot", 0);

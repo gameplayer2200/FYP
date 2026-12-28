@@ -65,7 +65,6 @@ public partial class SpecimenDeposit : MonoBehaviour, IInteractable
     }
 
     private bool busy;              // 动画进行中（防重入 / 防状态错乱）
-    private bool lidOpen = true;    // 常态开盖：箱子一直敞着，玩家走过来就能放东西
     private InteractionLabel label; // 交互提示(可运行时改,让两段式有明确文案)
     private Quaternion lidClosedRot, lidOpenRot;
     private Quaternion[] claspClosedRot, claspOpenRot;
@@ -94,7 +93,6 @@ public partial class SpecimenDeposit : MonoBehaviour, IInteractable
         // 常态是「开盖」，所以用开盖片段末帧把姿态校到打开位。
         // 场景里存的 rest 姿态不可信（Prop_Chest 的 rest 恰好是开着的，但换模型就未必）。
         if (HasLidClip && lidOpenClip.length > 0f) lidOpenClip.SampleAnimation(gameObject, lidOpenClip.length);
-        lidOpen = true;
         EnsureAnchor();
         UpdateLabel();
     }

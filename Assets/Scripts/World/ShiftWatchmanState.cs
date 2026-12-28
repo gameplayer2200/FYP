@@ -32,9 +32,6 @@ public class ShiftWatchmanState : MonoBehaviour
     [Header("提灯（玩家拾取后）")]
     [Tooltip("带灯模型 + 点光的预制件；留空则只给提示不生成灯")]
     [SerializeField] private GameObject carryLanternPrefab;
-    [SerializeField] private Vector3 carryLocalPos = new Vector3(-0.40f, -0.24f, 0.62f);
-    [SerializeField] private Vector3 carryLocalEuler = new Vector3(0f, 20f, 0f);
-    [SerializeField] private float carryScale = 0.9f;
     [SerializeField] private float carryLightIntensity = 2.2f;
     [SerializeField] private float carryLightRange = 9f;
 
@@ -62,8 +59,6 @@ public class ShiftWatchmanState : MonoBehaviour
     public bool IsDead { get { return dead; } }
     public bool IsStunned { get { return Time.time < stunUntil; } }
     public bool LanternTaken { get { return lanternTaken; } }
-    public float Health { get { return health; } }
-    public float MaxHealth { get { return maxHealth; } }
 
     private void Awake()
     {

@@ -23,8 +23,6 @@ public static class CubeLevelBuilder
     public const float RootScale = 3.0f;
     /// <summary>独立圆盘保持原物理尺寸，不跟巨魔方一起放大；放在放大后巨魔方真实几何中心=根位置。</summary>
     public const float ConsoleScale = 2.1f;
-    /// <summary>中心台保持在 FBX 原始本地 Z=0：Console 的枢轴就是巨魔方几何中心，不再为迁就站高而挪动它。</summary>
-    public const float ConsoleLocalZ = 0f;
     /// <summary>透明活动舱：底板在盘面下方8cm，半径4.4m的方形舱体，四周与顶部同样透明且带碰撞。</summary>
     public const float GlassHalfExtent = 3.6f;
     public const float GlassThickness = 0.06f;
@@ -100,25 +98,14 @@ public static class CubeLevelBuilder
         controller.mazeRoot = mt;
         controller.externalCube = null;
         controller.consoleRoot = consoleInstance;
-        controller.scrambleSteps = 6; // 六次随机转层打乱（真实环-层映射）
+        controller.scrambleSteps = 6; // 六次随机环移动打乱
         controller.placePlayerInside = true;
-        controller.requirePortalEntry = false; // 玩家就在世界内部开场，不再搭腔外甲板
-        controller.entranceRoot = null;
-        controller.entranceThreshold = null;
         // 透明底板托住玩家：盘面下8cm；水平站在盘前3.45m，舱内仍留活动余量。
         float plateMinY = consoleInstance.Find("Console_DiscPlate").GetComponent<Renderer>().bounds.min.y;
         float glassFloorY = plateMinY - 0.08f;
         float glassCeilY = glassFloorY + GlassHeight;
         controller.insideLocalPosition = new Vector3(0f, -PlayerStandRadius / RootScale, (glassFloorY - RootElevation) / RootScale);
-        controller.collapsedScale = 0.0015f;
-        controller.collapseDuration = 1.15f;
         controller.interactionRange = 3.2f;
-        controller.twistAngle = 90f;
-        controller.twistDuration = 0.38f;
-
-        // 传送门由关卡作者稍后自行摆放；当前场景不生成任何门，玩法闭环也不依赖门。
-        controller.exitPortal = null;
-        controller.portalLight = null;
 
         var player = (GameObject)PrefabUtility.InstantiatePrefab(playerAsset);
         player.name = "player";

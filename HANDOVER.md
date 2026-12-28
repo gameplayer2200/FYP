@@ -20,7 +20,7 @@
 
 | 系统 | 状态 | 说明 |
 |---|---|---|
-| 门/传送门（实时取景+穿行+同步） | ✅ 完整 | 8 扇门 4 对，链式拓扑，autoPair 自动配对 |
+| 门/传送门（实时取景+穿行+同步） | ✅ 完整 | 8 扇门 4 对，链式拓扑，门名自动配对（WorldLink 资产已于 2026-12-28 移除） |
 | 世界装卸 WorldStreamer | ✅ 完整 | 三规则 + 永不卸载护栏，上限 5 世界（ADR-0005） |
 | 电量系统（双通道耗电/降级链/瘫倒起身） | ✅ 完整 | 分类记账已随电费账单一并移除（2026-12-12） |
 | 交互与背包 | ✅ 完整 | 唯一 E 键中枢；底部道具栏 + 图标；两段式收容台（认领部件已改精确取名，见 §8.9） |
@@ -58,7 +58,7 @@ SpecimenLab(实验室) ↔ Metro(站)
 SpecimenLab(实验室) ↔ FactoryDay(工厂·昼) ↔ FactoryNight(工厂·夜) ↔ Flooded_Grounds(水淹区)
 ```
 
-- 命名约定：**`anywhere-door-X-A` ↔ `anywhere-door-X`**（`-A` 在来路侧）；`PortalWindow.autoPair` 运行时按门名配对，WorldLink 资产只作参数兜底。
+- 命名约定：**`anywhere-door-X-A` ↔ `anywhere-door-X`**（`-A` 在来路侧）；`PortalWindow` 运行时按门名 + 显式配对（`DoorLinkAutoRepair` 写入）配对；取景参数直接序列化在门上（WorldLink 资产已删除）。
 - 世界坐标彼此拉开：Metro 抬高 y+93.9；工厂昼 x≈−4324、工厂夜 x≈+10473；水淹区 y+2134（地面≈2147.8）。
 - 门参数、坐标、不变量见 AGENTS.md §4（改门前必读）。
 
@@ -66,7 +66,7 @@ SpecimenLab(实验室) ↔ FactoryDay(工厂·昼) ↔ FactoryNight(工厂·夜)
 
 | 系统 | 核心代码（Assets/Scripts/） | 关键点 |
 |---|---|---|
-| 门/传送门 | World/AnywhereDoor · PortalWindow · WorldLink | 取景+穿行+开关同步；`SelfTest` 数值自检（AGENTS §5.1）；门关=不可穿 |
+| 门/传送门 | World/AnywhereDoor · PortalWindow | 取景+穿行+开关同步；`SelfTest` 数值自检（AGENTS §5.1）；门关=不可穿 |
 | 世界装卸 | World/WorldStreamer · WorldLightIsolation | 装卸唯一裁决者；永不卸：实验室/当前世界/门开着的世界 |
 | 世界快照 | Core/WorldPresence | Home/Current/InHome——HUD 按世界切换形态的数据源 |
 | 电量 | Player/BatterySystem | 环境通道 + 手电通道叠加；≤50 锁冲刺 ≤25 锁跳；0=瘫倒→起身→实验室重启 |
@@ -106,7 +106,7 @@ FYP.Editor → 全部
 - **测试驱动模式**：编辑器失焦 Play 不推进——计时类逻辑用 `snippets/` 反射驱动片段；确定性断言**直接调静态方法**（如 `ExtractionClock.Tick(2.6f)`），别指望手调 N 帧 Update 凑时间（Update 里 `Time.deltaTime` 是真实帧长，帧数与秒数不可换算）。
 - **分阶段搭建**：`Assets/Editor/MetroSceneDev.cs` 与 `Assets/Editor/FactorySceneDev.cs`（勘察 Report/Shot + Stage 幂等搭建 + FixPass 视觉修正 + PT_* Play 测试）——新世界照这个模式写。
 - **贴墙物件定位铁律**：目测坐标必埋墙（工厂北墙内面实测 z=36.0、annex 南墙内面 z=−83.4，均与直觉差 0.5m+）——一律 `Physics.Raycast` 探到真实墙面再悬挑 0.1~0.3m。
-- **门配对工具**：`DoorLinkAutoRepair` / `DoorPairFixer`（Editor 菜单）。
+- **门配对工具**：`DoorLinkAutoRepair`（一键配对并配齐）/ `DoorPairFixer`（只读量开门方向）。
 - **素材规范**：新增外部素材先查 `Docs/ASSET-SOURCING.md`（CC0 白名单；BBC/freepbr/Zapsplat 排除）。CC0 素材在 `Assets/Resources/Sourced/`。
 - **音效**：`generate_audio` 需在 Unity 的 MCP Asset Generation 页配 fal key；无 key 时用程序合成回退（`MetroSceneDev.Stage4_MakeSfx` / `FactorySceneDev.Stage0_Sfx`，WriteWav 手写 RIFF）。
 

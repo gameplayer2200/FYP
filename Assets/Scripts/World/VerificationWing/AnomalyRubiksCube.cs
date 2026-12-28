@@ -6,13 +6,11 @@ public class AnomalyRubiksCube : MonoBehaviour, IInteractable
 {
     public const int DefaultMaxCharges = 3;
     public const float PhaseDuration = 8f;
-    public const float TwoDimOrthoSize = 2.6f;
     [SerializeField] private Transform model;
     [SerializeField] private Light inspectLight;
     [SerializeField] private string itemLabel = "拾取异常掌心魔方";
     [SerializeField] private float interactionRange = 6.5f;
     [SerializeField] private float inspectDistance = 0.64f;
-    [SerializeField] private float inspectScale = 4f;
     [SerializeField] private Color restingWarm = new Color(1f, 0.965f, 0.91f);
     [SerializeField] private float baseIntensity = 1.15f;
     private Renderer[] ownedRenderers; private InteractionLabel label;
@@ -20,17 +18,9 @@ public class AnomalyRubiksCube : MonoBehaviour, IInteractable
     private Vector3 lastMouse; private Quaternion inspectRotation = Quaternion.identity;
     private bool cached, inspecting, dragging, collected, ownsCursor, ownsInputLock, hadLockBefore;
     private int armedFrame = -1; private int phaseCharges = DefaultMaxCharges; private float phaseRemaining; private bool phaseActive;
-    private Camera phaseSavedCamera; private bool phaseHadOrtho, phaseViewCaptured; private float phaseSavedOrthoSize;
 
     public float InteractionRange { get { return interactionRange; } }
     public Transform GetInteractionPoint() { return transform; }
-    public bool IsCollected { get { return collected; } }
-    public bool IsInspecting { get { return inspecting; } }
-    public bool IsPlayerTwoDimensional { get { return phaseActive; } }
-    public bool IsPhaseActive { get { return phaseActive; } }
-    public int PhaseCharges { get { return phaseCharges; } }
-    public int MaxPhaseCharges { get { return DefaultMaxCharges; } }
-    public float PhaseRemaining { get { return phaseRemaining; } }
 
     private void Cache()
     {
