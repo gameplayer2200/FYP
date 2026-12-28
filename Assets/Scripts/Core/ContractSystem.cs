@@ -18,6 +18,9 @@ public static partial class ContractSystem
 {
     public static event Action OnChanged;
 
+    /// <summary>主线全部交差的那一刻触发一次（只在 TryClaim 里发；读档恢复已完成进度不会触发）。</summary>
+    public static event Action OnChainCompleted;
+
     private static int activeIndex = -1;
     private static int completedCount;
     private static int baselineScrapPoints;
@@ -92,7 +95,9 @@ public static partial class ContractSystem
         hasLeftHome = false;
         returnedHome = false;
         lastFailure = "";
+        bool chainDone = completedCount >= TotalCount;
         Notify();
+        if (chainDone && OnChainCompleted != null) OnChainCompleted();
         return true;
     }
 
@@ -283,6 +288,7 @@ public static partial class ContractSystem
     {
         // 没有域重载的重复 Play 也要清场；UI 会在场景 Start 时重新订阅。
         OnChanged = null;
+        OnChainCompleted = null;
         activeIndex = -1;
         completedCount = 0;
         baselineScrapPoints = 0;

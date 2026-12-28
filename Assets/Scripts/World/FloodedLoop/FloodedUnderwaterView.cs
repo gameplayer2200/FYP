@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 /// 水淹区·水下体验总控。跨场景常驻（<see cref="RuntimeInitializeOnLoadMethodAttribute"/> 自建 DontDestroyOnLoad 单例，
 /// 因为真实流程里玩家对象来自实验室场景，不能只把组件挂在水淹区的 player 上）。
 /// 三件事：
-/// 1) 相机入水判定：相机低于当前水位（且玩家在水淹区）→ 给玩家相机挂 <see cref="FloodedUnderwaterFx"/> 全屏水下滤镜；
+/// 1) 相机入水判定：脚底在水里（FloodedWaterLevel.IsUnderwaterAt；二楼=陆地）且相机低于当前水位 → 给玩家相机挂 <see cref="FloodedUnderwaterFx"/> 全屏水下滤镜；
 /// 2) 音频闷化：给相机（听者所在物体）挂 AudioLowPassFilter，入水后截止频率压到 ~650Hz；
 /// 3) 从水下能看到的水面：给水面（WaterPlane 2）补一块翻转的半透明「从下往上看」水面片（原水面材质单面，水下看不见）。
 /// 入水/出水都是 0..1 平滑过渡，不跳变。水面对象/相机对象变化时会自动重建。
@@ -68,19 +68,23 @@ public class FloodedUnderwaterView : MonoBehaviour
         bool submerged = false;
         float depthBelow = 0f;
 
-        // 入水判定：玩家在水淹区、相机低于当前水位。暂停时不改判定（但渐变收尾）。
+        // 入水判定：玩家在水淹区、脚底真的在水里（二楼=陆地：IsUnderwaterAt 为 false）、相机低于当前水位。
+        // 暂停时不改判定（但渐变收尾）。
         if (w != null && cam != null && w.PlayerHere)
         {
             EnsureSurface(w);
+            Vector3 feet = PlayerRef.Root != null ? PlayerRef.Root.position : cam.transform.position;
+            float camBelow = Mathf.Max(0f, w.CurrentY - cam.transform.position.y);
+            bool inWater = w.IsUnderwaterAt(feet);
             if (!GamePause.Paused)
             {
-                depthBelow = w.CurrentY - cam.transform.position.y;
-                submerged = depthBelow > submergedThreshold;
+                depthBelow = camBelow;
+                submerged = inWater && camBelow > submergedThreshold;
             }
             else
             {
-                depthBelow = w.CurrentY - cam.transform.position.y;
-                submerged = underwaterT > 0.5f && depthBelow > submergedThreshold;
+                depthBelow = camBelow;
+                submerged = underwaterT > 0.5f && inWater && camBelow > submergedThreshold;
             }
         }
 

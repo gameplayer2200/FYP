@@ -5,11 +5,11 @@ Shader "FYP/FloodedWaterFromBelow"
 {
     Properties
     {
-        _Color ("水面颜色(水下看)", Color) = (0.62, 0.86, 0.80, 1)
-        _Alpha ("不透明度", Range(0,1)) = 0.55
+        _Color ("水面颜色(水下看)", Color) = (0.60, 0.84, 0.78, 1)
+        _Alpha ("不透明度", Range(0,1)) = 0.48
         _WaveFreq ("波浪频率", Float) = 20
         _WaveHeight ("波浪高度", Float) = 0.25
-        _RippleScale ("涟漪密度", Float) = 2.2
+        _RippleScale ("涟漪密度", Float) = 1.6
     }
 
     SubShader
@@ -54,17 +54,18 @@ Shader "FYP/FloodedWaterFromBelow"
             fixed4 frag (v2f i) : SV_Target
             {
                 float2 p = i.wpos.xz * _RippleScale;
-                float n = sin(p.x * 1.7 + _Time.y * 1.3) * sin(p.y * 1.9 - _Time.y * 1.1);
-                float n2 = sin(p.x * 0.6 - _Time.y * 0.7 + p.y * 0.4) * 0.5 + 0.5;
+                // 涟漪放慢、降低亮暗对比（原来的高频明暗跳变看起来像在「闪」）
+                float n = sin(p.x * 1.7 + _Time.y * 0.55) * sin(p.y * 1.9 - _Time.y * 0.45);
+                float n2 = sin(p.x * 0.6 - _Time.y * 0.3 + p.y * 0.4) * 0.5 + 0.5;
                 n = n * 0.5 + 0.5;
 
                 float up = saturate(i.viewDir.y);
                 float steep = smoothstep(0.25, 0.95, up);   // 越正向上看越通透（斯涅尔窗）
 
-                fixed3 c = _Color.rgb * (0.55 + 0.5 * n) * (0.8 + 0.35 * n2);
-                c = lerp(c * 0.5, c * 1.3, steep);
+                fixed3 c = _Color.rgb * (0.78 + 0.26 * n) * (0.9 + 0.12 * n2);
+                c = lerp(c * 0.55, c * 1.2, steep);
 
-                float a = _Alpha * (0.45 + 0.55 * steep) * (0.75 + 0.35 * n);
+                float a = _Alpha * (0.45 + 0.55 * steep) * (0.86 + 0.14 * n);
                 a = saturate(a);
                 return fixed4(c, a);
             }

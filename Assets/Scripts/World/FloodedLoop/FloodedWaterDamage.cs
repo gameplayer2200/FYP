@@ -97,7 +97,8 @@ public class FloodedWaterDamage : MonoBehaviour
             return;
         }
 
-        float depth = water.DepthAt(player.position);
+        // 「二楼 = 陆地」：上层楼板上 EffectiveDepthAt 返回 0 → 下面所有浸水惩罚全部不生效
+        float depth = water.EffectiveDepthAt(player.position);
         if (depth < minDepth)
         {
             pendingDamage = 0f;
