@@ -56,6 +56,7 @@ public partial class FreeTwistMazeController
     private void OnGUI()
     {
         if (GamePause.Paused) return;
+        if (palmPhaseActive) DrawPlayerTwoDimensionalHud(); // 玩家二维化独立状态条，与任务板是否开启无关
         // 项目规矩：右上任务终端是任务提示板道具的显示面；玩家没有用任务板（F 开机）时绝不显示。
         if (!PlayerGear.OrderTerminalOn) { netScale = 0f; return; }
         if (!levelComplete && !held && !collapsed) return;

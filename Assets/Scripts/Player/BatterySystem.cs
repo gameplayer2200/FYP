@@ -57,6 +57,16 @@ public class BatterySystem : MonoBehaviour
     public bool JumpEnabled { get { return !IsDead && Battery > jumpLockThreshold; } }
     public bool IsDead { get; private set; }
     public bool IsCharging { get; private set; }
+    // “平面相位”统一闸门：由异常魔方按持有者登记，仅在真实伤害/耗电入口拦截，不在这里回充电量。
+    private static readonly System.Collections.Generic.HashSet<int> dimensionalPhaseOwners = new System.Collections.Generic.HashSet<int>();
+    public static bool IsDimensionalPhaseActive { get { return dimensionalPhaseOwners.Count > 0; } }
+    public static int DimensionalPhaseOwnerCount { get { return dimensionalPhaseOwners.Count; } }
+    public static int PhaseBlockedHits { get; private set; }
+    public static int PhaseBlockedDrains { get; private set; }
+    public static void EnterDimensionalPhase(int ownerId) { dimensionalPhaseOwners.Add(ownerId); }
+    public static void ExitDimensionalPhase(int ownerId) { dimensionalPhaseOwners.Remove(ownerId); }
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetDimensionalPhaseGate() { dimensionalPhaseOwners.Clear(); PhaseBlockedHits = 0; PhaseBlockedDrains = 0; }
 
     /// <summary>
     /// 重生起身中（死亡动画 → 传送 → 爬起来）。期间 PlayerMovement 锁移动输入，
@@ -107,6 +117,7 @@ public class BatterySystem : MonoBehaviour
     public void TakeHit()
     {
         if (IsDead) return;
+        if (IsDimensionalPhaseActive) { PhaseBlockedHits++; return; }
         Battery = Mathf.Max(0f, Battery - hitDrain);
         if (anim != null) anim.PlayHit();
         Debug.Log("[Battery] 受创 -" + hitDrain + " 剩余 " + (int)Battery + " 冲刺=" + SprintEnabled + " 跳跃=" + JumpEnabled);
@@ -121,6 +132,7 @@ public class BatterySystem : MonoBehaviour
     public void Drain(float amount)
     {
         if (IsDead) return;
+        if (IsDimensionalPhaseActive) { if (amount > 0f) PhaseBlockedDrains++; return; }
         Battery = Mathf.Max(0f, Battery - Mathf.Max(0f, amount));
         if (Battery <= 0f) Die();
         else Notify();
@@ -261,7 +273,7 @@ public class BatterySystem : MonoBehaviour
 
         // 持续耗电：停电/黑暗等世界规则 + 手电筒 + 任务提示板 + 电子幽灵吸取。充电与瘫倒期间不耗。
         float drain = ambientDrain + flashlightDrain + terminalDrain + anomalyDrain;
-        if (!IsDead && !IsCharging && drain > 0f)
+        if (!IsDead && !IsCharging && drain > 0f && !IsDimensionalPhaseActive)
         {
             Battery = Mathf.Max(0f, Battery - drain * Time.deltaTime);
             if (Battery <= 0f) Die();

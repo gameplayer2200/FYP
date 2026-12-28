@@ -22,8 +22,8 @@ EditorBuildSettings:
     guid: c0d944ca9defd20449bc336e50d75a08
   - enabled: 1
     path: Assets/Scenes/OfficePack.unity
-    guid: d88e2a68b11b66d49ad69a8c504afc1d
+    guid: 6193800cff3ca924483a8b616e0418cb
   - enabled: 1
-    path: Assets/Scenes/Laboratory.unity
-    guid: 3a1d9e4259611a749afb6031384e8070
+    path: Assets/Scenes/Cube.unity
+    guid: bdda73910f5a13f4baeb883f34ae8924
   m_configObjects: {}
