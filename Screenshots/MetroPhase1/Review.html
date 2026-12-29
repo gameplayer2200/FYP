@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>门后领域 · 地铁第一阶段实机审核</title>
+<style>
+*{box-sizing:border-box}body{background:#0a1013;color:#e4edef;margin:0;font:16px/1.7 "Microsoft YaHei",sans-serif}
+main{max-width:1230px;padding:0 4vw 5em;margin:auto}header,footer{display:flex;justify-content:space-between;align-items:center;padding:24px 0;border-bottom:1px solid #415056}header,small,.id{font:600 13px/1.6 Consolas,monospace;letter-spacing:1px;color:#87e0e3}
+h1{font-size:clamp(27px,4.4vw,48px);margin:34px 0 6px}h2{margin:0 0 8px;font-size:24px}p{margin:0 0 20px;color:#b3c6c9}a{color:#93dce0;text-underline-offset:4px}video,img{display:block;width:100%;background:#050708;height:auto}video{aspect-ratio:16/9}
+aside{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0 40px}button{background:#152429;color:#d9e7ea;font:inherit;padding:6px 14px;border:1px solid #354751;cursor:pointer}button:hover,button[aria-current=true]{border-color:#8de8e9;color:#8de8e9}
+section{display:grid;grid-template-columns:1fr 2.1fr;gap:36px;padding:34px 0;border-top:1px solid #334046}
+figure{margin:0}figure a{display:block}figcaption{margin-top:8px;display:flex;flex-wrap:wrap;gap:14px;font-size:14px}audio{display:block;width:100%;margin:6px 0 10px;height:38px}label{color:#9fb6bc;font-size:14px}kbd{border:1px solid #405861;background:#122026;color:#e4f9f7;padding:0 6px}footer{border-top:1px solid #334046;border-bottom:none;font-size:14px;gap:10px;flex-wrap:wrap}
+@media(max-width:800px){section{grid-template-columns:1fr;gap:8px}header{font-size:11px}button{font-size:14px}aside{margin-bottom:20px}audio{max-width:360px}}
+</style>
+<main>
+<header><span>THE BEYOND &nbsp; / &nbsp; METRO</span><span>PHASE 01 &nbsp; • &nbsp; UNITY 2022.3</span></header>
+<h1>地铁异常物与失物招领</h1>
+<p>Unity Game 视图实录，保留机体界面和五格背包。视频按交互分段，省去了赶路时间。下方可单独试听游戏内语音，点击图片可看原尺寸。</p>
+<video id="demo" controls playsinline preload="metadata" poster="field-05-punch.png" src="Metro-Phase1.mp4"></video>
+<aside id="jump"></aside>
+<section><div><small>01 / LINE</small><h2>谁在回拨</h2><p>电话线已经断了。接听后还能拨给三个号码，只有一条线路给出准确的认领记录。带走以后，响铃时按 <kbd>T</kbd> 消耗 2 电量静音。</p>
+<label>回拨 00<audio controls preload="none" src="../../Assets/Audio/Metro/Field/Call.wav"></audio></label><label>另一条线路<audio controls preload="none" src="../../Assets/Audio/Metro/Field/Echo.wav"></audio></label></div>
+<figure><a href="field-02-callback.png"><img src="field-02-callback.png" alt="空席来电的回拨字幕"></a><figcaption><a href="field-02-line.png">接听</a><a href="field-01-ticket.png">对照票根</a></figcaption></figure></section>
+<section><div><small>02 / M217</small><h2>校准或强拆</h2><p>接好表线、选对熔芯、把指针调到中央。也可以直接强拆，承担附近跳闸和噪声的风险。带走后，按 <kbd>G</kbd> 给当前暗区临时供电 15 秒。</p></div>
+<figure><a href="field-03-meter.png"><img loading="lazy" src="field-03-meter.png" alt="表线和调零刻度"></a></figure></section>
+<section><div><small>03 / TH-002</small><h2>同一盘录音</h2><p>播放时双卷盘旋转。听到哪一段由玩家决定，随时可以取带封盒。</p>
+<label>第一次 · 站台广播<audio controls preload="none" src="../../Assets/Audio/Metro/Field/Track1.wav"></audio></label>
+<label>第二次 · 脚步<audio controls preload="none" src="../../Assets/Audio/Metro/Field/Track2.wav"></audio></label>
+<label>第三次 · 实验室<audio controls preload="none" src="../../Assets/Audio/Metro/Field/Track3.wav"></audio></label></div>
+<figure><a href="field-04-third.png"><img loading="lazy" src="field-04-third.png" alt="复读磁带第三次播放"></a><figcaption><a href="field-04-tape.png">第二次播放</a></figcaption></figure></section>
+<section><div><small>04 / TRANSFER</small><h2>认领人核验</h2><p>用随身回程票或收容台结算记录进站。核对时间、站台和身份，错误可以重试。表里往返期间共用撤离计时。</p></div>
+<figure><a href="field-05-punch.png"><img loading="lazy" src="field-05-punch.png" alt="检票机与身份核验"></a><figcaption><a href="field-05-rejected.png">退票残影</a></figcaption></figure></section>
+<section><div><small>05 / CLAIMS</small><h2>登记柜与假柜</h2><p>取号纸给柜号，廊桥记录给线路。本局组合在往返时保持不变。打开错误的柜子可能听到敲击，或在里面看到倒悬的失物。</p></div>
+<figure><a href="field-06-echo.png"><img loading="lazy" src="field-06-echo.png" alt="柜内异常投影"></a><figcaption><a href="field-05-receipt.png">取号</a><a href="field-06-route.png">换线记录</a><a href="field-06-locker.png">开柜</a><a href="field-07-rain.png">解开伞扣</a></figcaption></figure></section>
+<section><div><small>06 / PURSUIT</small><h2>巡检灯与逆雨红伞</h2><p>取伞后巡检车会靠近失物亭。<kbd>V</kbd> 撑伞遮光，步速降低，暂时不能冲刺。收伞会留下水迹。也能在绿灯避难柜里等待巡检灯熄灭。</p></div>
+<figure><a href="field-08-shield.png"><img loading="lazy" src="field-08-shield.png" alt="撑伞后的实际可视范围"></a><figcaption><a href="field-08-chase.png">巡检车追近</a><a href="field-09-cover.png">避难柜</a></figcaption></figure></section>
+<footer><a href="Blender-Phase1.png">Blender 模型预览</a><a href="../../Docs/Metro/Field.md">操作与复验说明</a><a href="GameView.txt">Game 视图记录</a><a href="Windows.txt">Windows 验收记录</a></footer>
+</main>
+<script>
+const movie=document.getElementById("demo"), nav=document.getElementById("jump")
+const parts=[[0,"票根"],[41,"回拨"],[137,"接线"],[253,"磁带"],[346,"验票"],[443,"假柜"],[485,"认领"],[569,"追逐与撑伞"]]
+parts.forEach(([start,label])=>{const b=document.createElement("button")
+b.textContent=label
+b.onclick=()=>{movie.currentTime=start/24;movie.play()}
+nav.appendChild(b)})
+movie.ontimeupdate=()=>parts.forEach(([at],i)=>nav.children[i].setAttribute("aria-current",String(movie.currentTime*24>=at && (!parts[i+1]||movie.currentTime*24<parts[i+1][0]))))
+</script>
+</html>

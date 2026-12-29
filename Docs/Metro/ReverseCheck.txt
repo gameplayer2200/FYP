@@ -1,0 +1,94 @@
+2.05 START 2022.3.62f3c1 NVIDIA GeForce RTX 4060 Laptop GPU
+6.00 MainMenu 1920x1080
+9.01 Shaders 6/6, loaded SpecimenLab,Factory,Metro,MetroReverse,Flooded_Grounds
+9.03 Chalk arrows 6 shared material Sprites/Default
+12.32 Frame 01-portal range=0..255
+13.26 Arrived Metro clock=True pos=(-46.24, 94.11, 134.29)
+13.94 Interact Ticket at (-20.52, 99.10, 126.23)
+19.37 A stairs (-23.85, 99.11, 135.51) to (-5.60, 108.90, 135.51)
+20.06 Interact 废料_防毒面具_隧道B at (-16.50, 108.88, 166.80)
+20.74 Interact 废料_喇叭_上层东 at (-5.50, 108.95, 173.88)
+21.36 HUD 3/5
+25.14 Arrived SpecimenLab clock=False pos=(3.78, -1023.72, 4.72)
+25.83 Interact 收容台 at (4.05, -1023.92, -4.65)
+26.44 Interact 收容台 at (4.05, -1023.92, -4.65)
+28.09 Lid swing 122.8 deg, remaining 0.0 deg
+28.10 Claimed 40 total=60 stored=1
+31.87 Arrived Metro clock=True pos=(-46.24, 94.11, 134.29)
+32.55 Interact 道具_万用表 at (-8.72, 108.90, 160.30)
+33.24 Interact 上层副闸 at (-6.45, 108.90, 158.98)
+34.98 Frame 02-gallery range=1..249
+36.09 Interact Core at (-12.53, 108.90, 114.60)
+38.59 Frame 03-robot range=2..225
+39.68 Interact Optics at (-12.53, 108.90, 114.60)
+40.97 Interact Optics at (-12.53, 108.90, 114.60)
+41.59 Robot 0 -> 4 -> 3 -> 4
+42.29 Interact Telephone at (-16.87, 108.90, 117.15)
+42.97 Interact Meter at (-64.41, 94.11, 104.22)
+43.65 In range 线_红线 at (-46.80, 96.13, 32.13)
+44.33 In range 线_黄线 at (-46.40, 96.11, 32.13)
+45.02 In range 线_蓝线 at (-46.00, 96.05, 32.13)
+46.37 Interact 电闸 at (-46.08, 96.05, 32.13)
+48.57 Interact 电闸 at (-46.08, 96.05, 32.13)
+49.44 Power restored
+49.46 Frame 04-power range=0..255
+50.58 Frame 05-tape range=0..255
+50.99 Interact Specimen_复读磁带 at (-45.75, 94.11, 140.42)
+53.12 BENCH offscreen 1920x1080 Ultra cam=(-27.04, 100.82, 129.54) yaw=106.0 vSync=1 cap=-1 n=360 avg=1.543ms fps=648.2 median=1.483 p95=2.052 worst=2.767 allocated=381.40MiB reserved=573.71MiB
+53.15 Frame 06-return range=1..255
+53.59 HUD 4/5
+54.17 Frame 10-transfer range=1..255
+57.19 Story MetroReverse clock 574.1666
+57.22 Frame 11-claims range=4..244
+59.61 BENCH offscreen 1920x1080 Ultra cam=(-24999.87, 1.79, 2.41) yaw=350.0 vSync=1 cap=-1 n=360 avg=1.034ms fps=967.5 median=0.977 p95=1.377 worst=1.979 allocated=381.39MiB reserved=573.71MiB
+60.29 Interact Receipt at (-25001.02, 0.08, 5.02)
+60.90 Frame 12-rain range=5..247
+61.84 Frame 13-lockers range=2..219
+63.11 Interact Locker at (-24996.36, 0.08, 8.37)
+63.87 Walk (1.49, 0.08, 8.23)
+66.65 Walk (1.43, 0.08, 21.72)
+67.10 Frame 14-platform range=8..240
+69.77 Walk (-0.49, 3.50, 33.20)
+71.38 Walk (-7.14, 3.50, 33.27)
+71.83 Frame 15a-crossing range=8..226
+73.14 Walk (-7.21, 3.50, 36.67)
+73.83 Interact Record at (-25007.21, 3.50, 36.74)
+74.43 Frame 15-bridge range=7..244
+77.33 Walk (-7.22, 3.53, 47.04)
+78.84 Walk (-7.22, 0.08, 53.93)
+79.12 Walk (-7.25, 0.08, 54.44)
+79.87 Walk (-10.25, 0.08, 54.51)
+81.93 Walk (-10.32, 0.08, 44.79)
+82.64 Walk (-7.53, 0.08, 44.72)
+87.10 Walk (-7.46, 0.08, 22.51)
+87.78 Interact Shortcut at (-25007.50, 0.08, 22.44)
+89.71 Walk (-7.50, 0.08, 19.12)
+93.20 Walk (-7.48, 0.08, 2.12)
+94.83 Walk (0.05, 0.08, 1.61)
+95.51 Interact Outbound at (-25000.00, 0.08, 1.58)
+97.12 Interact SwitchA at (-20.94, 99.11, 128.46)
+97.96 Interact SwitchB at (-20.94, 99.11, 127.48)
+98.80 Interact Inbound at (-20.79, 99.11, 124.20)
+100.41 Interact Locker at (-24996.36, 0.08, 8.37)
+101.03 Frame 13a-open range=2..216
+102.20 Interact Rain at (-25002.48, 0.08, 5.01)
+104.20 Frame 16-inspector range=12..254
+106.00 Interact Shelter at (-24995.00, 0.08, 1.88)
+110.12 Interact Outbound at (-25000.00, 0.08, 1.60)
+111.06 Dual 4 crossings clock 577.77->520.36 drift=0.004 newVisits=0 duplicate=False
+111.07 HUD 5/5
+114.90 Arrived SpecimenLab clock=False pos=(3.78, -1023.72, 4.72)
+115.58 Interact 收容台 at (4.05, -1023.92, -4.65)
+116.21 Frame 07-deposit range=5..210
+116.63 Interact 收容台 at (4.05, -1023.92, -4.65)
+118.28 Lid swing 122.8 deg, remaining 0.0 deg
+118.29 Claimed 60 total=120 stored=5
+118.90 HUD 1/5
+125.02 HUD 1/5
+125.03 Restored 零点回程票/空席来电/逆走电表/复读磁带/逆雨红伞 position error=0
+125.06 Frame 09-resumed range=2..202
+129.25 Arrived Metro clock=True pos=(-46.24, 94.11, 134.29)
+135.28 Reverse save restore at (-24998.76, 0.08, 12.25) clock 598.9849
+135.96 Interact Outbound at (-25000.00, 0.08, 1.60)
+139.35 Expired during 03: emergency return to Metro, lab door refused E
+139.36 PASS TH-001 + TH-002 + MetroReverse + resume errors=0

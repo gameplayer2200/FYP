@@ -11,8 +11,9 @@ using UnityEngine;
 /// 判定用坐标盒而不是 Trigger（与 PhaseFanHazard 同一理由）：玩家是 CharacterController、
 /// 没有 Rigidbody，触发体在密集几何里不稳；直接读 <see cref="PlayerRef.Root"/> 的脚底位置最可靠。
 ///
-/// 与泡水的区别：泡水掉电由 <see cref="FloodedWaterDamage"/> 管，并在电量 20 处停扣；
-/// 漏电是「可以躲开的危险」，照样扣到瘫倒为止——不想瘫倒就离开水域。
+/// 与泡水的区别：泡水掉电由 <see cref="FloodedWaterDamage"/> 管，漏电由这里管；两者都在
+/// 电量 <see cref="drainFloor"/>（默认 20）处停扣——水里不会把人直接扣到瘫倒。
+/// 漏电依然比泡水快得多，不想掉电就离开水域。
 /// </summary>
 public class FloodedLiveWire : MonoBehaviour
 {
@@ -25,8 +26,10 @@ public class FloodedLiveWire : MonoBehaviour
     [SerializeField] private Vector3 defaultHalfExtents = new Vector3(9f, 4f, 17f);
 
     [Header("漏电掉电")]
-    [Tooltip("站在带电水域里每秒掉电（不设 20 下限：这是能躲开的危险）")]
+    [Tooltip("站在带电水域里每秒掉电（电量到 drainFloor 就停扣）")]
     [SerializeField] private float drainPerSecond = 9f;
+    [Tooltip("电量降到这个值后，漏电也不再继续扣电（与泡水同一个下限）")]
+    [SerializeField] private float drainFloor = 20f;
     [Tooltip("踩进水域后的宽限时间（秒）：蹚过一小段不吃电")]
     [SerializeField] private float graceSeconds = 1.0f;
     [Tooltip("提示条最短间隔（秒）")]
@@ -123,7 +126,13 @@ public class FloodedLiveWire : MonoBehaviour
 
         var bat = BatterySystem.Instance;
         if (bat == null || bat.IsDead) return;
-        bat.Drain(drainPerSecond * Time.deltaTime);
+        // 掉电到 drainFloor 就停：漏电只扣「下限以上」的那部分，不会把电量扣光
+        if (bat.Battery > drainFloor)
+        {
+            float room = Mathf.Max(0f, bat.Battery - drainFloor);
+            float amount = Mathf.Min(drainPerSecond * Time.deltaTime, room);
+            if (amount > 0f) bat.Drain(amount);
+        }
 
         if (Time.time >= nextHintAt)
         {

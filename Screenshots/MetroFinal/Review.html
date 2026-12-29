@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>零点班次 · 地铁第五至七阶段实机记录 | 门后领域</title>
+<style>
+:root {
+  --bg:#090f11; --text:#eef5f5; --dim:#afc1c5; --line:#304045;
+  --cyan:#85efea; --mono:Consolas,"Courier New",monospace;
+}
+* { box-sizing:border-box }
+body {
+  margin:0; color:var(--text); background:var(--bg);
+  font:16px/1.65 "Microsoft YaHei","PingFang SC",sans-serif;
+}
+main { width:min(91%,1500px); margin:auto }
+h1,h2,h3,p,figure { margin:0 }
+p { color:var(--dim); text-wrap:pretty }
+a,button { color:inherit; font:inherit; text-decoration:none; cursor:pointer }
+button { padding:0; border:0; background:none }
+a:focus-visible,button:focus-visible,video:focus-visible { outline:2px solid var(--cyan); outline-offset:4px }
+svg { display:block; flex-shrink:0; fill:none; stroke:currentColor; stroke-width:1.7; width:20px; height:20px }
+header,footer,.brand,.action,.board,.route a,.meta,.guide,.stop,.strip,.controls { display:flex; align-items:center; gap:12px }
+header,footer,.meta,.guide,.strip { justify-content:space-between }
+header,footer { min-height:74px; font-size:14px; color:var(--dim) }
+header { border-bottom:1px solid var(--line) }
+.brand { color:var(--text); font-size:18px; font-weight:700 }
+.brand svg { width:33px; height:33px; color:var(--cyan) }
+.brand span,.stamp,.route b,.meta span,.counter { font:600 14px/1.4 var(--mono) }
+.brand span { letter-spacing:1.6px; padding-left:14px; border-left:1px solid var(--line) }
+.action,.controls button { gap:7px; min-height:44px; transition:color .18s }
+:is(.action,.controls button,.route a):hover { color:var(--cyan) }
+.feature {
+  display:grid; grid-template-columns:minmax(255px,1fr) 70%; gap:4%;
+  align-items:center; padding:clamp(26px,3.6vw,58px) 0 clamp(25px,2.6vw,44px);
+}
+.intro { min-width:0 }
+.board { gap:14px; color:var(--cyan); font-weight:700 }
+.board span { font-size:14px; line-height:1.2; padding-left:14px; border-left:1px solid #365b5d }
+.board svg { width:98px; height:auto; stroke-width:2.65; stroke-dasharray:2.65 1.35 }
+h1 { font-size:clamp(47px,5.35vw,86px); line-height:1.2; margin:18px 0; letter-spacing:-.03em }
+.intro p { font-size:clamp(16px,1.25vw,19px); line-height:1.8 }
+.route { margin-top:clamp(22px,3vw,48px) }
+.route a { position:relative; min-height:clamp(46px,4.3vw,65px); transition:color .18s; gap:16px; font-weight:700 }
+.route a::before {
+  content:""; flex-shrink:0; width:9px; height:9px;
+  border:2px solid var(--cyan); border-radius:50%; background:var(--bg);
+}
+.route a:not(:last-child)::after {
+  content:""; position:absolute; top:calc(50% + 6px); height:calc(100% - 12px);
+  left:5.5px; width:2px; background:var(--cyan);
+}
+.route a:hover::before,.route a:focus-visible::before { background:var(--cyan) }
+.route b { color:var(--cyan); font-size:17px }
+.route svg { margin-left:auto; color:#789598; transform:rotate(90deg) }
+.route a:hover svg { color:var(--cyan) }
+.film { min-width:0 }
+video,.frame img { display:block; width:100%; aspect-ratio:16/9; background:#030608; object-fit:contain }
+video { height:auto; outline:1px solid var(--line) }
+video:fullscreen { width:100%; height:100% }
+.meta { margin-top:6px; font-size:14px; color:var(--dim) }
+.meta span { margin-right:14px; color:var(--cyan) }
+.guide { align-items:baseline; padding:20px 0; font-size:14px; border-block:1px solid var(--line); gap:24px }
+.guide strong { flex:none; color:var(--text) }
+.guide p:first-child { display:flex; gap:16px }
+.guide p:last-child { flex:none }
+section { padding-top:clamp(44px,5vw,78px) }
+.stop { gap:20px; margin-bottom:24px }
+.stamp { color:var(--cyan); font-size:clamp(42px,4vw,60px); line-height:1; border-right:1px solid var(--line); padding-right:20px }
+h2 { line-height:1.3; font-size:clamp(25px,2.1vw,32px); margin-bottom:5px }
+.stop .action { margin-left:auto; font-size:14px; color:var(--dim); flex:none }
+.stop .action:hover { color:var(--cyan) }
+.frames { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:30px clamp(16px,1.65vw,25px) }
+.frame { grid-column:span 2; cursor:zoom-in }
+@media (min-width:921px) { .seven .frame:is(:nth-child(-n+2),:nth-last-child(-n+2)) { grid-column:span 3 } }
+.frame img { transition:outline-color .2s; outline:1px solid #233237; outline-offset:-1px }
+.frame h3 { margin:13px 0 3px; font-size:18px; line-height:1.45; transition:color .2s }
+.frame p { font-size:15px }
+.frame:hover h3,.frame:focus-visible h3 { color:var(--cyan) }
+.frame:hover img,.frame:focus-visible img { outline-color:var(--cyan) }
+footer { margin-top:60px; border-top:1px solid var(--line); flex-wrap:wrap }
+footer nav { display:flex; gap:24px; flex-wrap:wrap }
+body:has(dialog[open]) { overflow:hidden }
+dialog {
+  width:100vw; max-width:none; height:100vh; height:100dvh; max-height:none;
+  border:0; color:var(--text); background:#05090a; margin:0;
+  padding:0 clamp(12px,2vw,32px) 16px;
+}
+dialog[open] { display:grid; grid-template-rows:auto minmax(0,1fr) auto }
+dialog::backdrop { background:var(--bg) }
+.strip { min-height:62px }
+.counter { color:var(--cyan); font-size:16px }
+.controls { gap:10px; font-size:14px }
+.controls .action { margin-right:10px; color:var(--dim) }
+.controls button { display:grid; place-items:center; min-width:44px; border:1px solid var(--line) }
+.controls button:hover { border-color:var(--cyan) }
+#viewport { overflow:auto; overscroll-behavior:contain; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) }
+#large { width:100%; height:100%; min-height:0; object-fit:contain; touch-action:pan-y pinch-zoom; cursor:zoom-in }
+#viewport.zoomed #large { width:auto; height:auto; max-width:none; justify-self:safe center; align-self:safe center; touch-action:auto; cursor:zoom-out }
+#zoom[aria-pressed=true] { color:var(--cyan); border-color:var(--cyan) }
+.caption { text-align:center; margin-top:12px }
+.caption h3 { font-size:18px }
+.caption p { font-size:15px }
+@media (max-width:1100px) {
+  .feature { grid-template-columns:26% minmax(0,1fr) }
+  .route a { gap:12px; min-height:44px }
+  .intro p { font-size:15px }
+  .guide p:last-child { display:none }
+  h1 { margin:12px 0 }
+}
+@media (max-width:920px) {
+  main { width:93% }
+  .feature { display:flex; flex-direction:column; align-items:stretch; gap:18px }
+  .intro { display:contents }
+  .film { order:2 }
+  .route { order:3; display:flex; margin:0; justify-content:space-around; border-top:1px solid var(--line); padding-top:10px }
+  .route a { gap:9px; font-size:15px }
+  .route a::before,.route a::after,.route svg { display:none }
+  .intro br { display:none }
+  .board svg { width:74px }
+  .feature { padding-bottom:10px }
+  h1 { margin:12px 0 6px }
+  .frames { grid-template-columns:1fr 1fr }
+  .frames a.frame:nth-child(n) { grid-column:auto }
+  .frames a.frame:first-child { grid-column:span 2 }
+  .stop p { font-size:15px }
+  .guide p:first-child { gap:12px }
+}
+@media (max-width:600px) {
+  main { width:91% }
+  header { min-height:62px }
+  .brand { font-size:17px; gap:8px }
+  .brand svg { width:27px }
+  .brand span,.meta span,.stop .action { display:none }
+  .feature { gap:12px }
+  .meta { margin-top:0 }
+  .route { justify-content:space-between }
+  .route a { flex-direction:column; gap:1px; font-size:14px; padding:0 3px }
+  .route b { font-size:15px }
+  .guide { padding:14px 0 }
+  .guide p:first-child { display:block }
+  .guide strong { margin-right:10px }
+  .stop { gap:14px; align-items:flex-start; margin-bottom:18px }
+  .stamp { font-size:36px; padding-right:12px }
+  .frames { display:flex; flex-direction:column; gap:24px }
+  .frame h3 { margin-top:10px }
+  footer { padding:12px 0; gap:0; margin-top:36px }
+  footer nav { gap:18px }
+  .strip { gap:4px }
+  .counter { font-size:14px }
+  .controls { gap:4px }
+  .controls .action { font-size:13px }
+  .strip { flex-wrap:wrap }
+  .controls .action { margin:0 }
+  .controls .action svg { display:none }
+  .counter { letter-spacing:-.5px }
+  .caption h3 { font-size:16px }
+  .caption p { font-size:14px }
+}
+@media (orientation:landscape) and (max-height:500px) {
+  .caption p { display:none }
+  .strip { min-height:50px }
+  .caption { margin-top:3px }
+  dialog { padding-bottom:4px }
+}
+@media (prefers-reduced-motion:no-preference) {
+  html { scroll-behavior:smooth }
+}
+</style>
+</head>
+<body id="top">
+<svg aria-hidden="true" style="position:absolute;width:0;height:0">
+  <symbol id="diagonal" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  <symbol id="up" viewBox="0 0 24 24"><path d="M12 21V4m-7 7 7-7 7 7"/></symbol>
+  <symbol id="left" viewBox="0 0 24 24"><path d="M21 12H3m8-8-8 8 8 8"/></symbol>
+  <symbol id="right" viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M4 4l16 16M20 4 4 20"/></symbol>
+</svg>
+<main>
+  <header>
+    <div class="brand">
+      <svg aria-hidden="true" viewBox="0 0 36 36">
+        <g stroke-width="3"><path d="M6 28V6l12 17L30 6v22"/><circle cx="6" cy="29" r="3"/><circle cx="30" cy="29" r="3"/></g>
+      </svg>
+      门后领域<span>THE BEYOND</span>
+    </div>
+    <span>地铁 · 第五至七阶段</span>
+  </header>
+  <div class="feature">
+    <div class="intro">
+      <div>
+        <div class="board">
+          <svg role="img" aria-label="02:17" viewBox="0 0 75 28"><path d="M0 2h3M4 2h3M8 2h3M0 6h3M8 6h3M0 10h3M8 10h3M0 14h3M8 14h3M0 18h3M8 18h3M0 22h3M8 22h3M0 26h3M4 26h3M8 26h3M16 2h3M20 2h3M24 2h3M24 6h3M24 10h3M16 14h3M20 14h3M24 14h3M16 18h3M16 22h3M16 26h3M20 26h3M24 26h3M36 6h3M36 10h3M36 18h3M36 22h3M52 2h3M48 6h3M52 6h3M52 10h3M52 14h3M52 18h3M52 22h3M48 26h3M52 26h3M56 26h3M64 2h3M68 2h3M72 2h3M72 6h3M72 10h3M68 14h3M68 18h3M68 22h3M68 26h3"/></svg>
+          <span>03 站台</span>
+        </div>
+        <h1>零点班次</h1>
+        <p>签退联上，交班人是 noname。<br>接班人也是。</p>
+      </div>
+      <nav class="route" aria-label="按阶段查看截图">
+        <a href="#stop05"><b>05</b>失主是你<svg aria-hidden="true"><use href="#diagonal"/></svg></a>
+        <a href="#stop06"><b>06</b>请出示车票<svg aria-hidden="true"><use href="#diagonal"/></svg></a>
+        <a href="#stop07"><b>07</b>登上零点班次<svg aria-hidden="true"><use href="#diagonal"/></svg></a>
+      </nav>
+    </div>
+    <figure class="film">
+      <video aria-label="地铁第五至七阶段 Unity 实机录像，静音分段剪辑" aria-describedby="capture" src="Metro.mp4" controls muted playsinline preload="metadata" poster="07-seats.png">浏览器无法直接播放，请使用下方链接打开视频。</video>
+      <figcaption class="meta">
+        <div><span>Unity Game 视图</span>实机录像 · 静音剪辑</div>
+        <a class="action" href="Metro.mp4" target="_blank" rel="noopener">打开视频<svg aria-hidden="true"><use href="#diagonal"/></svg></a>
+      </figcaption>
+    </figure>
+  </div>
+  <div class="guide">
+    <p id="capture"><strong>录制说明</strong>脚本在隔离测试档中指定站况、补入修复用的废料，并将玩家移至各检查点调用游戏内交互。影片按段录制，未收录游戏里的打孔声、轮轨声和车内广播。</p>
+    <p>点击截图放大　← → 翻页　Esc 关闭</p>
+  </div>
+
+  <section id="stop05" aria-labelledby="title05">
+    <div class="stop">
+      <span class="stamp">05</span>
+      <div><h2 id="title05">失主是你</h2><p>安全撤离后再次进站，你发现失物登记表上多了自己的名字。</p></div>
+      <a href="#top" class="action">回到影片<svg aria-hidden="true"><use href="#up"/></svg></a>
+    </div>
+    <div class="frames">
+      <a class="frame" href="05-memory.png">
+        <img loading="lazy" src="05-memory.png" alt="南行站台的存根">
+        <h3>南行站台的存根</h3><p>对准 01 号座椅上方的存根按 E。它记得你拿走了什么。</p>
+      </a>
+      <a class="frame" href="05-echo.png">
+        <img loading="lazy" src="05-echo.png" alt="五秒前的自己">
+        <h3>五秒前的自己</h3><p>在站务窗外的第一块板上站两秒，再去第二块板等替身。</p>
+      </a>
+      <a class="frame" href="05-slip.png">
+        <img loading="lazy" src="05-slip.png" alt="双人签退联">
+        <h3>双人签退联</h3><p>两块板同时亮起后，回到第一块板前按 E 翻看签退联。</p>
+      </a>
+      <a class="frame" href="05-registry.png">
+        <img loading="lazy" src="05-registry.png" alt="登记号 0000">
+        <h3>登记号 0000</h3><p>穿过 00 号门，到里站失物亭查登记表。签退联能帮你核对重复编号。</p>
+      </a>
+      <a class="frame" href="05-closed.png">
+        <img loading="lazy" src="05-closed.png" alt="东墙多了一扇柜门">
+        <h3>东墙多了一扇柜门</h3><p>绕失物亭补查空座凭条和镜像票根，再往东墙找 00 号柜。</p>
+      </a>
+      <a class="frame" href="05-cabinet.png">
+        <img loading="lazy" src="05-cabinet.png" alt="柜里的机体">
+        <h3>柜里的机体</h3><p>按 E 开柜。等门停下，再按 E 核对机体编号。</p>
+      </a>
+      <a class="frame" href="05-choice.png">
+        <img loading="lazy" src="05-choice.png" alt="谁来签收">
+        <h3>谁来签收</h3><p>暂留、收容、归还，还是修复？按 A / D 选择，回车确认。本次选了修复。</p>
+      </a>
+      <a class="frame" href="05-repaired.png">
+        <img loading="lazy" src="05-repaired.png" alt="接回右腕">
+        <h3>接回右腕</h3><p>修复消耗一件普通废料。机体抬头，柜子右侧的黑匣子亮了。</p>
+      </a>
+      <a class="frame" href="05-recorder.png">
+        <img loading="lazy" src="05-recorder.png" alt="黑匣子的最后一页">
+        <h3>黑匣子的最后一页</h3><p>按 E 打开黑匣子，用 A / D 翻到 02:17。门外有人念出了你的编号。</p>
+      </a>
+    </div>
+  </section>
+
+  <section id="stop06" aria-labelledby="title06">
+    <div class="stop">
+      <span class="stamp">06</span>
+      <div><h2 id="title06">请出示车票</h2><p>出发前看一眼站况。接哪一单，走哪条路，都由你决定。</p></div>
+      <a href="#top" class="action">回到影片<svg aria-hidden="true"><use href="#up"/></svg></a>
+    </div>
+    <div class="frames seven">
+      <a class="frame" href="06-service.png">
+        <img loading="lazy" src="06-service.png" alt="出发前的站况">
+        <h3>出发前的站况</h3><p>在实验室看向关着的地铁门。新档首趟为「正常运营」，这里指定了「失物积压」。</p>
+      </a>
+      <a class="frame" href="06-briefing.png">
+        <img loading="lazy" src="06-briefing.png" alt="接下「错接来电」">
+        <h3>接下「错接来电」</h3><p>按 F6 打开委托，W / S 选择，J 接单。同一趟带回空席来电和复读磁带。</p>
+      </a>
+      <a class="frame" href="06-receipt.png">
+        <img loading="lazy" src="06-receipt.png" alt="收容回执">
+        <h3>收容回执</h3><p>按 E 放入两件，再按 E 合盖收容。本次入账 16 点委托奖励和 4 点品质补贴。</p>
+      </a>
+      <a class="frame" href="06-conductor.png">
+        <img loading="lazy" src="06-conductor.png" alt="查票员">
+        <h3>查票员</h3><p>按 E 出示回程票或失物凭条。也可以用磁带引开它，或从东侧绕过。</p>
+      </a>
+      <a class="frame" href="06-punch.png">
+        <img loading="lazy" src="06-punch.png" alt="有效的回程票">
+        <h3>有效的回程票</h3><p>打孔后原票还在身上，失稳归零。再读一遍它的答复。</p>
+      </a>
+      <a class="frame" href="06-stack.png">
+        <img loading="lazy" src="06-stack.png" alt="失物积压">
+        <h3>失物积压</h3><p>柜顶行李开始晃动。你有 2.5 秒时间离开，把敲击声留在身后。</p>
+      </a>
+      <a class="frame" href="06-rain.png">
+        <img loading="lazy" src="06-rain.png" alt="雨季换乘">
+        <h3>雨季换乘</h3><p>蹲着穿过雨幕能避开延迟的水声。被巡检灯扫到，仍得绕到柜后。</p>
+      </a>
+    </div>
+  </section>
+
+  <section id="stop07" aria-labelledby="title07">
+    <div class="stop">
+      <span class="stamp">07</span>
+      <div><h2 id="title07">登上零点班次</h2><p>末班进站时，表站轨道依然是空的。去里站的 03 站台看看。</p></div>
+      <a href="#top" class="action">回到影片<svg aria-hidden="true"><use href="#up"/></svg></a>
+    </div>
+    <div class="frames seven">
+      <a class="frame" href="07-boarding.png">
+        <img loading="lazy" src="07-boarding.png" alt="东轨亮起蓝灯">
+        <h3>东轨亮起蓝灯</h3><p>读完廊桥风机旁的换线记录，对准东轨读卡器按 E 登车。撤离计时继续。</p>
+      </a>
+      <a class="frame" href="07-seats.png">
+        <img loading="lazy" src="07-seats.png" alt="第一节 · 客厢">
+        <h3>第一节 · 客厢</h3><p>别打扰乘客。左边有三张带检票夹的座位，哪张空着？</p>
+      </a>
+      <a class="frame" href="07-seat.png">
+        <img loading="lazy" src="07-seat.png" alt="两个孔">
+        <h3>两个孔</h3><p>对准空座的检票夹按 E，记下回执上的座号。</p>
+      </a>
+      <a class="frame" href="07-luggage.png">
+        <img loading="lazy" src="07-luggage.png" alt="第二节 · 行李厢">
+        <h3>第二节 · 行李厢</h3><p>在左边的行李架上，找一只和空座同号的箱子。</p>
+      </a>
+      <a class="frame" href="07-case.png">
+        <img loading="lazy" src="07-case.png" alt="失物箱里的记录">
+        <h3>失物箱里的记录</h3><p>04 号箱吐出行车记录。02:17 发车，03 站台。</p>
+      </a>
+      <a class="frame" href="07-cab.png">
+        <img loading="lazy" src="07-cab.png" alt="第三节 · 驾驶室">
+        <h3>第三节 · 驾驶室</h3><p>依次按 02 → 17 → 03，对应驾驶台左、右、中三枚复核键。</p>
+      </a>
+      <a class="frame" href="07-end.png">
+        <img loading="lazy" src="07-end.png" alt="司机栏">
+        <h3>司机栏</h3><p>看看谁开了这趟车。再按任意复核键可以下车，回到 03 站台。</p>
+      </a>
+    </div>
+  </section>
+
+  <footer>
+    <nav aria-label="相关资料">
+      <a class="action" href="GameView.txt">实机日志<svg aria-hidden="true"><use href="#diagonal"/></svg></a>
+      <a class="action" href="../../Assets/Scripts/MetroPlayerCheck.LastService.cs">录制脚本<svg aria-hidden="true"><use href="#diagonal"/></svg></a>
+      <a class="action" href="../MetroPhase4/Review.html">第四阶段<svg aria-hidden="true"><use href="#diagonal"/></svg></a>
+    </nav>
+    <a class="action" href="#top">回到影片<svg aria-hidden="true"><use href="#up"/></svg></a>
+  </footer>
+</main>
+
+<dialog aria-label="实机截图" aria-describedby="name">
+  <div class="strip">
+    <span class="counter"></span>
+    <div class="controls">
+      <a id="original" class="action" target="_blank" rel="noopener">打开原图<svg aria-hidden="true"><use href="#diagonal"/></svg></a>
+      <button id="zoom" aria-label="按原尺寸查看" aria-pressed="false" title="原尺寸 / 适应窗口"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M6 10h8"/><path id="plus" d="M10 6v8"/></svg></button>
+      <button id="prev" aria-label="上一张" title="上一张（←）"><svg aria-hidden="true"><use href="#left"/></svg></button>
+      <button id="next" aria-label="下一张" title="下一张（→）"><svg aria-hidden="true"><use href="#right"/></svg></button>
+      <button id="close" autofocus aria-label="关闭" title="关闭（Esc）"><svg aria-hidden="true"><use href="#x"/></svg></button>
+    </div>
+  </div>
+  <div id="viewport"><img id="large" alt="" draggable="false"></div>
+  <div class="caption" aria-live="polite" aria-atomic="true"><h3 id="name"></h3><p id="note"></p></div>
+</dialog>
+<script>
+const get = selector => document.querySelector(selector);
+const frames = Array.from(document.querySelectorAll('.frame'));
+const dialog = get('dialog'), large = get('#large');
+const viewport = get('#viewport');
+let current = 0;
+
+function zoom(on, point) {
+  if (on && !large.naturalWidth) return;
+  const scale = Math.min(large.clientWidth / large.naturalWidth, large.clientHeight / large.naturalHeight);
+  viewport.classList.toggle('zoomed', on);
+  get('#zoom').setAttribute('aria-pressed', on);
+  get('#plus').style.display = on ? 'none' : '';
+  if (!on) return;
+  const x = point ? point.clientX - viewport.getBoundingClientRect().left : viewport.clientWidth / 2;
+  const y = point ? point.clientY - viewport.getBoundingClientRect().top : viewport.clientHeight / 2;
+  viewport.scrollLeft = (large.clientWidth - viewport.clientWidth) / 2 + (x - viewport.clientWidth / 2) / scale;
+  viewport.scrollTop = (large.clientHeight - viewport.clientHeight) / 2 + (y - viewport.clientHeight / 2) / scale;
+}
+get('#zoom').onclick = () => zoom(!viewport.classList.contains('zoomed'));
+large.onclick = event => zoom(!viewport.classList.contains('zoomed'), event);
+
+function show(index) {
+  zoom(false);
+  current = (index + frames.length) % frames.length;
+  const frame = frames[current];
+  large.src = get('#original').href = frame.href;
+  large.alt = frame.querySelector('img').alt;
+  get('#name').textContent = frame.querySelector('h3').textContent;
+  get('#note').textContent = frame.querySelector('p').textContent;
+  get('.counter').textContent = String(current + 1).padStart(2, '0') + ' / ' + frames.length;
+}
+
+if (dialog.showModal) {
+  frames.forEach((frame, index) => frame.addEventListener('click', event => {
+    if (event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return;
+    event.preventDefault();
+    get('video').pause();
+    show(index);
+    dialog.showModal();
+  }));
+}
+get('#prev').onclick = () => show(current - 1);
+get('#next').onclick = () => show(current + 1);
+get('#close').onclick = () => dialog.close();
+dialog.addEventListener('keydown', event => {
+  if (event.altKey || event.ctrlKey || event.metaKey) return;
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    event.preventDefault();
+    show(current + (event.key === 'ArrowLeft' ? -1 : 1));
+  }
+});
+let start;
+large.addEventListener('touchstart', event => {
+  start = event.touches.length === 1 ? event.touches[0] : null;
+});
+large.addEventListener('touchend', event => {
+  if (!start || viewport.classList.contains('zoomed') || window.visualViewport?.scale > 1) return;
+  const end = event.changedTouches[0], dx = end.clientX - start.clientX;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(end.clientY - start.clientY))
+    show(current + (dx < 0 ? 1 : -1));
+  start = null;
+});
+</script>
+</body>
+</html>

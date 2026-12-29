@@ -1,0 +1,87 @@
+4.96 Editor field preview E:\Github\FYP\Library\SaveTests\016b6901554040eaa1b782d26da4b68d
+23.30 HUD frame 06-service 1920x1080
+23.31 Reel 0000 06-service
+29.82 HUD frame 06-briefing 1920x1080
+29.83 Reel 0026 06-briefing
+31.65 Arrival 1, service 3
+39.34 Interact 收容台 at (4.05, -1023.92, -4.65)
+39.94 Interact 收容台 at (4.05, -1023.92, -4.65)
+41.63 Order +16 quality +4
+45.77 HUD frame 06-receipt 1920x1080
+45.78 Reel 0062 06-receipt
+47.18 Return visit 2, service 3
+48.50 Interact 南行站台 · 失物存根 at (-48.38, 94.05, 121.32)
+49.35 HUD frame 05-memory 1920x1080
+49.35 Reel 0094 05-memory
+55.97 Echo synchronized
+57.62 HUD frame 05-echo 1920x1080
+57.63 Reel 0135 05-echo
+60.71 Interact 两个人的签退联 at (-22.30, 99.11, 123.96)
+62.19 HUD frame 05-slip 1920x1080
+62.20 Reel 0158 05-slip
+64.43 HUD frame 06-conductor 1920x1080
+64.44 Reel 0178 06-conductor
+66.56 Conductor Request accepts
+66.57 E target 03 · 查票员 (MetroConductor)
+66.58 Interact 03 · 查票员 at (-24999.55, 0.08, 11.52)
+67.71 HUD frame 06-punch 1920x1080
+67.72 Reel 0232 06-punch
+70.71 HUD frame 06-stack 1920x1080
+70.72 Reel 0266 06-stack
+72.70 HUD frame 06-rain 1920x1080
+72.70 Reel 0286 06-rain
+74.62 Interact Shelter at (-24995.00, 0.08, 1.88)
+78.75 Interact Shelter at (-24995.00, 0.08, 1.88)
+79.60 Claim clue 失物登记 0000 / True
+79.61 Interact 失物登记 0000 at (-25003.18, 0.08, 4.40)
+80.35 HUD frame 05-registry 1920x1080
+80.36 Reel 0310 05-registry
+83.23 Claim clue 核对空座凭条 / True
+83.24 Interact 核对空座凭条 at (-25005.84, 0.08, 8.10)
+84.17 Claim clue 核对镜像票根 / True
+84.18 Interact 核对镜像票根 at (-24998.30, 0.08, 8.10)
+85.10 Claim clue 检查重复编号 / True
+85.11 Interact 检查重复编号 at (-25002.00, 0.08, 11.75)
+87.02 HUD frame 05-closed 1920x1080
+87.03 Reel 0352 05-closed
+87.97 Interact 00 · 锁舌 at (-24993.55, 0.08, 11.80)
+90.13 HUD frame 05-cabinet 1920x1080
+90.14 Reel 0402 05-cabinet
+92.00 Interact 00 · 锁舌 at (-24993.55, 0.08, 11.80)
+92.50 HUD frame 05-choice 1920x1080
+92.52 Reel 0438 05-choice
+96.40 HUD frame 05-repaired 1920x1080
+96.41 Reel 0478 05-repaired
+98.72 Claim clue 黑匣子 · 读取机体记录 / True
+98.74 Interact 黑匣子 · 读取机体记录 at (-24992.60, 0.08, 10.32)
+99.46 HUD frame 05-recorder 1920x1080
+99.47 Reel 0508 05-recorder
+100.75 Resolved 00 with a single spare and read the black box
+101.44 Interact Record at (-25007.21, 3.50, 36.74)
+103.29 HUD frame 07-boarding 1920x1080
+103.30 Reel 0534 07-boarding
+104.91 Interact 东轨读卡器 at (-24996.52, 0.08, 24.30)
+106.28 HUD frame 07-seats 1920x1080
+106.29 Reel 0566 07-seats
+109.57 Interact 检票夹 4 at (-24993.34, 0.08, 26.77)
+110.69 HUD frame 07-seat 1920x1080
+110.70 Reel 0616 07-seat
+113.67 Walk (6.66, 0.08, 34.74)
+114.82 HUD frame 07-luggage 1920x1080
+114.83 Reel 0640 07-luggage
+117.67 Interact 失物箱 4 at (-24993.04, 0.08, 39.96)
+118.87 HUD frame 07-case 1920x1080
+118.88 Reel 0680 07-case
+122.18 Walk (6.66, 0.08, 46.69)
+123.43 HUD frame 07-cab 1920x1080
+123.44 Reel 0710 07-cab
+126.46 Interact 复核键 2 at (-24993.34, 0.08, 55.33)
+127.80 Interact 复核键 17 at (-24993.34, 0.08, 55.33)
+129.13 Interact 复核键 3 at (-24993.34, 0.08, 55.33)
+131.21 HUD frame 07-end 1920x1080
+131.21 Reel 0796 07-end
+134.96 Interact 车尾下车钮 at (-24993.34, 0.08, 23.71)
+134.99 Seat, case, 021, return to 03
+151.35 Restored visit 3, outcome 3, trace and echo. Credits 20. Route puzzles reset.
+151.36 End. Original slots untouched. Frames 831
+151.37 PASS Metro 05-07 part=0 errors=0

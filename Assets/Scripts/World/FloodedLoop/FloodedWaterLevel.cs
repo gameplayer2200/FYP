@@ -32,8 +32,17 @@ public class FloodedWaterLevel : MonoBehaviour
     [Tooltip("是否自动上涨；关掉就只能靠外部 Raise/Lower 控制")]
     [SerializeField] private bool autoRise = true;
 
-    [Tooltip("进入世界后延迟多少秒才开始涨（留给玩家从温室门口跑到别墅的时间）")]
-    [SerializeField] private float riseDelay = 15f;
+    [Tooltip("进入世界后延迟多少秒才开始涨（默认 180 = 开局 3 分钟后开始上涨）")]
+    [SerializeField] private float riseDelay = 180f;
+
+    [Tooltip("开始上涨前多少秒提示玩家一次（默认 60 = 提前 1 分钟）")]
+    [SerializeField] private float warnLead = 60f;
+
+    [Tooltip("上涨前 1 分钟的提示文案")]
+    [SerializeField] private string riseWarnHint = "水位还有 1 分钟就要上涨了——快去中间主楼的二层，准备转开楼梯口的排水阀";
+
+    [Tooltip("开始上涨时的提示文案")]
+    [SerializeField] private string riseStartHint = "水位开始上涨了——快往中间主楼的二层，打开楼梯口的排水阀";
 
     [Tooltip("上涨速度（米/秒）：0.05 ≈ 132 秒从低水位涨到最高水位")]
     [SerializeField] private float riseSpeed = 0.05f;
@@ -56,6 +65,7 @@ public class FloodedWaterLevel : MonoBehaviour
     private float targetY;
     private float elapsedSinceEnter;
     private bool riseStarted;
+    private bool warned;
 
     /// <summary>当前水面世界高度。</summary>
     public float CurrentY { get { return currentY; } }
@@ -95,6 +105,7 @@ public class FloodedWaterLevel : MonoBehaviour
         targetY = currentY;
         elapsedSinceEnter = 0f;
         riseStarted = false;
+        warned = false;
         ApplyY();
     }
 
@@ -110,10 +121,17 @@ public class FloodedWaterLevel : MonoBehaviour
         if (autoRise && !riseStarted)
         {
             elapsedSinceEnter += Time.deltaTime;
+            float warnAt = riseDelay - Mathf.Max(0f, warnLead);
+            if (!warned && warnAt > 0f && elapsedSinceEnter >= warnAt)
+            {
+                warned = true;
+                HintToast.Show(riseWarnHint, 4.5f);
+            }
             if (elapsedSinceEnter >= riseDelay)
             {
                 riseStarted = true;
                 targetY = highY;
+                HintToast.Show(riseStartHint, 5f);
             }
         }
 
@@ -195,6 +213,7 @@ public class FloodedWaterLevel : MonoBehaviour
         targetY = currentY;
         elapsedSinceEnter = 0f;
         riseStarted = false;
+        warned = false;
         ApplyY();
     }
 

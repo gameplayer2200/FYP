@@ -35,10 +35,7 @@ public partial class SpecimenDeposit : MonoBehaviour, IInteractable
     /// <summary>
     /// 按时间轴采样模型自带的骨骼动画片段。
     ///
-    /// 为什么不用 Animator/Animation 组件：这两者会接管整个层级的状态机，
-    /// 而这个箱体上还挂着 MeshCollider 和交互逻辑，加 Animator 后每帧
-    /// 都要维护参数与过渡，且和其它交互物的触发时序更难对齐。片段采样
-    /// 是纯函数式的：给时刻、写骨骼、不留下任何组件状态，动画结束即静止。
+    /// Animator 提供非 Legacy 片段的绑定，开合与结算仍由同一段协程驱动。
     /// </summary>
     private System.Collections.IEnumerator PlayLidClip(AnimationClip clip)
     {
@@ -49,7 +46,7 @@ public partial class SpecimenDeposit : MonoBehaviour, IInteractable
         float elapsed = 0f;
         while (elapsed < dur)
         {
-            // 用 unscaled 时间：收容台动画不该被暂停/子弹时间影响。
+            // 使用与停顿和插值动画相同的游戏时间，暂停时一起停止。
             elapsed += Time.deltaTime;
             clip.SampleAnimation(gameObject, Mathf.Clamp(elapsed, 0f, dur));
             yield return null;

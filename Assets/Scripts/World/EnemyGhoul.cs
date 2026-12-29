@@ -108,8 +108,8 @@ public class EnemyGhoul : MonoBehaviour
     [SerializeField] private float chaseSpeed = 3.2f;
     [Tooltip("重新下发追击目标点的间隔（秒）——不要每帧 SetDestination")]
     [SerializeField] private float repathInterval = 0.25f;
-    [Tooltip("失去视线多久后放弃追击、就地继续巡逻（秒）")]
-    [SerializeField] private float loseSightTime = 3f;
+    [Tooltip("失去视线多久后停止追击、继续巡逻（秒）")]
+    [SerializeField] private float loseSightTime = 1f;
     [Tooltip("玩家超过这个距离直接脱战（米）")]
     [SerializeField] private float giveUpDistance = 50f;
     [Tooltip("转身速度（度/秒）")]
@@ -600,8 +600,8 @@ public class EnemyGhoul : MonoBehaviour
 
         if (state == State.Chase)
         {
-            // 丢失视线 → 先去最后看见的位置找一圈，而不是原地开始漫游
-            if (!canSee && Time.time - lastSeenAt > loseSightTime) EnterSearch(lastSeenPosition, searchDuration);
+            // 丢失视线超过 loseSightTime（默认 1 秒）→ 停止追击，直接回巡逻
+            if (!canSee && Time.time - lastSeenAt > loseSightTime) EnterPatrol();
             else TickChase(canSee);
         }
         else if (state == State.Search)

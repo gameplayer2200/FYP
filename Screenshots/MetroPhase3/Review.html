@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>门后领域 · 地铁第三阶段实机审核</title>
+<style>
+*{box-sizing:border-box}body{background:#0a1013;color:#e4edef;margin:0;font:16px/1.7 "Microsoft YaHei",sans-serif}
+main{max-width:1230px;padding:0 4vw 5em;margin:auto}header,footer{display:flex;justify-content:space-between;align-items:center;padding:24px 0;border-bottom:1px solid #415056}header,small,.id{font:600 13px/1.6 Consolas,monospace;letter-spacing:1px;color:#87e0e3}
+h1{font-size:clamp(27px,4.4vw,48px);margin:34px 0 6px}h2{margin:0 0 8px;font-size:24px}p{margin:0 0 20px;color:#b3c6c9}a{color:#93dce0;text-underline-offset:4px}video,img{display:block;width:100%;background:#050708;height:auto}video{aspect-ratio:16/9}
+aside{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0 40px}button{background:#152429;color:#d9e7ea;font:inherit;padding:6px 14px;border:1px solid #354751;cursor:pointer}button:hover,button[aria-current=true]{border-color:#8de8e9;color:#8de8e9}
+section{display:grid;grid-template-columns:1fr 2.1fr;gap:36px;padding:34px 0;border-top:1px solid #334046}
+figure{margin:0}figure a{display:block}figcaption{margin-top:8px;display:flex;flex-wrap:wrap;gap:14px;font-size:14px}audio{display:block;width:100%;margin:6px 0 10px;height:38px}label{color:#9fb6bc;font-size:14px}kbd{border:1px solid #405861;background:#122026;color:#e4f9f7;padding:0 6px}footer{border-top:1px solid #334046;border-bottom:none;font-size:14px;gap:10px;flex-wrap:wrap}
+@media(max-width:800px){section{grid-template-columns:1fr;gap:8px}header{font-size:11px}button{font-size:14px}aside{margin-bottom:20px}audio{max-width:360px}}
+</style>
+<main>
+<header><span>THE BEYOND &nbsp; / &nbsp; METRO</span><span>PHASE 03 &nbsp; • &nbsp; UNITY 2022.3</span></header>
+<h1>随身异常物 · 稳定性</h1><p>带得越多，越容易在安静的车站里被听见。按 <kbd>H</kbd> 查看随身读数，<kbd>A</kbd> / <kbd>D</kbd> 选择物品，<kbd>Enter</kbd> 处理。五格物品栏不变。</p>
+<video id="demo" controls playsinline preload="metadata" poster="08-red.png" src="Metro-Phase3.mp4"></video><aside id="jump"></aside>
+<p>Unity Game 视图 · 1920 × 1080。使用隔离测试档，自动移动到各检查点并触发部分条件。视频剪去赶路和等待，用工程内音效另行混音。点图可查看原始截图。</p>
+<section><div><small>01 / SG-05</small><h2>先看指针，再看原因</h2><p>表针越靠右，随身物品越接近临界。底部灯组对应面板的五件物品，背包格旁的字和灯随实际物品移动。按 H 或退格收起。</p>
+<label>抬表卡扣<audio controls preload="none" src="../../Assets/Audio/Metro/Stability/Trip.wav"></audio></label></div>
+<figure><a href="02-dial.png"><img loading="lazy" src="02-dial.png" alt="先看指针，再看原因"></a><figcaption><a href="01-inventory.png">五格背包</a><a href="Blender-Phase3.png">Blender 硬表面模型</a></figcaption></figure></section><section><div><small>02 / R 03</small><h2>伞下的来电</h2><p>撑伞能躲开巡检灯，撑得太久会让伞扣松动。按 V 收伞逐渐恢复，也可以直接锁扣。电话和红伞同时在身上，听筒就会传出雨声。</p>
+<label>听筒雨声<audio controls preload="none" src="../../Assets/Audio/Metro/Stability/LineRain.wav"></audio></label></div>
+<figure><a href="03-rain.png"><img loading="lazy" src="03-rain.png" alt="伞下的来电"></a><figcaption></figcaption></figure></section><section><div><small>03 / M 217</small><h2>让游标停在青色缺口里</h2><p>在停电的站台久留，表针会慢慢偏移。按两次回车完成校准。携带回程票时，仪器里的票面时间开始倒走。</p>
+<label>校准触点<audio controls preload="none" src="../../Assets/Audio/Metro/Stability/Contact.wav"></audio></label></div>
+<figure><a href="04-zero.png"><img loading="lazy" src="04-zero.png" alt="让游标停在青色缺口里"></a><figcaption><a href="04-clock.png">校准前的票面时间</a></figcaption></figure></section><section><div><small>04 / LINE 00</small><h2>电话响了第二遍</h2><p>来电时可在仪器上接听，或直接按 T 消耗 2 电量挂断。漏接会持续增加风险。带着磁带时，录音头还会复写电话内容。</p>
+<label>电话与磁带的回声<audio controls preload="none" src="../../Assets/Audio/Metro/Stability/Overprint.wav"></audio></label></div>
+<figure><a href="05-phone.png"><img loading="lazy" src="05-phone.png" alt="电话响了第二遍"></a><figcaption><a href="05-ring.png">响铃</a><a href="06-echo.png">通话后</a><a href="07-noise.png">附近噪声累计</a></figcaption></figure></section><section><div><small>05 / TH-002</small><h2>还剩六秒</h2><p>响声把磁带推到临界。立即按 H 选中危险物品，再按回车停带。放任不管，磁带会自行外放一次脚步，暴露位置。</p>
+<label>最后预警<audio controls preload="none" src="../../Assets/Audio/Metro/Stability/Warning.wav"></audio></label></div>
+<figure><a href="08-red.png"><img loading="lazy" src="08-red.png" alt="还剩六秒"></a><figcaption><a href="08-warning.png">临界倒计时</a><a href="08-clear.png">及时停带</a><a href="09-burst.png">超时外放</a></figcaption></figure></section><section><div><small>06 / 00 / 03</small><h2>第三次换乘</h2><p>第一次验票后有短暂保护。两次有效过门让偏差累积到 49%。在仪器上复核票根即可恢复，仍保留原闸机通行资格。</p>
+<label>复核与锁定<audio controls preload="none" src="../../Assets/Audio/Metro/Stability/Seal.wav"></audio></label></div>
+<figure><a href="10-transfer.png"><img loading="lazy" src="10-transfer.png" alt="第三次换乘"></a><figcaption><a href="10-reverse.png">首次进站</a></figcaption></figure></section><section><div><small>07 / SERVICE</small><h2>用一件废料换九十秒</h2><p>原检修机能检测当前读数，消耗一件普通废料可抑制选中物品和联动。离开双站或丢下它，保护结束。</p>
+</div>
+<figure><a href="11-test.png"><img loading="lazy" src="11-test.png" alt="用一件废料换九十秒"></a><figcaption><a href="11-suppress.png">抑制生效</a><a href="11-locked.png">仪器同步</a></figcaption></figure></section><section><div><small>08 / TRANSFER</small><h2>出了地铁，电话还在</h2><p>实验室内暂停累积。把未收容的异常物带到工厂，仍需留意来电。回实验室交付后，相应读数从仪器和背包消失。</p>
+</div>
+<figure><a href="13-factory.png"><img loading="lazy" src="13-factory.png" alt="出了地铁，电话还在"></a><figcaption><a href="12-home.png">实验室内暂停</a></figcaption></figure></section><footer><a href="Blender-Phase3.png">Blender 模型预览</a><a href="../../Docs/Metro/Stability.md">操作与复验说明</a><a href="GameView.txt">Game 视图记录</a><a href="Windows.txt">Windows 验收记录</a></footer>
+</main>
+<script>
+const movie=document.getElementById("demo"), nav=document.getElementById("jump")
+const parts=[[0, "物品栏"], [54, "抬表"], [106, "撑伞"], [222, "调零"], [329, "来电"], [515, "回声"], [574, "噪声"], [629, "临界"], [767, "超时外放"], [870, "里站"], [923, "复核"], [1017, "检修"], [1221, "工厂"]]
+parts.forEach(([start,label])=>{const b=document.createElement("button")
+b.textContent=label
+b.onclick=()=>{movie.currentTime=start/24;movie.play()}
+nav.appendChild(b)})
+movie.ontimeupdate=()=>parts.forEach(([at],i)=>nav.children[i].setAttribute("aria-current",String(movie.currentTime*24>=at && (!parts[i+1]||movie.currentTime*24<parts[i+1][0]))))
+</script>
+</html>

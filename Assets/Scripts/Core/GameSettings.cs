@@ -34,7 +34,7 @@ public static class GameSettings
 
     private static string FilePath
     {
-        get { return Path.Combine(Application.persistentDataPath, "settings.json"); }
+        get { return Path.Combine(SaveSystem.ProfileDirectory, "settings.json"); }
     }
 
     /// <summary>鼠标灵敏度倍率（1 = 预制件里的原始手感）。</summary>

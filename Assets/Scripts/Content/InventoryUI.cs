@@ -35,6 +35,7 @@ public partial class InventoryUI : MonoBehaviour
         public Image focus;     // 选中环（最底层）
         public Image frame;
         public Image icon;
+        public SignalLamp lamp;
         public Text count;      // 物料同类数量（道具格不显示）
         public GameObject keycap; // F 键帽（只亮在选中且有货的那一格上）
         public float pop;       // 弹跳动画剩余进度（1→0）
@@ -47,6 +48,7 @@ public partial class InventoryUI : MonoBehaviour
     {
         public bool filled;
         public Sprite icon;
+        public SpecimenSignal.Reading signal;
         public bool warm;    // 道具开机中（手电筒/提示板）
         public bool gear;    // 这格是道具（F 键帽只亮在道具格）
     }
@@ -66,6 +68,10 @@ public partial class InventoryUI : MonoBehaviour
 
     private void OnEnable()
     {
+        // 常驻世界也有开发玩家。它们的 OnEnable 可能早于各自的双玩家守卫，
+        // 此时重建公共 Canvas 会销毁正式玩家正在更新的五格。
+        // 若本玩家还未登记，交给首次 Update 在 Awake 全部完成后构建。
+        if (PlayerRef.Root != transform) return;
         if (!built) Build();
         // 首帧就把状态推一遍（域重载后也靠它补正）
         lastHas = new bool[SlotCount];
@@ -74,8 +80,10 @@ public partial class InventoryUI : MonoBehaviour
 
     private void Update()
     {
-        // 自愈：域重载/重建中断等边缘情况丢了引用时，整体重建而不是空引用报错
-        if (!built || slots == null || slots.Length != SlotCount)
+        if (PlayerRef.Root != transform) return;
+        // 整条 ItemBar 被移除时，数组仍在，实际槽位已经销毁。
+        if (!built || !canvas || slots == null || slots.Length != SlotCount
+            || slots[0] == null || !slots[0].root)
         {
             built = false;
             Build();
@@ -176,7 +184,7 @@ public partial class InventoryUI : MonoBehaviour
         int specs = inv.SpecimenCount;
         for (int i = 0; i < specs && at < SlotCount; i++, at++)
         {
-            view[at] = new SlotView { filled = true, icon = LoadIconOrFallback("floppy", "异常物") };
+            view[at] = new SlotView { filled = true, icon = LoadIconOrFallback("floppy", "异常物"), signal = inv.ReadSignal(i) };
         }
     }
 
@@ -244,6 +252,7 @@ public partial class InventoryUI : MonoBehaviour
 
             // F 键帽跟着选中格走：只有选中格里是道具时才亮键帽
             SetKeycap(s, v.gear && selected == i);
+            SetSignal(s, v.signal);
         }
     }
 

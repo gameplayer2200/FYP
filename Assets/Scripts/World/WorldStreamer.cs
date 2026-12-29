@@ -36,8 +36,8 @@ using UnityEngine.SceneManagement;
 /// </summary>
 public static partial class WorldStreamer
 {
-    /// <summary>同时存活的世界上限，含实验室（5 = 实验室 + 最多 4 个异世界）。</summary>
-    public static int MaxLoadedWorlds = 5;
+    /// <summary>同时存活的世界上限，含实验室、四个常驻场景与实验室的 Cube 邻居。五个名额会让最后入队的里站永久等待。</summary>
+    public static int MaxLoadedWorlds = 6;
 
     /// <summary>
     /// 预载窗口跳数：从玩家当前世界沿门图向外预载几跳。1 = 当前世界 + 直接相邻的世界。
@@ -114,7 +114,7 @@ public static partial class WorldStreamer
     /// （[帧尖峰] 1234ms 世界=Factory 装载=预载中:Flooded_Grounds）正好砸在走进工厂那一刻，
     /// 走路明显卡顿，已改回全部开局预载激活：把成本放在菜单期与开机黑幕里，步行途中零装载。
     /// </summary>
-    private static readonly string[] ChainWorlds = { "Metro", "Factory", "Flooded_Grounds" };
+    private static readonly string[] ChainWorlds = { "Metro", "Factory", "Flooded_Grounds", "MetroReverse" };
 
     private static void EnsureChainResidents()
     {
@@ -126,12 +126,12 @@ public static partial class WorldStreamer
     /// 主菜单后台预载的发起顺序。实验室排第一保证它是 op 队列里最老的：
     /// Unity 按 op 创建顺序串行激活，点击开始时先放行它不会被后面停驻的 op 挡住。
     /// 其后按体量 / 必要性排 Factory → Metro → Flooded_Grounds（水淹区最重，排在最后）。
-    /// 四个世界全部在菜单期预载，点击后在开机黑幕内逐个激活；
+    /// 五个世界全部在菜单期预载，点击后在开机黑幕内逐个激活；
     /// 激活完成后 op 队列清空，主菜单的异步卸载随之完成（见 GameFlow.TickMenuEntry）。
     /// </summary>
     private static readonly string[] MenuPreloadOrder =
     {
-        GameFlow.HomeSceneName, "Factory", "Metro", "Flooded_Grounds"
+        GameFlow.HomeSceneName, "Factory", "Metro", "MetroReverse", "Flooded_Grounds"
     };
 
     private static bool menuPreloadStarted;

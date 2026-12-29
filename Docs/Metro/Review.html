@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Metro 表世界 · Unity 实机审核</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1216;color:#e5eef0;font:16px/1.65 "Microsoft YaHei",sans-serif}
+main{max-width:1160px;width:94%;margin:2rem auto 4rem}
+header{border-top:3px solid #69dcd6;padding-top:14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+small{font:bold 13px/1.5 Consolas,monospace;letter-spacing:1px;color:#78dcd7}
+h1,h2,p,figure{margin:0}
+h1{font-size:clamp(24px,4vw,40px)}
+h2{font-size:23px;margin-top:2rem}
+p,figcaption{color:#aac1c9}
+nav{display:flex;gap:7px;flex-wrap:wrap;margin:1.1rem 0}
+button{font:inherit;border:1px solid #365463;color:#cedadd;background:#101d24;padding:7px 16px;cursor:pointer;border-radius:4px}
+button[aria-pressed=true]{background:#82e4da;color:#0a2429;border-color:#82e4da;font-weight:bold}
+button:hover{border-color:#89ece4}
+.view{aspect-ratio:16/9;position:relative;--s:48%;overflow:hidden;border:1px solid #33505b}
+img{display:block;width:100%;height:auto;aspect-ratio:16/9}
+.view img{position:absolute;inset:0}
+#before{clip-path:inset(0 calc(100% - var(--s)) 0 0)}
+.view span{position:absolute;background:#0c151ddb;padding:.22em .8em;top:10px;left:10px;font-size:.87rem}
+.view span+span{left:auto;right:10px;color:#7bfff5}
+.view i{position:absolute;top:0;bottom:0;left:var(--s);width:2px;background:#78e7db;box-shadow:0 0 6px #000;pointer-events:none}
+#move{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
+.view:focus-within{outline:2px solid #ff9a5c}
+#caption{margin-top:.65rem;min-height:3.2em}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1.3rem;margin-top:1.2rem}
+figure a{display:block;border:1px solid #314854}
+figure a:hover{border-color:#7ad7cd}
+figcaption{padding-top:.4rem}
+footer{margin-top:2rem;padding:1rem 0;border-top:1px solid #33505b;font-size:14px;color:#9eb5bf}
+a{color:#88e5db}
+@media(max-width:700px){.grid{grid-template-columns:1fr}button{font-size:14px;padding:6px 11px}}
+</style>
+<main>
+<header><div><small>THE BEYOND  /  METRO</small><h1>表世界 · 实机审核</h1></div><small>UNITY PLAY MODE　/　16∶9</small></header>
+<h2>同机位对照</h2>
+<p>拖动分界线，对比左侧原场景和右侧更新。键盘可用左右方向键。</p>
+<nav id="choices" aria-label="对照位置"></nav>
+<div class="view" id="frame">
+<img id="after" alt="优化后"><img id="before" alt="优化前">
+<span>优化前</span><span>优化后</span><i></i>
+<input id="move" type="range" min="0" max="100" value="48" aria-label="优化前画面所占比例">
+</div>
+<p id="caption" aria-live="polite"></p>
+<h2>站内路线</h2>
+<p>点击查看原图。前四张为带 HUD 的游戏画面，其余为游戏摄像机取景。</p>
+<div class="grid" id="gallery"></div>
+<footer>Unity 2022.3 · Metro 单世界测试。通过脚本定位玩家或摄像机取景。两轮采集时间、局部灯光状态与原图分辨率有差异。<br>
+<a href="REVIEW.md">查看验证记录</a>　·　<a href="README.md">Metro 文档</a></footer>
+</main>
+<script>
+const base='../../Screenshots/MetroSurface/';
+const cases=[
+['主配电室','power','power','主配电室的工作台原来藏在破墙后面。墙后移后，从梯下就能看见主闸编号、接线端子和闸刀。'],
+['上层楼梯','upper','up','楼板原本横穿最后一段楼梯。现在两条上行路线都能走到底，踏灯标出了边界。'],
+['二楼回程','hall','hall','从副闸往回看，沿 01 归途站台指示返回楼梯。原有护栏和通向远厅的路线保持不变。'],
+['南行站台','south','south','沿原有黄线南行，橙色 03 标出主配电室方向。靠近碎墙后按箭头从左侧绕行。']
+];
+const shots=[
+['return.png','01　从安全岛望向归途门'],
+['south.png','03　南行主配电室方向'],
+['stairhall.png','02　东侧过轨板与检修入口'],
+['upperdeck.png','02　登上二楼，朝副闸看'],
+['on_sign2.jpg','复明后，从二楼门边看向副闸'],
+['review_fuses.jpg','二楼电柜与原有检修通道'],
+['review_bypass.jpg','碎墙前保留向左绕行的通道'],
+['review_breaker.jpg','主闸平台与三色接线端子']
+];
+const $=id=>document.getElementById(id);
+function split(){$('frame').style.setProperty('--s',$('move').value+'%')}
+$('move').oninput=split;
+cases.forEach(([title,a,b,caption],i)=>{
+ const btn=document.createElement('button');btn.textContent=title;
+ btn.onclick=()=>{
+   for(const item of $('choices').children)item.setAttribute('aria-pressed',String(item===btn));
+   $('before').src=base+'before_'+a+'.jpg';$('after').src=base+'review_'+b+'.jpg';
+   $('caption').textContent=caption;$('move').value=37;split()
+ };
+ $('choices').append(btn);if(!i)btn.click()
+});
+for(const [path,title] of shots){
+ const fig=document.createElement('figure'),a=document.createElement('a'),img=document.createElement('img'),cap=document.createElement('figcaption');
+ img.src=a.href=base+path;img.alt=cap.textContent=title;img.loading='lazy';a.append(img);fig.append(a,cap);$('gallery').append(fig)
+}
+</script>
+</html>

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>门后领域 · 地铁第二阶段实机审核</title>
+<style>
+*{box-sizing:border-box}body{background:#0a1013;color:#e4edef;margin:0;font:16px/1.7 "Microsoft YaHei",sans-serif}
+main{max-width:1230px;padding:0 4vw 5em;margin:auto}header,footer{display:flex;justify-content:space-between;align-items:center;padding:24px 0;border-bottom:1px solid #415056}header,small,.id{font:600 13px/1.6 Consolas,monospace;letter-spacing:1px;color:#87e0e3}
+h1{font-size:clamp(27px,4.4vw,48px);margin:34px 0 6px}h2{margin:0 0 8px;font-size:24px}p{margin:0 0 20px;color:#b3c6c9}a{color:#93dce0;text-underline-offset:4px}video,img{display:block;width:100%;background:#050708;height:auto}video{aspect-ratio:16/9}
+aside{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0 40px}button{background:#152429;color:#d9e7ea;font:inherit;padding:6px 14px;border:1px solid #354751;cursor:pointer}button:hover,button[aria-current=true]{border-color:#8de8e9;color:#8de8e9}
+section{display:grid;grid-template-columns:1fr 2.1fr;gap:36px;padding:34px 0;border-top:1px solid #334046}
+figure{margin:0}figure a{display:block}figcaption{margin-top:8px;display:flex;flex-wrap:wrap;gap:14px;font-size:14px}audio{display:block;width:100%;margin:6px 0 10px;height:38px}label{color:#9fb6bc;font-size:14px}kbd{border:1px solid #405861;background:#122026;color:#e4f9f7;padding:0 6px}footer{border-top:1px solid #334046;border-bottom:none;font-size:14px;gap:10px;flex-wrap:wrap}
+@media(max-width:800px){section{grid-template-columns:1fr;gap:8px}header{font-size:11px}button{font-size:14px}aside{margin-bottom:20px}audio{max-width:360px}}
+</style>
+<main>
+
+<header><span>THE BEYOND &nbsp; / &nbsp; METRO</span><span>PHASE 02 &nbsp; • &nbsp; UNITY GAME VIEW</span></header>
+<h1>失物招领处正在找你</h1>
+<p>表站新增五个异常和一套检修玩法。画面剪自两轮 Unity 实机录制，使用玩家视角。录制脚本安排了站位和部分触发时间，保留原有操作界面，省去赶路与部分等待。视频音轨用游戏内语音和机关声重新混合。点击章节可以跳转，点击图片可查看原尺寸。</p>
+<video id="demo" controls playsinline preload="metadata" poster="01-bench.png" src="Metro-Phase2.mp4"></video>
+<aside id="jump"></aside>
+<section><div><small>01 / SOUTHBOUND</small><h2>四张座椅，三名乘客</h2><p>灯灭后，先看谁抬起头。转身再看，空位换到了另一侧。用手电直照可以暂时逼退乘客。走近空座，按 <kbd>E</kbd> 查看座椅下的凭条。</p>
+<label>近距离的低语<audio controls preload="none" src="../../Assets/Audio/Metro/Incidents/Seats.wav"></audio></label></div>
+<figure><a href="01-stare.png"><img loading="lazy" src="01-stare.png" alt="四张座椅，三名乘客"></a><figcaption><a href="01-bench.png">最初的座次</a><a href="01-slip.png">椅下凭条</a></figcaption></figure></section>
+<section><div><small>02 / STATION PA</small><h2>听清第二声了吗</h2><p>正常线路有两声提示，三灯常亮。伪造线路少一声，三盏灯从上往下依次闪。走近信号柱按 <kbd>E</kbd> 核验，切断错误指令。</p>
+<label>值班双音<audio controls preload="none" src="../../Assets/Audio/Metro/Incidents/Chime.wav"></audio></label><label>缺失的第二声<audio controls preload="none" src="../../Assets/Audio/Metro/Incidents/Cut.wav"></audio></label><label>伪造通告<audio controls preload="none" src="../../Assets/Audio/Metro/Incidents/Lie.wav"></audio></label><label>值班通告<audio controls preload="none" src="../../Assets/Audio/Metro/Incidents/Safe.wav"></audio></label></div>
+<figure><a href="02-fault.png"><img loading="lazy" src="02-fault.png" alt="听清第二声了吗"></a><figcaption><a href="02-normal.png">对照正常广播</a></figcaption></figure></section>
+<section><div><small>03 / LOST PROPERTY</small><h2>广播在描述你</h2><p>带着异常物经过信号柱，摄像机会追踪机体。进入青色光圈，躲到遮挡物后，或撑起逆雨红伞。暴露过久，镜头转入搜索。</p>
+<label>携带失物<audio controls preload="none" src="../../Assets/Audio/Metro/Incidents/Search.wav"></audio></label><label>携带红伞<audio controls preload="none" src="../../Assets/Audio/Metro/Incidents/SearchRain.wav"></audio></label></div>
+<figure><a href="03-search.png"><img loading="lazy" src="03-search.png" alt="广播在描述你"></a><figcaption><a href="03-scan.png">镜头锁定</a><a href="03-safe.png">撤销回收</a></figcaption></figure></section>
+<section><div><small>04 / NONAME</small><h2>我停了，它还在动</h2><p>站务窗内出现与你同编号的机体。先试着左右看，再停住。等它自行移动，转身再回来，窗边会留下一张反写的票根。</p>
+<label>编号重复<audio controls preload="none" src="../../Assets/Audio/Metro/Incidents/Duplicate.wav"></audio></label></div>
+<figure><a href="04-double.png"><img loading="lazy" src="04-double.png" alt="我停了，它还在动"></a><figcaption><a href="04-stub.png">检查遗留的票根</a></figcaption></figure></section>
+<section><div><small>05 / TRANSFER</small><h2>第几次回到二楼</h2><p>从 A 梯上楼，合上副闸，再走 B 梯。留意海报、站钟、值班员和出口箭头。按 <kbd>E</kbd> 检查海报，或者逆着粉笔箭头走。第四轮后直接下楼也能脱离。</p>
+<label>重复到达<audio controls preload="none" src="../../Assets/Audio/Metro/Incidents/Slip.wav"></audio></label></div>
+<figure><a href="05-loop-4.png"><img loading="lazy" src="05-loop-4.png" alt="第几次回到二楼"></a><figcaption><a href="05-loop-1.png">第一次折返</a><a href="05-loop-2.png">错位的海报</a><a href="05-loop-3.png">值班员</a></figcaption></figure></section>
+<section><div><small>06 / SERVICE</small><h2>把回程票放上检修台</h2><p>四件组装完毕，瞄准机体按 <kbd>E</kbd>。用 <kbd>A</kbd> <kbd>D</kbd> 切换，回车确认，退格返回。检测免费，消耗一件普通废料可抑制 90 秒。夹爪只协助下一次解封。</p>
+</div>
+<figure><a href="06-tray.png"><img loading="lazy" src="06-tray.png" alt="把回程票放上检修台"></a><figcaption><a href="06-quote.png">耗材确认</a><a href="06-claw.png">夹爪辅助</a></figcaption></figure></section>
+<section><div><small>07 / PATROL</small><h2>等它带回报告</h2><p>选调度室或上层回廊，检修机沿履带驶离工位，约 12 秒后返回。偶尔会有两台机器共用一个编号。</p>
+</div>
+<figure><a href="06-roll.png"><img loading="lazy" src="06-roll.png" alt="等它带回报告"></a><figcaption><a href="06-route.png">选择巡检地点</a><a href="06-report.png">归位报告</a></figcaption></figure></section>
+<footer><a href="Blender-Phase2.png">Blender 模型预览</a><a href="../../Docs/Metro/Incidents.md">操作与复验说明</a><a href="GameView.txt">Game 视图记录</a><a href="Windows.txt">Windows 验收记录</a></footer>
+</main>
+<script>
+const movie=document.getElementById("demo"), nav=document.getElementById("jump")
+const parts=[[0,"乘客"],[183,"错误广播"],[413,"正常广播"],[643,"回收指令"],[863,"替身"],[1071,"换乘循环"],[1310,"组装"],[1359,"检测"],[1521,"派遣"]]
+parts.forEach(([start,label])=>{const b=document.createElement("button")
+b.textContent=label
+b.onclick=()=>{movie.currentTime=start/24;movie.play()}
+nav.appendChild(b)})
+movie.ontimeupdate=()=>parts.forEach(([at],i)=>nav.children[i].setAttribute("aria-current",String(movie.currentTime*24>=at && (!parts[i+1]||movie.currentTime*24<parts[i+1][0]))))
+</script>
+</html>

@@ -24,11 +24,22 @@ public class SpecimenPickup : MonoBehaviour, IInteractable
     }
 
     // 拾取范围刻意收紧到"贴近才提示"：2.5m 时离得老远就弹 [E]，实机偏早（2026-10-18）。
-    public float InteractionRange { get { return 1.5f; } }
+    [SerializeField] private float reach = 1.5f;
+    public float InteractionRange { get { return reach; } }
 
     public Transform GetInteractionPoint() { return transform; }
 
+    public string SpecimenName => specimenName;
+    // 层域可在封盒前接管一次交互。完成时仍走原有容量、双手及同名检查。
+    public System.Func<SpecimenPickup, bool> Inspect { get; set; }
+
     public void Interact(GameObject player)
+    {
+        if (Inspect != null && Inspect(this)) return;
+        Collect();
+    }
+
+    public void Collect()
     {
         if (Inventory.Instance == null) return;
         if (CarryLoad.HandsFull)

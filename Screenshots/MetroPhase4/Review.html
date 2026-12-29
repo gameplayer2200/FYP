@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>门后领域 · 地铁第四阶段实机审核</title>
+<style>
+:root{color-scheme:dark;--ink:#ecf6f6;--hint:#b1c6cb;--line:#33474d;--cyan:#88ebef;--steel:#111e23}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:#091014;font:16px/1.65 "Microsoft YaHei","PingFang SC",sans-serif}
+main{max-width:1490px;width:92%;margin:auto;padding-bottom:40px}
+header,nav,footer,.controls,.bar{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+header,footer,.bar{justify-content:space-between}header,footer{padding:20px 0;color:var(--hint);font-size:14px}header{border-bottom:1px solid var(--line)}
+small,header strong,.index{font:600 14px/1.5 Consolas,monospace;color:var(--cyan);letter-spacing:1px}
+header strong{border-left:5px solid var(--cyan);padding-left:12px}
+h1,h2,p,figure{margin:0}h1{font-size:clamp(29px,3.3vw,47px);margin:23px 0 4px;line-height:1.35}p{color:var(--hint)}
+button,a{color:inherit;font:inherit}button{cursor:pointer;border:1px solid var(--line);background:var(--steel);padding:7px 15px;min-height:42px}
+button:hover,button[aria-current=true],button[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan);background:#153036}
+button:focus-visible,a:focus-visible{outline:2px solid white;outline-offset:2px}
+a{color:var(--cyan);text-underline-offset:4px}
+nav{margin:21px 0 16px;font-size:15px}.bar{font-size:14px;color:var(--hint);padding:11px 0}
+section{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:25px}
+img{display:block;width:100%;height:auto}
+#zoom{display:block;width:100%;padding:0;cursor:zoom-in;background:#050809;min-height:110px}
+#zoom img{min-height:110px;max-height:69vh;object-fit:contain}
+#list{display:flex;flex-direction:column;gap:8px}
+#list button{display:flex;align-items:center;text-align:left;gap:12px;padding:8px;line-height:1.5;font-size:15px}
+#list img{width:35%;aspect-ratio:16/9;object-fit:contain;background:#050809}
+#list small{display:block;font-size:12px}
+figcaption{border-top:1px solid var(--line);padding:14px 0}
+h2{font-size:22px;line-height:1.45;margin-bottom:6px}
+aside{border-left:3px solid #ea926a;padding:14px 18px;margin-top:20px;background:var(--steel);font-size:14px}
+aside b{color:#ffc3a6;margin-right:8px}
+dialog{background:#080e11;border:1px solid var(--line);width:98vw;max-width:none;max-height:99dvh;padding:8px;color:var(--ink)}
+dialog::backdrop{background:#010304ed}dialog img{max-height:80dvh;object-fit:contain}body:has(dialog[open]){overflow:hidden}
+@media(max-width:940px){
+section{display:flex;flex-direction:column;gap:5px}#list{flex-flow:row nowrap;overflow-x:auto;padding:3px 2px 12px}
+#list button{display:block;flex:0 0 135px;font-size:14px}#list img{width:100%;margin-bottom:5px}
+#list small{display:none}nav,.controls{gap:6px}button{padding:6px 10px}header,footer{font-size:13px}dialog img{max-height:70dvh}
+}
+</style>
+</head>
+<body>
+<main>
+<header><strong>THE BEYOND &nbsp; / &nbsp; METRO 04</strong><span>门后领域 · Unity Game 视图</span></header>
+<h1>把巡检车引到另一侧</h1>
+<p>在表站选好响铃方向，或在里站提前录下脚步。取走红伞时，巡检灯会朝哪里转？</p>
+<nav aria-label="按玩法筛选"><button aria-pressed="true">全部</button><button aria-pressed="false">站钟</button><button aria-pressed="false">电话</button><button aria-pressed="false">磁带与转盘</button></nav>
+<section aria-label="实机画面">
+<figure>
+<button id="zoom" aria-label="放大当前画面"><img id="shot" alt=""></button>
+<div class="bar"><span class="index"></span><span>点图放大　← → 切换</span><div class="controls"><button data-step="-1">上一张</button><button data-step="1">下一张</button></div></div>
+<figcaption aria-live="polite"><h2></h2><p id="note"></p></figcaption>
+</figure>
+<div id="list" role="group" aria-label="画面列表"></div>
+</section>
+<aside><p><b>测试说明</b>这些画面来自 Unity 编辑器的隔离测试档。脚本自动拾取原物件、移动玩家、切换世界并触发交互，还向游戏噪声系统注入两次脚步声。画面按检查点截取，省略了赶路和等待。静态截图无法呈现声音与连续移动。</p></aside>
+<footer><a href="GameView.txt">实机验证日志</a><a href="../../Assets/Scripts/MetroPlayerCheck.Relay.cs">查看实机测试脚本</a><a href="../MetroPhase3/Review.html">第三阶段审核页</a></footer>
+<noscript>请启用 JavaScript 浏览截图，或直接打开本目录下的 PNG 文件。</noscript>
+</main>
+<dialog aria-label="放大画面">
+<img id="large" alt="">
+<div class="bar"><span id="title"></span><div class="controls"><a id="source" target="_blank" rel="noopener">打开原图</a><button data-step="-1">上一张</button><button data-step="1">下一张</button><button id="close">关闭</button></div></div>
+</dialog>
+<script>
+const frames=[
+ ['01-clock',1,'站钟转接','里站开卷帘后，回表站按换线记录接通线路。再拨 A 线可让西侧柜列响铃，拨 B 线可让东侧走道响铃。本次选东侧。'],
+ ['02-phone',2,'选择空席来电','在里站按 H 打开随身稳定仪，用 A / D 选中空席来电。确认响铃位置和失稳代价，再按 Y 转铃。'],
+ ['03-call',2,'东侧响铃','躲开巡检车的视线，让铃声把它引向东侧走道。测试脚本在巡检车进入调查状态并以东侧为目标后截图。'],
+ ['04-callback',2,'随身电话回拨','铃声随后会回到身上。可以按 T 消耗电量挂断，也可以冒着暴露位置的风险继续赶路。'],
+ ['05-carousel',3,'转盘预录','带复读磁带到失物厅，对准行李转盘的箱子按 E。取伞前可以再按 E 取消预录。'],
+ ['06-tape',3,'复核磁带状态','在随身稳定仪中查看磁带是否已待机。预录完成后，玩家仍可携带磁带前往失物亭取伞。'],
+ ['07-diversion',3,'取伞后引开巡检车','取伞警报响起后，转盘背面开始外放。测试脚本在巡检车转向该声源并移动后截图。撑伞可遮挡镜头，脚步仍会暴露位置。'],
+ ['08-delay',3,'把脚步留在原地','另一种选择是带着磁带走几步，在失物厅平层按 H 选中磁带，再按 Y。三秒后脚步从原处响起，巡检车会调查原位置。']
+];
+const q=s=>document.querySelector(s),list=q('#list'),modal=q('dialog');
+let visible=frames,current=0;
+function show(i){
+ current=(i+visible.length)%visible.length;
+ const [file,,name,note]=visible[current],url=file+'.png';
+ for(const image of [q('#shot'),q('#large')]){image.src=url;image.alt=name}
+ q('#source').href=url;
+ q('h2').textContent=q('#title').textContent=file.slice(0,2)+'　'+name;
+ q('#note').textContent=note;
+ q('.index').textContent=(current+1)+' / '+visible.length;
+ Array.from(list.children).forEach((button,j)=>button.setAttribute('aria-current',j===current));
+ if(list.scrollWidth>list.clientWidth){
+  const active=list.children[current];
+  list.scrollLeft=active.offsetLeft-list.offsetLeft-(list.clientWidth-active.offsetWidth)/2;
+ }
+}
+function filter(type){
+ document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',i===type));
+ visible=frames.filter(f=>!type||f[1]===type);
+ list.replaceChildren();
+ visible.forEach(([file,,name],i)=>{
+  const b=document.createElement('button');
+  b.innerHTML='<img src="'+file+'.png" alt=""><span><small>FRAME '+file.slice(0,2)+'</small>'+name+'</span>';
+  b.onclick=()=>show(i);
+  list.append(b);
+ });
+ document.querySelectorAll('[data-step]').forEach(b=>b.hidden=visible.length===1);
+ show(0);
+}
+document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>filter(i));
+document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>show(current+Number(b.dataset.step)));
+q('#zoom').onclick=()=>modal.showModal();
+q('#close').onclick=()=>modal.close();
+document.addEventListener('keydown',e=>{
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();show(current+(e.key==='ArrowLeft'?-1:1))}
+});
+filter(0);
+</script>
+</body>
+</html>

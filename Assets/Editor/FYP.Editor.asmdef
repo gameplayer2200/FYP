@@ -5,7 +5,8 @@
         "FYP.Interaction",
         "FYP.Player",
         "FYP.World",
-        "FYP.Content"
+        "FYP.Content",
+        "FYP.Metro"
     ],
     "includePlatforms": [
         "Editor"

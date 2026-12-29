@@ -73,8 +73,10 @@ public static partial class MetroSceneDev
         }
         if (crate != null)
         {
-            // 保持源箱子原来的下沉量（枢轴 y 94.33 → 顶面 94.97，露出 0.94m）；放在安全岛东缘黄线内、北口钟柱北侧
-            crate.position = new Vector3(-45.75f, 94.33f, 141.5f);
+            // 实例的轴心在箱底。按站台地面放置，顶面约 94.79，磁带交互点约 94.96。
+            // InteractionRunner 从玩家脚下量 1.5m，原交互点 95.65 站立时无法触及。
+            crate.position = new Vector3(-45.75f, 94.03f, 141.5f);
+            crate.localScale = Vector3.one * 0.43f;
             crate.rotation = Quaternion.Euler(0f, 15f, 0f);
             Physics.SyncTransforms();
             var rr = crate.GetComponentsInChildren<Renderer>(true);
@@ -83,12 +85,12 @@ public static partial class MetroSceneDev
             sb.AppendLine("crate @ " + crate.position.ToString("F2") + " top=" + bb.max.y.ToString("F2") + " x=" + bb.min.x.ToString("F2") + ".." + bb.max.x.ToString("F2"));
             if (tape != null)
             {
-                tape.position = new Vector3(crate.position.x, crate.position.y + 0.64f, crate.position.z);
+                tape.position = new Vector3(crate.position.x, bb.max.y, crate.position.z);
                 Physics.SyncTransforms();
                 var tr = tape.GetComponentsInChildren<Renderer>(true);
                 Bounds tb = tr[0].bounds; foreach (var r in tr) tb.Encapsulate(r.bounds);
-                tape.position += Vector3.up * (bb.max.y + 0.02f - tb.min.y);   // 包围盒底面坐在箱顶上
-                sb.AppendLine("复读磁带 " + tape.position.ToString("F2") + " (on crate, bottom=" + (bb.max.y + 0.02f).ToString("F2") + ")");
+                tape.position += Vector3.up * (bb.max.y + 0.01f - tb.min.y);   // 包围盒底面坐在箱顶上
+                sb.AppendLine("复读磁带 " + tape.position.ToString("F2") + " (on crate, bottom=" + (bb.max.y + 0.01f).ToString("F2") + ")");
             }
             else sb.AppendLine("WARN missing: 复读磁带");
         }
@@ -126,6 +128,15 @@ public static partial class MetroSceneDev
             float gap = ground ? t.position.y - h.point.y : float.NaN;
             sb.Append(p.Substring(p.LastIndexOf('/') + 1) + "@" + t.position.ToString("F2") + " gap=" + (ground ? gap.ToString("F2") + "(" + h.collider.name + ")" : "none") + (ground && gap <= 0.45f ? "✓" : "✗") + " | ");
         }
+        // 托面正确不代表能拿到。用北口南侧通道中可站立的实测脚点检查首次交互距离。
+        var tape = find("Items/Specimen_复读磁带");
+        var pickup = tape != null ? tape.GetComponent<SpecimenPickup>() : null;
+        if (pickup != null)
+        {
+            float d = Vector3.Distance(new Vector3(-45.75f, 94.11f, 140.42f), pickup.GetInteractionPoint().position);
+            sb.Append("磁带站立拾取距离=" + d.ToString("F2") + "m " + (d <= pickup.InteractionRange ? "✓" : "✗"));
+        }
+        else sb.Append("磁带交互组件缺失 ✗");
         return sb.ToString();
     }
 }

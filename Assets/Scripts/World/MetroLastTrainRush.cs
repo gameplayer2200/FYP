@@ -65,7 +65,7 @@ public class MetroLastTrainRush : MonoBehaviour
     }
 
     /// <summary>停掉冲刺演出残留（追闪协程 / 灯组覆写 / 警报声）。</summary>
-    private void StopPresentation()
+    internal void StopPresentation()
     {
         StopAllCoroutines();
         var ctrl = blackout != null ? blackout.LightController : null;
@@ -75,6 +75,7 @@ public class MetroLastTrainRush : MonoBehaviour
 
     private void Update()
     {
+        if (GamePause.Paused) return;
         if (triggered || !pickupArmed) return;
         if (blackout == null || !blackout.IsRestored || !blackout.PlayerInZone) return;
 
@@ -91,10 +92,19 @@ public class MetroLastTrainRush : MonoBehaviour
         if (triggered) return;
         triggered = true;
         TriggeredAt = Time.time;
+        MetroPacing.BeginEvacuation();
 
         TensionMeter.Add(0.25f);
+        if (MetroPacing.Arriving) return;   // 进站期间保留轨排警告，不再叠加警报和追闪
         CameraShake.Impulse(0.085f, 1.2f, 20f);
+<<<<<<< HEAD
         HintToast.Show("车站供电过载！灯组正在追闪——趁现在撤离！", 5f);
+||||||| 20b8b2b
+        HintToast.Show("车站供电过载！归途门将在 2 分 30 秒后强制闭合——立刻撤离！", 5f);
+=======
+        int remaining = Mathf.CeilToInt(ExtractionClock.Armed ? ExtractionClock.Remaining : rushMaxWindowSeconds);
+        HintToast.Show($"车站供电过载！归途门将在 {remaining / 60:00}:{remaining % 60:00} 后闭合，立刻撤离！", 5f);
+>>>>>>> 9fbff6343d06c87ec32ae43c3fe5b3be47eb4d9c
 
         if (alarmSource != null && alarmClip != null) alarmSource.PlayOneShot(alarmClip, 0.9f);
         StartCoroutine(ChaseWaveRoutine());

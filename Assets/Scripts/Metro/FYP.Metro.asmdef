@@ -1,0 +1,10 @@
+{
+    "name": "FYP.Metro",
+    "references": [
+        "FYP.Core",
+        "FYP.Interaction",
+        "FYP.Player",
+        "FYP.World",
+        "FYP.Content"
+    ]
+}
