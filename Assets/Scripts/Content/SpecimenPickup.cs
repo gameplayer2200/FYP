@@ -24,7 +24,8 @@ public class SpecimenPickup : MonoBehaviour, IInteractable
     }
 
     // 拾取范围刻意收紧到"贴近才提示"：2.5m 时离得老远就弹 [E]，实机偏早（2026-10-18）。
-    public float InteractionRange { get { return 1.5f; } }
+    [SerializeField] private float reach = 1.5f;
+    public float InteractionRange { get { return reach; } }
 
     public Transform GetInteractionPoint() { return transform; }
 

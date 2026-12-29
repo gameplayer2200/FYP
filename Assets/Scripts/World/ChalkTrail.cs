@@ -20,6 +20,7 @@ public class ChalkTrail : MonoBehaviour
     [SerializeField] private string scareHint = "箭头是给出去的人看的……";
 
     private Texture2D arrowTex;
+    private Material arrowMaterial;
     private bool scared;
 
     private void OnDisable()
@@ -33,7 +34,15 @@ public class ChalkTrail : MonoBehaviour
     {
         // 幂等：编辑器失焦等场景下 Start 可能被外部重驱，已有箭头就不重复生成
         if (transform.childCount > 0) return;
+        // 使用项目已打包的透明着色器。整条路线共享一套材质和程序纹理。
+        var shader = Shader.Find("Sprites/Default");
+        if (!shader) { Debug.LogError("粉笔箭头缺少 Sprites/Default", this); return; }
         arrowTex = BuildArrowTexture();
+        arrowMaterial = new Material(shader)
+        {
+            mainTexture = arrowTex,
+            color = new Color(0.85f, 0.87f, 0.8f, 0.85f)
+        };
         foreach (var p in localPoints)
         {
             var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
@@ -43,11 +52,14 @@ public class ChalkTrail : MonoBehaviour
             quad.transform.localRotation = Quaternion.Euler(90f, 0f, 0f); // 平贴地面，箭头朝 -Z
             quad.transform.localScale = Vector3.one * arrowSize;
             Object.Destroy(quad.GetComponent<Collider>());
-            var mat = new Material(Shader.Find("Unlit/Transparent"));
-            mat.mainTexture = arrowTex;
-            mat.color = new Color(0.85f, 0.87f, 0.8f, 0.85f);
-            quad.GetComponent<Renderer>().material = mat;
+            quad.GetComponent<Renderer>().sharedMaterial = arrowMaterial;
         }
+    }
+
+    private void OnDestroy()
+    {
+        if (arrowMaterial) Destroy(arrowMaterial);
+        if (arrowTex) Destroy(arrowTex);
     }
 
     private void Update()

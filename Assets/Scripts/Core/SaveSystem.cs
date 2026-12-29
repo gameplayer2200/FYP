@@ -142,6 +142,9 @@ public static class SaveSystem
     {
         // 不清 sections：各程序集的分节在同一时机登记，清了可能落在它们后面。
         // PitchProvider 是无状态的静态方法组，留着无妨（清了反而可能清掉 Player 刚挂上的那个）。
+#if UNITY_EDITOR
+        editorTestDirectory = null;
+#endif
         Slot = 0;
         pending = null;
         placement = null;
@@ -149,10 +152,53 @@ public static class SaveSystem
         for (int i = 0; i <= SlotCount; i++) cache[i] = default(CacheEntry);
     }
 
+#if UNITY_EDITOR
+    private static string editorTestDirectory;
+
+    /// <summary>仅用于编辑器独立验收。启动游戏前显式启用，本次 Play 的所有档位都在新目录中。</summary>
+    public static string BeginIsolatedEditorTest()
+    {
+        if (!Application.isPlaying || IsBound || pending != null || placement != null)
+            throw new InvalidOperationException("只能在未绑定档位、未开始读档的 Play 会话中启用验收目录。");
+        if (editorTestDirectory != null) return editorTestDirectory;
+        string root = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Library",
+            "SaveTests", Guid.NewGuid().ToString("N")));
+        Directory.CreateDirectory(root);
+        editorTestDirectory = root;
+        Array.Clear(cache, 0, cache.Length);
+        Debug.Log("[Save] 编辑器验收目录，本次 Play 与正式档位隔离 " + root);
+        return root;
+    }
+#endif
+
+    // 只有本地验收包使用独立目录。启动时分配一次，菜单重进和读档沿用同一份。
+#if FYP_METRO_CHECK && !UNITY_EDITOR
+    private static string checkProfile;
+    internal static string ProfileDirectory
+    {
+        get
+        {
+            if (checkProfile == null)
+            {
+                var path = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Checks", Guid.NewGuid().ToString("N")));
+                Directory.CreateDirectory(path);
+                checkProfile = path;
+            }
+            return checkProfile;
+        }
+    }
+#else
+    internal static string ProfileDirectory => Application.persistentDataPath;
+#endif
+
     public static string SlotPath(int slot)
     {
+#if UNITY_EDITOR
+        if (editorTestDirectory != null)
+            return Path.Combine(editorTestDirectory, "save_" + slot + ".json");
+#endif
         MigrateLegacy();
-        return Path.Combine(Application.persistentDataPath, "save_" + slot + ".json");
+        return Path.Combine(ProfileDirectory, "save_" + slot + ".json");
     }
 
     private static bool legacyMigrated;
@@ -167,8 +213,8 @@ public static class SaveSystem
         legacyMigrated = true;
         try
         {
-            string legacy = Path.Combine(Application.persistentDataPath, "save.json");
-            string first = Path.Combine(Application.persistentDataPath, "save_1.json");
+            string legacy = Path.Combine(ProfileDirectory, "save.json");
+            string first = Path.Combine(ProfileDirectory, "save_1.json");
             if (File.Exists(legacy) && !File.Exists(first)) File.Move(legacy, first);
         }
         catch (Exception e)

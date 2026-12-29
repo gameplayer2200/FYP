@@ -537,9 +537,11 @@ public class GameFlow : MonoBehaviour
             placement = SaveSystem.TakePlacement();
             noAutoSaveUntil = Time.unscaledTime + 2f;
             autoSaveTimerValid = false;
-            if (placement != null && !string.IsNullOrEmpty(placement.world)
-                && placement.world != HomeSceneName)
+            // 实验室也要恢复落点，避免回到出生点后又被回家自动存档覆盖。
+            // 旧档缺少世界名时按实验室处理。没有位置的快照保留默认出生点。
+            if (placement != null && placement.hasPosition)
             {
+                if (string.IsNullOrEmpty(placement.world)) placement.world = HomeSceneName;
                 restoreRequestedAt = Time.unscaledTime;
                 WorldStreamer.BeginRestore(placement.world);
                 Debug.Log("[GameFlow] 读档落位等待世界：" + placement.world + " @ ("

@@ -82,6 +82,14 @@ public static partial class MetroSceneDev
         check(hz.OnPad(hallPlate) && !hz.InChimeDanger(hallPlate), "0 前置：(−42.5, 132) 在过轨板_站厅上——峰值内安全（InChimeDanger=False），踩轨用例因此改用 (−42.5, 128)");
         check(!hz.InChimeDanger(island), "0 前置：(−47.5, 132) 安全岛不在判定内");
 
+        // 运行中可能恰好遇到自然报时。先退出该轮，再从静默状态验证新峰值。
+        // 不修改末班进站和冲刺的互斥标记，仍要求真实的 TriggerNow 成功。
+        if (ca.IsActive)
+        {
+            sb.AppendLine("  前置：已存在报时，结束该轮后开始测试");
+            endEcho();
+        }
+
         // 1) 首次：只掀不罚
         setBat(100f);
         fChimeTaught.SetValue(hz, false);
@@ -89,6 +97,9 @@ public static partial class MetroSceneDev
         tele(island.x, island.z);
         bool started = ca.TriggerNow();
         check(started && ca.IsActive && hz.IsChimePeak, "1 TriggerNow → 钟走轨活峰值开启（started=" + started + " active=" + ca.IsActive + " IsChimePeak=" + hz.IsChimePeak + "）");
+        bool duplicate = ca.TriggerNow();
+        check(!duplicate && ca.IsActive && hz.IsChimePeak,
+            "1b 同一峰值内重复触发应被拒绝并保持活跃（重复触发=" + duplicate + "，峰值=" + hz.IsChimePeak + "）");
         tele(hallTrack.x, hallTrack.z);
         int pen0 = ca.PenaltiesTriggered;
         step();

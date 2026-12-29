@@ -91,6 +91,9 @@ public partial class SpecimenDeposit : MonoBehaviour, IInteractable
         clasps = null;
         label = GetComponent<InteractionLabel>();
         AcquireParts();
+        // Player 采样非 Legacy 骨骼片段必须有 Animator。无需控制器，沿用原来的手动采样时序。
+        if (HasLidClip && (!lidOpenClip.legacy || !lidCloseClip.legacy) && !GetComponent<Animator>())
+            gameObject.AddComponent<Animator>();
         // 常态是「开盖」，所以用开盖片段末帧把姿态校到打开位。
         // 场景里存的 rest 姿态不可信（Prop_Chest 的 rest 恰好是开着的，但换模型就未必）。
         if (HasLidClip && lidOpenClip.length > 0f) lidOpenClip.SampleAnimation(gameObject, lidOpenClip.length);

@@ -66,6 +66,10 @@ public partial class InventoryUI : MonoBehaviour
 
     private void OnEnable()
     {
+        // 常驻世界也有开发玩家。它们的 OnEnable 可能早于各自的双玩家守卫，
+        // 此时重建公共 Canvas 会销毁正式玩家正在更新的五格。
+        // 若本玩家还未登记，交给首次 Update 在 Awake 全部完成后构建。
+        if (PlayerRef.Root != transform) return;
         if (!built) Build();
         // 首帧就把状态推一遍（域重载后也靠它补正）
         lastHas = new bool[SlotCount];
@@ -74,8 +78,10 @@ public partial class InventoryUI : MonoBehaviour
 
     private void Update()
     {
-        // 自愈：域重载/重建中断等边缘情况丢了引用时，整体重建而不是空引用报错
-        if (!built || slots == null || slots.Length != SlotCount)
+        if (PlayerRef.Root != transform) return;
+        // 整条 ItemBar 被移除时，数组仍在，实际槽位已经销毁。
+        if (!built || !canvas || slots == null || slots.Length != SlotCount
+            || slots[0] == null || !slots[0].root)
         {
             built = false;
             Build();

@@ -66,16 +66,23 @@ public class PowerWire : MonoBehaviour
 
         lastUseFrame = Time.frameCount;
 
+        var best = NearestInRange(root.position);
+        if (best != null) best.TestAndSelect();
+        else HintToast.Show("附近没有能测的线路——靠近配电箱再按 F");
+    }
+
+    // 与实际按 F 共用选线判断。验收时也必须先走到能测到该线的位置。
+    public static PowerWire NearestInRange(Vector3 position)
+    {
         PowerWire best = null;
         float bestDist = float.MaxValue;
         var all = FindObjectsOfType<PowerWire>();
         for (int i = 0; i < all.Length; i++)
         {
-            float d = Vector3.Distance(root.position, all[i].transform.position);
+            float d = Vector3.Distance(position, all[i].transform.position);
             if (d > all[i].interactionRange) continue;
             if (d < bestDist) { bestDist = d; best = all[i]; }
         }
-        if (best != null) best.TestAndSelect();
-        else HintToast.Show("附近没有能测的线路——靠近配电箱再按 F");
+        return best;
     }
 }

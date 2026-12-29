@@ -34,10 +34,13 @@ public class MetroBlackout : MonoBehaviour
         {
             if (playerInZone == value) return;
             playerInZone = value;
-            if (value) HandleVisitBegin();
+            if (value && !returningFromReverse) HandleVisitBegin();
         }
     }
     private bool playerInZone;
+    // Surface-only anomalies sleep while away. A return through 00 is not a new visit.
+    private bool returningFromReverse;
+    public bool InMetroTrip => playerInZone || WorldPresence.Current == "MetroReverse";
 
     /// <summary>已熄灭的灯组数（>0 = 停电进行中）。</summary>
     public int KilledGroups { get { return killedCount; } }
@@ -146,6 +149,7 @@ public class MetroBlackout : MonoBehaviour
         var player = PlayerRef.Root;
         bool inZone = player != null && InZone(player.position);
         PlayerInZone = inZone;
+        returningFromReverse = WorldPresence.Current == "MetroReverse";
 
         if (restored) return;
 

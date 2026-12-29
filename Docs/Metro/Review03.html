@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>门后领域 · 03 站台影像记录</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101819;color:#deece7;font:16px system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1530px;padding:28px 4vw 18px;margin:auto}header,footer,.tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(23px,3vw,38px);letter-spacing:.03em;margin:0 0 8px;font-weight:650}b,small{font:600 13px/2 Consolas,monospace;color:#9ed1c6;letter-spacing:.09em}
+header{border-top:3px solid #98cfbf;padding-top:12px;margin-bottom:18px}button,a{font:inherit;color:inherit;border:none;background:none;text-decoration:none;cursor:pointer}
+button:hover,a:hover,button:focus-visible{color:white;background:#304445}#rail{display:flex;gap:6px;flex-wrap:wrap;padding-bottom:14px}button{padding:7px 12px;border:1px solid #405356;font-size:14px}button[aria-current=true]{background:#afd8c9;color:#102121;border-color:#afd8c9}
+#frame{display:flex;justify-content:center;background:#060c0d;border:1px solid #344944}
+#frame img{width:100%;height:min(67vh,53vw);object-fit:contain;cursor:zoom-in}
+footer{padding:14px 0 10px}h2{font-size:22px;margin:0;color:#f4efe1}p{line-height:1.72;color:#b0c5c4;max-width:890px;margin:5px 0 15px}
+#status{color:#f89863}aside{border-top:1px solid #344944;padding-top:13px;font-size:13px;color:#a2b0b0}aside a{color:#9ed1c6;margin-left:15px}
+@media(max-width:680px){main{padding:12px}button{padding:6px 7px;font-size:13px}#frame img{height:54vw}}
+</style>
+<main>
+<header><div><small>THE BEYOND &nbsp; / &nbsp; METRO REVERSE</small><h1>03 站台 · 失物招领</h1></div><b id="status"></b></header>
+<nav id="rail" aria-label="选择镜头"></nav>
+<a id="frame" target="_blank" rel="noopener"><img id="still" alt=""></a>
+<footer><h2 id="name"></h2><div class="tools"><button id="prev">← 上一张</button><b id="count"></b><button id="next">下一张 →</button></div></footer>
+<p id="note"></p>
+<aside>点击画面看原图，或用键盘左右键切换。实机截图取自 Windows 验收包的玩家相机，未合成 HUD。
+<a href="ReverseCheck.txt">查看验收记录 ↗</a><a href="Reverse.md">开发说明 ↗</a></aside>
+</main>
+<script>
+const frames=[
+['失物厅','11-claims','玻璃背后的红伞','看取号纸和停走的站钟。编号柜旁的地线通向检修廊桥。'],
+['检修桥','14-platform','03 站台 · 跨轨检修桥','桥上横跨轨道，风机墙后藏着一条回到失物厅的窄道。'],
+['表站入口','10-transfer','表站 · 00 号门','在站务窗取零点回程票。复电后靠近 00 号门，首次随剧情进入里站。'],
+['取号机','12-rain','02:17 停运','玻璃前只有一台取号机。请到风机墙旁查看换线记录。'],
+['桥上','15a-crossing','站台上方的横向通路','在桥上向另一端看。沿铁网走，找到风机旁的值班记录。'],
+['换线牌','15-bridge','换线记录','下楼后跟着黄色箭头绕过梯脚，从检修道拉开卷帘，到 00 号门回表站换线。'],
+['编号柜','13-lockers','失物登记 · 17 号','表站钟下的 A、B 两条线路，只有一条能给里站的寄存柜送电。'],
+['开柜','13a-open','柜门联动','柜门解锁后亭窗升起。回到玻璃亭前，先腾出一格物品栏，再取红伞。'],
+['巡检员','16-inspector','报警后的巡检灯','警报响起后自动巡检车开始追踪。对准绿灯柜按 E，站定等巡检灯熄灭，随后可移动离开。'],
+['站厅剖视','Section0','亭、柜与行李转盘','临时隐藏屋顶和部分墙面，展示绕行线路与三处避难柜。','UNITY  /  编辑器剖视'],
+['站台剖视','Section1','桥面与西侧回路','从站台踏上楼梯，过桥沿风机墙前行，在另一端楼梯下到检修道。','UNITY  /  编辑器剖视'],
+['腕部拆件','WristService','腕部检修组件 · 27 件','外壳、线束、驱动、轴承、齿轮与夹爪各自保留轴心。仅作为独立模型导入，未放入场景。','BLENDER  /  拆件预览']
+]
+const el=id=>document.getElementById(id)
+let idx=0
+function show(i){
+ idx=(i+frames.length)%frames.length
+ const [tab,file,label,copy,kind]=frames[idx]
+ el('name').textContent=label
+ el('note').textContent=copy
+ el('still').alt=label
+ el('still').src=el('frame').href='../../Screenshots/MetroReverse/'+file+'.png'
+ el('count').textContent=String(idx+1).padStart(2,'0')+' / '+frames.length
+ el('status').textContent=kind||'UNITY  /  WINDOWS  /  1920 × 1080'
+ Array.from(el('rail').children).forEach((b,n)=>b.setAttribute('aria-current',n===idx))
+}
+frames.forEach(([name],i)=>{const b=document.createElement('button'); b.textContent=name; b.onclick=()=>show(i); el('rail').append(b)})
+el('prev').onclick=()=>show(idx-1)
+el('next').onclick=()=>show(idx+1)
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')show(idx+1);if(e.key==='ArrowLeft')show(idx-1)})
+show(0)
+</script>
+</html>
