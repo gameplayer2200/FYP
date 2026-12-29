@@ -134,6 +134,8 @@ public sealed partial class CarryMonitor
                 reply="02:17  /  复核完成。进站仍需原票验票。";
                 break;
             case Tape:
+                if(relayKind==Tape) CancelRelay();
+                recordedLevel=0;
                 replayAt=0;
                 if(audioOut) audioOut.Stop();
                 quiet=0;

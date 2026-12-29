@@ -67,8 +67,16 @@ public sealed partial class CarryMonitor
             Gauge(new Rect(34,220,482,12),v.Amount,54,ink);
             foreach(float t in Boundaries) Fill(new Rect(33+482*t,215,2,23),Ink);
         }
-        Type(34,252,483,55,reply??Cause(),19,Ink);
-        Type(34,312,483,39,Pair(),17,Done);
+        string relay=RelayLabel();
+        if(relay==null) {
+            Type(34,252,483,55,reply??Cause(),19,Ink);
+            Type(34,312,483,39,Pair(),17,Done);
+        } else {
+            Type(34,245,483,38,reply??Cause(),19,Ink);
+            Type(34,284,483,32,Pair(),17,Done);
+            Fill(new Rect(34,328,3,21),Done);
+            Type(46,320,471,37,relay,17,Ink);
+        }
         Rule(new Rect(30,367,492,1),InkDim);
         bool ready=!adjusting && Time.time-handleAt<1.3f;
         string button=e.muted?"检修机抑制中":adjusting?"按回车锁定零位":ready?"处理完成":"Enter    "+ActionLabel(focus);

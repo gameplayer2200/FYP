@@ -1,5 +1,17 @@
 # Metro 表里双世界
 
+[第五至七阶段 · Unity 实机图集](../../Screenshots/MetroFinal/Review.html) · [实机短片](../../Screenshots/MetroFinal/Metro.mp4) · [隔离验证日志](../../Screenshots/MetroFinal/GameView.txt)
+
+| 阶段 | 从哪里开始 | 设计与维护 |
+| --- | --- | --- |
+| 五 · 失主是你 | 从地铁安全返回实验室，再次进站调查南行座椅，去站务窗外踩两块感应板。里站失物亭左侧可以查阅 0000 号登记。 | [记忆](Memory.md) · [替身与签退](Echo.md) · [00 号柜](Claim.md) · [机体模型](ClaimModel.md) |
+| 六 · 站务委托 | 在实验室看向地铁门预览站况，按 F6 选择委托。遇到查票员可出示凭证、绕行或用脚步录音引走。 | [六种站况](Service.md) · [查票员](Conductor.md) · [查票员建模](ConductorModel.md) · [十份委托和补贴](Orders.md) |
+| 七 · 零点班次 | 读完里站换线记录，走向东轨读卡器。三节车厢共用原有撤离时间，可以从车尾提前下车。表站末班进站仍无车体。 | [车内调查](NightTrain.md) · [列车建模](Carriage.md) · [音效制作](Sound.md) |
+
+复验时单独打开已保存的 Metro 场景，运行「FYP / 测试 / 地铁五至七期实机预览」。预览使用 Library/SaveTests 下的独立目录，不读写正式档位。脚本将玩家移到各检查点，使用游戏交互中枢选中的目标，直接配置复电、部分携带物和站况，并用一件测试废料走修复路线。两处车门用角色控制器实际穿过。图集按主题分组，视频为 Game 视图逐段录制的无声片段。收容、归还为另外两种结局，演示未逐一游玩。
+
+[第四阶段转铃、磁带与行李转盘](Relay.md) · [Unity 实机审核](../../Screenshots/MetroPhase4/Review.html)
+
 [第三阶段随身异常物与稳定性](Stability.md) · [Unity 实机审核](../../Screenshots/MetroPhase3/Review.html)
 
 [第二阶段站务异常与检修玩法](Incidents.md) · [Unity 实机审核](../../Screenshots/MetroPhase2/Review.html)

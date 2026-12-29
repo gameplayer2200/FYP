@@ -211,6 +211,14 @@ public partial class SpecimenDeposit : MonoBehaviour, IInteractable
         // 开盖（揭晓）
         yield return OpenLidStep();
 
+        // 合盖期间仍能穿门。已经离开实验室时保留暂存，避免跨世界提交但丢失交付奖励。
+        if (WorldPresence.Current != gameObject.scene.name)
+        {
+            busy = false;
+            UpdateLabel();
+            yield break;
+        }
+
         // 揭晓：箱内清空 + 结算入账。**点数只在这一步产生**（放进箱子时不给）。
         ClearStagedVisuals();
         var inv = Inventory.Instance;

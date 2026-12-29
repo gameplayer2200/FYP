@@ -19,6 +19,7 @@ public sealed class RailInspector : MonoBehaviour
     float elapsed, rethink, stall, hiddenTime, exposure, soundLock, searchYaw;
     Vector3 destination, goal, inspectedDrip;
     bool sawDrip;
+    float investigationLimit=7;
     Vector3 Eye => transform.position + Vector3.up * 1.56f;
 
     static Vector3 P(float x,float z) => new Vector3(x,0,z);
@@ -154,20 +155,23 @@ public sealed class RailInspector : MonoBehaviour
             GameFlow.Switching || station.Transiting || !InHall(noise.Position)) return;
         // Footsteps are .20/.55/1.00 on the shared bus. The scrap source is already registered
         // at impact, unlike a pickup sound. A clatter can lure the cart away from a lost target.
-        bool impact = noise.Loudness > .34f && station.RememberImpact(noise.Position);
+        bool relay = CarryMonitor.Active && CarryMonitor.Active.BroadcastingAt(noise.Position);
+        bool impact = !relay && noise.Loudness > .34f && station.RememberImpact(noise.Position);
         if (station.Hidden || SeesPlayer || State == Mode.Idle || State == Mode.Recover ||
-            noise.Loudness <= .2f || (soundLock > 0 && !impact)) return;
-        float range = impact ? 11 : noise.Loudness * noise.Loudness * 12;
+            noise.Loudness <= .2f || (soundLock > 0 && !impact && !relay)) return;
+        float range = relay ? 26 : impact ? 11 : noise.Loudness * noise.Loudness * 12;
         Vector3 source = noise.Position;
         source.y = transform.position.y;
-        if (!Clear(Eye, source + Vector3.up * .85f, true)) range *= .65f;
+        if (!Clear(Eye, source + Vector3.up * .85f, true)) range *= relay ? .85f : .65f;
         if ((source - transform.position).sqrMagnitude > range * range) return;
-        soundLock = impact ? 1.9f : .5f;
-        Investigate(source);
+        soundLock = relay ? 1.45f : impact ? 1.9f : .5f;
+        Investigate(source,relay);
     }
 
-    void Investigate(Vector3 source)
+    void Investigate(Vector3 source,bool relay=false)
     {
+        investigationLimit=relay ? 15 : 7;
+        if(relay && State==Mode.Investigate && (destination-source).sqrMagnitude>1) elapsed=0;
         destination = source;
         destination.y = transform.position.y;
         if (State != Mode.Suspicious && State != Mode.Investigate) Set(Mode.Suspicious);
@@ -293,7 +297,7 @@ public sealed class RailInspector : MonoBehaviour
                 if (!SeesPlayer && elapsed >= .46f) Set(Mode.Investigate);
                 break;
             case Mode.Investigate:
-                if (arrived || elapsed > 7) Set(Mode.Search);
+                if (arrived || elapsed > investigationLimit) Set(Mode.Search);
                 else Move(1.95f);
                 break;
             case Mode.Chase:

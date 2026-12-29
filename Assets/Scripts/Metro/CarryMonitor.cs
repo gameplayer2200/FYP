@@ -48,7 +48,8 @@ public sealed partial class CarryMonitor : MonoBehaviour
     static bool Below => WorldPresence.Current==MetroReverse.World;
     static bool Lab => WorldPresence.Current==GameFlow.HomeSceneName;
     static bool InTransit => MetroReverse.Active && (MetroReverse.Active.Transiting || MetroReverse.Active.Hidden);
-    static bool Pursuit => Below && MetroReverse.Active && MetroReverse.Active.trolley && MetroReverse.Active.trolley.Hunting;
+    static bool Pursuit => Below && MetroReverse.Active && ((MetroReverse.Active.trolley && MetroReverse.Active.trolley.Hunting) ||
+        (MetroConductor.Active && MetroConductor.Active.State==MetroConductor.Mode.Chase));
     static bool Live => PlayerRef.IsReady && PlayerRef.Camera && !GameFlow.Switching &&
         (!BatterySystem.Instance || (!BatterySystem.Instance.IsDead && !BatterySystem.Instance.IsRecovering));
     bool Carried(int i) => items[i].held;
@@ -92,6 +93,7 @@ public sealed partial class CarryMonitor : MonoBehaviour
         WorldPresence.OnChanged-=Travel;
         NoiseBus.OnNoise-=Hear;
         CollapsePenalty.OnCollapseRestart-=Collapse;
+        CancelRelay();
         Close();
         StopSounds();
         if (active==this) { active=null; SpecimenSignal.Clear(); }
@@ -106,6 +108,7 @@ public sealed partial class CarryMonitor : MonoBehaviour
     {
         Close();
         StopSounds();
+        CancelRelay();
         ClearTransient();
         for(int i=0;i<Count;i++) items[i]=new Entry();
         Sync(0,0);
@@ -113,6 +116,7 @@ public sealed partial class CarryMonitor : MonoBehaviour
 
     void Sync(int carried,int stored)
     {
+        var previousTape=items[Tape];
         count=0;
         for(int i=0;i<Count;i++) items[i].held=false;
         for(int slot=0;bag && slot<bag.SpecimenCount;slot++) {
@@ -124,7 +128,9 @@ public sealed partial class CarryMonitor : MonoBehaviour
             items[i].held=true;
             count++;
         }
+        if(previousTape!=items[Tape] || count==0) recordedLevel=0;
         if(active!=this) return;
+        if(relayItem!=null && (!relayItem.held || relayItem!=items[relayKind])) CancelRelay();
         SpecimenSignal.Clear();
         if(count==0) {
             Close();
@@ -134,8 +140,8 @@ public sealed partial class CarryMonitor : MonoBehaviour
         }
         if (!kit) kit=Resources.Load<StabilityInstrument>("StabilityInstrument");
         if (IsOpen && !Carried(focus)) Close();
-        if(!Carried(Phone)) { missed=false; outsideRing=0; }
-        if(!Carried(Tape)) replayAt=0;
+        if(!Carried(Phone)) { missed=false; outsideRing=callback=0; }
+        if(!Carried(Tape)) { replayAt=0; recordedLevel=0; doubled=false; }
         if(!Carried(Ticket)) transits=0;
         if(pending>=0 && !Carried(pending)) pending=-1;
         Publish();
@@ -147,6 +153,8 @@ public sealed partial class CarryMonitor : MonoBehaviour
         if (to==fromWorld) return;
         bool transfer=(fromWorld=="Metro" && Below) || (fromWorld==MetroReverse.World && Surface);
         fromWorld=to;
+        callback=0;
+        CancelRelay();
         Close();
         StopSounds();
         outsideRing=0;
@@ -171,6 +179,8 @@ public sealed partial class CarryMonitor : MonoBehaviour
     void Update()
     {
         if (GamePause.Paused || active!=this || !bag || count==0) return;
+        if (!Live) CancelRelay();
+        if (Below && Live) TickRelay();
         if (!Live || InTransit) {
             if(IsOpen) Close();
             StopSounds();
@@ -183,6 +193,7 @@ public sealed partial class CarryMonitor : MonoBehaviour
             if(Input.GetKeyDown(KeyCode.Backspace)) Close();
             else if(Input.GetKeyDown(KeyCode.A)||Input.GetKeyDown(KeyCode.LeftArrow)) Choose(-1);
             else if(Input.GetKeyDown(KeyCode.D)||Input.GetKeyDown(KeyCode.RightArrow)) Choose(1);
+            else if(Input.GetKeyDown(KeyCode.Y)) ReleaseSignal();
             else if(Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.KeypadEnter)) Handle();
         }
         if(!introduced && !IsOpen && PlayerInputGate.CanAct) {

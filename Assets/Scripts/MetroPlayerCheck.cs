@@ -37,10 +37,10 @@ public sealed partial class MetroPlayerCheck : MonoBehaviour
 #if UNITY_EDITOR
         if (!SessionStateActive()) { enabled = false; return; }
         output = Path.GetDirectoryName(SaveSystem.SlotPath(Slot));
-        var folder=IsThird?"Library/MetroPhase3":IsSecond?"Library/MetroPhase2":"Library/MetroPhase1";
+        var folder=LastService?"Library/MetroFinal":IsFourth?"Library/MetroPhase4":IsThird?"Library/MetroPhase3":IsSecond?"Library/MetroPhase2":"Library/MetroPhase1";
         Directory.CreateDirectory(folder);
         File.WriteAllText(Path.Combine(folder,"GameView.txt"),output);
-        deadline = Time.realtimeSinceStartup+(IsThird ? 320f : IsSecond ? 250f : 180f);
+        deadline = Time.realtimeSinceStartup+(LastService ? 500f : IsThird ? 320f : IsSecond ? 250f : 180f);
         Application.logMessageReceived += OnMessage;
         Note("Editor field preview " + output);
 #else
@@ -569,7 +569,8 @@ public sealed partial class MetroPlayerCheck : MonoBehaviour
         CheckIcons(3);
         yield return Cross(false);
         yield return Settle(3,40);
-        Require(SalvageLedger.Points == 60, "scrap value");
+        int supplements=MetroOrders.Active.LastBonus;
+        Require(SalvageLedger.Points == 60 + supplements, "scrap value");
         Require(ContractSystem.AcceptNext() && ContractSystem.ActiveDefinition.id == "TH-002", "order 2");
         yield return Cross(true);
         float closed = hall.shutter.position.y;
@@ -597,9 +598,10 @@ public sealed partial class MetroPlayerCheck : MonoBehaviour
         CheckIcons(5);
         yield return Cross(false);
         yield return Settle(4,60);
+        supplements+=MetroOrders.Active.LastBonus;
         yield return new WaitForSecondsRealtime(.6f);
         CheckIcons(1);
-        Require(ContractSystem.CompletedCount == 2 && SalvageLedger.Points == 120 && Bag.StoredSpecimenCount == 5, "final progress");
+        Require(ContractSystem.CompletedCount == 2 && SalvageLedger.Points == 120 + supplements && Bag.StoredSpecimenCount == 5, "final progress");
         Pose(new Vector3(4.05f,-1023.92f,-4.65f),180,12);
         yield return new WaitForSecondsRealtime(.5f);
         var before = PlayerRef.Root.position;
@@ -617,7 +619,7 @@ public sealed partial class MetroPlayerCheck : MonoBehaviour
         Require(delta < .06f && Mathf.Abs(Mathf.DeltaAngle(PlayerRef.Root.eulerAngles.y,180)) < .3f &&
             Mathf.Abs(Motor.LookPitch - 12) < .3f, "restore position " + delta);
         Require(Bag.StoredSpecimenCount == 5 && ContractSystem.CompletedCount == 2 &&
-            SalvageLedger.Points == 120 && PlayerGear.HasMultimeter && !ExtractionClock.Armed, "resume data");
+            SalvageLedger.Points == 120 + supplements && PlayerGear.HasMultimeter && !ExtractionClock.Armed, "resume data");
         Note("Restored " + string.Join("/",Bag.Archive.Select(x=>x.name)) + " position error=" + delta);
         yield return Shot("09-resumed");
         yield return ReverseResume();

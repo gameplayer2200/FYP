@@ -1,0 +1,27 @@
+4.07 Editor field preview E:\Github\FYP\Library\SaveTests\608936cc1d49486580b6c58652d956e8
+19.77 Interact Record at (-25007.21, 3.50, 36.74)
+20.62 Interact Shortcut at (-25007.50, 0.08, 22.44)
+21.47 Interact SwitchB at (-20.94, 99.11, 127.48)
+22.33 Interact SwitchA at (-20.94, 99.11, 128.46)
+23.17 Interact SwitchA at (-20.94, 99.11, 128.46)
+24.02 Interact SwitchB at (-20.94, 99.11, 127.48)
+24.63 HUD frame 01-clock 1920x1080
+27.77 HUD frame 02-phone 1920x1080
+28.29 Phone diverted cart to (-24994.61, 0.00, 11.68)
+28.79 HUD frame 03-call 1920x1080
+36.31 HUD frame 04-callback 1920x1080
+36.99 Interact Decoy at (-24997.48, 0.08, 8.37)
+37.86 Interact Shelter at (-24995.00, 0.08, 1.88)
+48.99 Interact 03 · 行李转盘 at (-25002.17, 0.08, 14.90)
+49.64 HUD frame 05-carousel 1920x1080
+50.46 HUD frame 06-tape 1920x1080
+51.18 Frame hardware-Rain range=7..253
+51.66 Interact Rain at (-25002.48, 0.08, 5.01)
+54.83 HUD frame field-07-rain 1920x1080
+54.84 Sealed 逆雨红伞
+57.03 Carousel diverted cart from (-24998.03, 0.00, 11.91) to (-25002.48, 0.00, 20.24)
+59.03 Cart moved to (-24998.06, 0.00, 15.81)
+59.53 HUD frame 07-diversion 1920x1080
+76.80 HUD frame 08-delay 1920x1080
+80.10 Tape replay from original point (-24995.37, 0.00, 8.14) after 3.459347s including reaction
+80.13 PASS Unity Metro phase 4 errors=0

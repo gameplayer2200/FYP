@@ -17,6 +17,7 @@ public sealed partial class CarryMonitor
     {
         nextRelease=warningUntil=outsideRing=replayAt=pulseEnd=rainfall=ghostTime=quiet=0;
         nextCall=32;
+        callback=0;
         missed=dark=false;
         pending=-1;
         transits=0;
@@ -58,6 +59,7 @@ public sealed partial class CarryMonitor
            InTransit || n.Loudness<.38f || !PlayerInputGate.CanAct) return;
         float distance=(n.Position-transform.position).magnitude;
         if(distance>=12) return;
+        recordedLevel=Mathf.Max(recordedLevel,n.Loudness);
         // 蹲伏不留录音。脚步小幅叠加，冲刺、投掷和柜门产生更大的峰值。
         float gain=Mathf.InverseLerp(.38f,1f,n.Loudness);
         items[Tape].state.Add(Mathf.Lerp(.002f,.016f,gain*gain)*(1-distance/12));
@@ -122,6 +124,7 @@ public sealed partial class CarryMonitor
         }
         // 表站由原电话负责，站外沿用相同的来电/耗电规则。
         if(Surface || !Free(Phone) || Pursuit) { outsideRing=0; return; }
+        if(callback>0) callback=callback<=dt ? -1 : callback-dt;
         if(outsideRing>0) {
             outsideRing-=dt;
             if(Input.GetKeyDown(KeyCode.T) && BatterySystem.Instance && BatterySystem.Instance.Battery>2 &&
@@ -134,7 +137,8 @@ public sealed partial class CarryMonitor
                 MissedCall();
                 SoundAlarm(1);
             }
-        } else if((nextCall-=dt)<=0 && CanPulse) {
+        } else if(((nextCall-=dt)<=0 || (callback<0)) && CanPulse) {
+            callback=0;
             nextCall=46;
             outsideRing=3.4f;
             Play(kit.ring);

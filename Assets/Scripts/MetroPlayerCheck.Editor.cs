@@ -20,7 +20,13 @@ public sealed partial class MetroPlayerCheck
     [MenuItem("FYP/测试/地铁三期实机预览")]
     public static void ShowStability() => StartView(false,true);
     static bool IsThird => SessionState.GetBool(Preview+".phase3",false);
-    static void StartView(bool second,bool third=false)
+    [MenuItem("FYP/测试/地铁四期实机预览")]
+    public static void ShowRelay() => StartView(false,false,true);
+    static bool IsFourth => SessionState.GetBool(Preview+".phase4",false);
+    [MenuItem("FYP/测试/地铁五至七期实机预览")]
+    public static void ShowLastService() => StartView(false,false,false,true);
+    static bool LastService => SessionState.GetBool(Preview+".last",false);
+    static void StartView(bool second,bool third=false,bool fourth=false,bool last=false)
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling ||
             BuildPipeline.isBuildingPlayer || SceneManager.GetActiveScene().name!="Metro" ||
@@ -28,6 +34,8 @@ public sealed partial class MetroPlayerCheck
             throw new InvalidOperationException("请单独打开已保存的 Metro。");
         SessionState.SetString(Preview+".start",AssetDatabase.GetAssetPath(EditorSceneManager.playModeStartScene));
         SessionState.SetBool(Preview,true);
+        SessionState.SetBool(Preview+".last",last);
+        SessionState.SetBool(Preview+".phase4",fourth);
         SessionState.SetBool(Preview+".phase2",second);
         SessionState.SetBool(Preview+".phase3",third);
         EditorSceneManager.playModeStartScene=AssetDatabase.LoadAssetAtPath<SceneAsset>("Assets/Scenes/SpecimenLab.unity");
@@ -46,6 +54,8 @@ public sealed partial class MetroPlayerCheck
         string scene = SessionState.GetString(Preview+".start","");
         EditorSceneManager.playModeStartScene = string.IsNullOrEmpty(scene) ? null : AssetDatabase.LoadAssetAtPath<SceneAsset>(scene);
         SessionState.EraseBool(Preview);
+        SessionState.EraseBool(Preview+".last");
+        SessionState.EraseBool(Preview+".phase4");
         SessionState.EraseBool(Preview+".phase2");
         SessionState.EraseBool(Preview+".phase3");
         SessionState.EraseString(Preview+".start");
@@ -68,6 +78,8 @@ public sealed partial class MetroPlayerCheck
             WorldStreamer.IsWorldReady("Metro"),"residents",65);
         yield return new WaitForSecondsRealtime(2.5f);
         var hall = Field.hall;
+        if (LastService) { yield return LastServiceReview(hall); yield break; }
+        if (IsFourth) { yield return RelayReview(hall); yield break; }
         if (IsThird) { yield return StabilityReview(hall); yield break; }
         if (IsSecond) { yield return IncidentReview(hall); yield break; }
         Pose(new Vector3(-21,99.12f,126.23f),90,0);

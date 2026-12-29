@@ -1,6 +1,4 @@
-using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 /// <summary>替身。重放玩家外壳的骨架，窗口和票根均不持有玩家或库存组件。</summary>
 public sealed partial class MetroIncidents
@@ -40,76 +38,28 @@ public sealed partial class MetroIncidents
         return Vector3.Dot(view.forward,(WindowFloor + Vector3.up*1.65f - view.position).normalized);
     }
 
-    void CopyVisualRig(Transform source,Transform parent,Dictionary<Transform,Transform> map)
+    void OnEnable()
     {
-        var copy = PassageNode(source.name,parent);
-        copy.localPosition = source.localPosition;
-        copy.localRotation = source.localRotation;
-        copy.localScale = source.localScale;
-        map.Add(source,copy);
-        if (source.name == "Head") echoHead = copy;
-        foreach (Transform child in source) CopyVisualRig(child,copy,map);
+        if (!TryGetComponent<MetroEcho>(out _)) gameObject.AddComponent<MetroEcho>();
     }
 
-    // 不 Instantiate 玩家。只复制 noname 的可见骨架与蒙皮，跳过相机、脚本、碰撞和音源。
     bool MakeDouble()
     {
-        var shell = PlayerRef.Root.Find("noname_body_rig");
-        Dictionary<Transform,Transform> poseRig = null;
-        // 从 Metro 单独启动时开发玩家仍用旧模型。取正式预制件的外壳和动画，
-        // 在不可见的纯骨架上求姿势，不能把开发模型或玩家逻辑复制到窗口里。
-        if (!shell && echoTemplate)
-        {
-            shell = echoTemplate.transform.Find("noname_body_rig");
-            if (!shell || !echoTemplate.TryGetComponent(out Animator template)) return false;
-            var skeleton = PassageNode("窗口动作",passageRoot);
-            poseRig = new Dictionary<Transform,Transform>();
-            CopyVisualRig(shell,skeleton,poseRig);
-            previewPose = skeleton.gameObject.AddComponent<Animator>();
-            previewPose.avatar = template.avatar;
-            previewPose.runtimeAnimatorController = template.runtimeAnimatorController;
-            previewPose.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-            previewPose.fireEvents = false;
-            previewPose.SetBool("Grounded",true);
-            previewPose.Update(0);
-        }
-        if (!shell) return false;
-        var source = shell.GetComponentInChildren<SkinnedMeshRenderer>(true);
-        if (!source || !source.sharedMesh) return false;
-        var map = new Dictionary<Transform,Transform>();
-        echoBody = PassageNode("noname · 延迟",passageRoot);
+        var rig = new MetroEchoRig();
+        if (!rig.Build(passageRoot, echoTemplate)) return false;
+        echoBody = rig.Body;
         echoBody.SetPositionAndRotation(WindowFloor,Quaternion.Euler(0,-90,0));
-        CopyVisualRig(shell,echoBody,map);
-        var bones = source.bones;
-        for (int i = 0; i < bones.Length; i++)
-        {
-            if (!bones[i] || !map.TryGetValue(bones[i],out var copy)) return false;
-            bones[i] = copy;
-        }
-        var skin = map[source.transform].gameObject.AddComponent<SkinnedMeshRenderer>();
-        skin.sharedMesh = source.sharedMesh;
-        skin.sharedMaterials = source.sharedMaterials;
-        skin.bones = bones;
-        if (source.rootBone && map.TryGetValue(source.rootBone,out var root)) skin.rootBone = root;
-        skin.localBounds = source.localBounds;
-        skin.updateWhenOffscreen = true;
-        skin.shadowCastingMode = ShadowCastingMode.Off;
-        skin.receiveShadows = false;
-        echoSkin = skin;
+        echoHead = rig.Head;
+        liveRig = rig.Live;
+        echoRig = rig.Copy;
+        previewPose = rig.Preview;
+        echoSkin = rig.Skin;
         echoGlow = new MaterialPropertyBlock();
-        liveRig = new Transform[map.Count];
-        echoRig = new Transform[map.Count];
-        int j = 0;
-        foreach (var pair in map)
-        {
-            liveRig[j] = poseRig == null ? pair.Key : poseRig[pair.Key];
-            echoRig[j++] = pair.Value;
-        }
         history = new MirrorFrame[DelaySteps+1];
         for (int i = 0; i < history.Length; i++)
         {
-            history[i].positions = new Vector3[map.Count];
-            history[i].rotations = new Quaternion[map.Count];
+            history[i].positions = new Vector3[liveRig.Length];
+            history[i].rotations = new Quaternion[liveRig.Length];
         }
         return true;
     }
@@ -230,6 +180,7 @@ public sealed partial class MetroIncidents
     void ReadDoubleClue()
     {
         if (Current != Kind.Double || DoublePhase != 4) return;
+        MetroMemory.Remember("claim.mirror");
         Finish();
         OneShot("Chime");
         HintToast.Show("票根内侧印着你的机体编号。失主栏写着「本人已领回」。",5);

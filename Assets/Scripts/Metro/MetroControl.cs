@@ -5,7 +5,7 @@ using UnityEngine;
 public sealed class MetroControl : MonoBehaviour, IInteractable
 {
     // Serialized names describe the original fixed puzzle. Any of the three doors may now be correct.
-    public enum Kind { Inbound, Outbound, SwitchA, SwitchB, Receipt, Record, Locker, Decoy, Shelter, Shortcut }
+    public enum Kind { Inbound, Outbound, SwitchA, SwitchB, Receipt, Record, Locker, Decoy, Shelter, Shortcut, Carousel }
     public Kind action;
     public int LockerNumber => action == Kind.Locker ? 17 :
         action == Kind.Decoy ? (transform.localPosition.x < 3.64f ? 9 : 20) : 0;

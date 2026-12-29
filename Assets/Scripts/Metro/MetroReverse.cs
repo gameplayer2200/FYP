@@ -19,6 +19,7 @@ public sealed class MetroReverse : MonoBehaviour
     public bool ReadRecord { get; private set; }
     public bool Linked { get; private set; }
     public bool Released { get; private set; }
+    public bool WestRelay { get; private set; }
     public bool Open { get; private set; }
     public bool Transiting { get; private set; }
     public bool Hidden => cover;
@@ -41,6 +42,14 @@ public sealed class MetroReverse : MonoBehaviour
     void Awake()
     {
         Active = this;
+        // Front suitcase on the baked carousel (BlenderSource/MetroReverse/claims.py).
+        var box = new GameObject("03 · 行李转盘");
+        box.transform.SetParent(transform, false);
+        box.layer=gameObject.layer;
+        box.transform.localPosition = new Vector3(-2.17f,1.21f,15.91f);
+        box.AddComponent<InteractionLabel>().Text = "行李转盘 · 预录脚步 +20%";
+        box.AddComponent<MetroControl>().action = K.Carousel;
+        CarouselSocket.Install(box.transform);
         relay = GetComponent<AudioSource>();
         pickup.enabled = false;
         // One draw per fresh resident scene, including a save restore. Crossings never reroll.
@@ -141,13 +150,19 @@ public sealed class MetroReverse : MonoBehaviour
             case K.SwitchA:
             case K.SwitchB:
                 if (!ReadRecord) Say("缺换线记录 · 沿里站检修廊桥找到风机旁的记录牌。");
+                else if (Linked && Open)
+                {
+                    WestRelay = key.action == K.SwitchA;
+                    Say((WestRelay ? "A 线 · 西侧柜列" : "B 线 · 东侧走道") + "接收转铃。里站按 H 选择电话。 " + LockerHint(),6);
+                }
                 else if (Linked) Say($"{Line} 线已接通 · " + LockerHint());
                 else if ((key.action == K.SwitchA ? "A" : "B") != Line)
                     Say($"线路没有应答。记录上写着 02:17，{Line} 线。");
                 else
                 {
                     Linked = true;
-                    Say($"{Line} 线收到回电 · " + LockerHint());
+                    WestRelay = Line == "A";
+                    Say($"{Line} 线收到回电 · " + LockerHint() + (Open ? " 再拨 A / B 选西 / 东，里站 H 选电话，Y 转铃。" : ""),7);
                 }
                 break;
             case K.Receipt:
@@ -167,9 +182,12 @@ public sealed class MetroReverse : MonoBehaviour
             case K.Decoy:
                 TryLocker(key.LockerNumber);
                 break;
+            case K.Carousel:
+                if (CarryMonitor.Active) CarryMonitor.Active.UseCarousel(this);
+                break;
             case K.Shortcut:
                 if (!Open && transform.InverseTransformPoint(PlayerRef.Root.position).z < 21.17f) Say("卷帘只能从检修道一侧开启。");
-                else {Open=true;Say("卷帘开启 · 穿过失物厅，从 00 号门回表站。");}
+                else {Open=true;Say("卷帘开启 · 表站站钟恢复转接。接通后可拨 A / B 选择响铃侧。");}
                 break;
             case K.Shelter:
                 if(cover) LeaveCover();
@@ -206,7 +224,9 @@ public sealed class MetroReverse : MonoBehaviour
         {
             Released = true;
             pickup.enabled = true;
-            Say($"{Claim}里只有一张空白收据。失物亭的玻璃打开了，去取红伞。", 5);
+            Say(Inventory.Instance && Inventory.Instance.HasSpecimenNamed("复读磁带")
+                ? "失物亭已开。取伞前，可到厅后行李转盘按 E 预录脚步。"
+                : $"{Claim}里只有一张空白收据。失物亭的玻璃打开了，去取红伞。", 6);
         }
         else Say(Collected ? "柜子已经空了。" : "回到失物亭正面取伞。");
     }
