@@ -8,7 +8,7 @@
 ## 0. 项目速览
 
 - **《门后领域 (THE BEYOND)》**：第一人称心理恐怖游戏。玩家从实验室接单出发，推开一扇门进入异世界（层域），回收异常物，在归途门锁死前撤回实验室。
-- 当前仓库 = MVP 纵向切片 + Metro / 工厂昼夜双世界玩法闭环：**链式六世界**（实验室 ↔ Metro；实验室 ↔ 工厂昼 ↔ 工厂夜 ↔ 水淹区）、完整门系统（实时取景 + 穿行传送 + 开关同步 + `autoPair` 自动配对）、WorldStreamer 世界装卸裁决、玩家基础（电量 / 降级 / 瘫倒 / 起身）、交互与背包、CRT 终端风 HUD、接单任务板 / 收容图鉴 / 值班播报（电费账单已于 2026-12-12 移除）、**存档 / 读档 + 主菜单 + 暂停与设置**（2026-12-12，规则见 §4「存档规则」，切换流程见 §3 末条）、**电子幽灵 AFTERIMAGE-07 观测异常**（2026-12-22，规则见 `design/art/afterimage07-spec.md`）。
+- 当前仓库 = MVP 纵向切片 + Metro / 工厂昼夜双世界玩法闭环：**链式六世界**（实验室 ↔ Metro；实验室 ↔ 工厂昼 ↔ 工厂夜 ↔ 水淹区）、完整门系统（实时取景 + 穿行传送 + 开关同步 + 门名自动配对）、WorldStreamer 世界装卸裁决、玩家基础（电量 / 降级 / 瘫倒 / 起身）、交互与背包、CRT 终端风 HUD、接单任务板 / 收容图鉴 / 值班播报（电费账单已于 2026-12-12 移除）、**存档 / 读档 + 主菜单 + 暂停与设置**（2026-12-12，规则见 §4「存档规则」，切换流程见 §3 末条）、**电子幽灵 AFTERIMAGE-07 观测异常**（2026-12-22，规则见 `design/art/afterimage07-spec.md`）。
 - 内容方向与扩展规划见 `FYP_Game_Proposal.md`（四支柱：主世界 + 三大世界 + 探索道具 + 异常体道具；单次流程 30~45 分钟）；素材许可规范见 `Docs/ASSET-SOURCING.md`，美术素材盘点（体积 / 引用 / 可回收）见 `Docs/ART-ASSETS.md`。
 
 ## 1. 环境与工具链
@@ -41,7 +41,7 @@ Assets/Scripts/     按程序集分层
                 GearComponents（读档后按持有状态补挂道具组件）
   Interaction/  IInteractable InteractionRegistry InteractionRunner（唯一 E 键）
                 InteractionLabel HintToast
-  World/        AnywhereDoor PortalWindow WorldLink WorldStreamer(+ .Session 整局切换) WorldLightIsolation LoadDiag
+  World/        AnywhereDoor PortalWindow WorldStreamer(+ .Session 整局切换) WorldLightIsolation LoadDiag
                 GameFlow（主菜单 ⇄ 实验室的整场景切换 + 自动存档）
                 PauseMenu（Esc / 失焦暂停，自动常驻）MainMenu（挂在主菜单场景）MenuUi（菜单小件 + 设置页）
                 Metro 玩法（MetroBlackout/LightGroup/ExtractionTimer/Power*/Breaker*）
@@ -55,7 +55,6 @@ Assets/Editor/       MetroSceneDev FactorySceneDev DoorLinkAutoRepair DoorPairFi
                      Afterimage07Importer（GLB → 6 段动画 + Animator + Assets/Prefab/Enemy/AFTERIMAGE07_GHOST.prefab + Resources/Afterimage07Config.asset）
                      ItemIconBaker WorldSlotAudit StaticStateAudit CrtCharsetGenerator LoadHitchProbe ...（2026-12-23 已清理一次性旧工具）
 Assets/Prefab/       player.prefab door/ Tables/ ChargeStation/ Enemy/ Build/
-Assets/WorldLinks/   8 条门配对（autoPair 后只作参数兜底）
 Assets/Shaders/      PortalPanelProj.shader
 Assets/Art/          第三方素材（Worlds/ Props/ Characters/ Animations/ VFX/）
                      ⚠️ 保持包内结构原样，勿按文件拆散
@@ -72,11 +71,11 @@ Assets/Material/     FYP 自制材质
 
 ## 3. 门系统架构（核心）
 
-一句话：**门是实体，传送门是配置**（2026-10-18 起 = 门名约定 + 参数兜底）。
+一句话：**门是实体，传送门是配置**（2026-10-18 起 = 门名约定；2026-12-28 起移除 WorldLink 资产，配对只靠门名推导 + 显式配对）。
 
 - **门拓扑为链式**（2026-10-18 队友重构，替代旧的"实验室中庭一排三扇"）：实验室 ↔ Metro、实验室 ↔ 工厂昼、工厂昼 ↔ 工厂夜、工厂夜 ↔ 水淹区。**命名约定 `anywhere-door-X`（出发侧=主门，无后缀）↔ `anywhere-door-X-A`（目标世界侧=副门）**。现役：实验室 `anywhere-door-Metro` / `anywhere-door-Factory`；Metro `anywhere-door-Metro-A`；Factory `anywhere-door-Factory-A` / `anywhere-door-Flooded-Grounds`；Flooded_Grounds `anywhere-door-Flooded-Grounds-A`。
   - **副门的目标世界推不出来**：`anywhere-door-X-A` 只能推出"X"这个名字，不知道主门摆在哪，默认兜底回实验室（`HomeSceneName`）。所以链式世界的副门（工厂夜 / 水淹区）必须靠**运行时跨场景自愈**（`PortalWindow.OnWorldLoaded`：推导场景里找不到，就在其它已装载世界按门名再找，找到后写进 `runtimePartnerScene`）或一键配对写入显式配对。**"某方向传不过去"先按 F9**：`PortalWindow.DumpAll` 会把每扇门的目标世界 / 配对门 / ready / failed 打进控制台。
-- **`PortalWindow.autoPair`（默认 true）**：运行时按门名自动推导配对（剥掉 `-A` 后缀匹配），WorldLink 资产退化为**参数兜底**（rtHeight/preloadRadius 等）；`DoorLinkAutoRepair` / `DoorPairFixer`（Editor）可一键重配。
+- **门配对（`PortalWindow`，2026-12-28 起已无 WorldLink 资产）**：运行时按门名自动推导配对（剥掉 `-A` 后缀匹配），优先级 = 一键配对写入的显式配对（`pairKey/pairPartnerScene/pairPartnerDoor`）＞ 跨场景自愈（`runtimePartnerScene`）＞ 门名推导；`DoorLinkAutoRepair`（Editor）可一键写入显式配对并归一化参数。取景参数（rtHeight/farClip/nearClip/preloadRadius/openingPath/mirrorU）直接序列化在 `PortalWindow` 上。
 - **门 `AnywhereDoor`**（挂在门板 `Cube` 上，八扇如上）：`IInteractable`，E 键开关；`SetOpen(open, scheduleAutoClose)` / `SetRespondToKey(bool)`（撤离锁门用）；动画 = 挥法 `spellWindup` → 旋转 `duration`（smoothstep）→ `spellOutro`。
 - **实时取景 `PortalWindow`**：把本门 `Cube.001` 的材质槽 `backSlot=0` 换成 `Custom/PortalPanelProj` 投影屏；偏心视锥相机渲染对面世界（渲染时隐藏对面门体全部 Renderer，防递归）；关门时换回原材质/暗板。
 - **穿行 `PortalWindow.TryCross()`**（LateUpdate）：
@@ -104,7 +103,7 @@ Assets/Material/     FYP 自制材质
   - Flooded_Grounds：`anywhere-door-Flooded-Grounds-A` @ (402, 2147.83, 330)（内容整体抬高 y+2134，地面 ≈2147.81）；
   - **门后必须留 ≥4.5m 净空**：取景相机在对门后方 ≈ 玩家到门的距离处，门后贴墙会取景进墙内（门洞一片扁平纯色）。
 - 门洞 ≈ 1.225 × 2.106 m；`Cube.001` 两个材质槽：**槽 0 = 门洞内板（投影屏，必须填 0）**；槽 1 = 门框环（填 1 会「门框消失」）。
-- WorldLink（共 8 条，链式命名如 `SpecimenLabToMetro`/`FactoryDayToFactoryNight`）：均 `mapYaw180=1`、`mirrorU=0`、`rtHeight=720`、`openingPath=Cube.001/Plane`、`preloadRadius=15`（2026-10-18 统一回调为 15，MaxLoadedWorlds=5 兜住总量）。
+- `PortalWindow` 取景参数默认值（原 WorldLink 兜底值，现直接序列化在门上）：`mapYaw180` 运行时恒推导为 180°、`mirrorU=0`、`rtHeight=720`、`openingPath=Cube.001/Plane`、`preloadRadius=15`（MaxLoadedWorlds=5 兜住总量）。
 - AnywhereDoor 当前实例参数（以提交为准）：
 
 | 参数 | Metro-Lab 门 | Metro 世界门（变体继承） | 三世界六门（portal 预制件） |
@@ -248,6 +247,6 @@ return ok + " :: " + (string)args[0];
 
 ## 9. 术语速查（完整见 GLOSSARY.md）
 
-世界=场景；实验室=起始世界；异世界=其余世界；门=可交互实体（门框/门板/门洞）；传送门=门的运行时行为；门配对=WorldLink 配置；电量=生命值；瘫倒=电量归零后重启；交互物=可按 E 的物体；交互中枢=玩家身上唯一持有 E 键的组件；异常=层域中违反常理的事件；异常物=要回收的目标物。
+世界=场景；实验室=起始世界；异世界=其余世界；门=可交互实体（门框/门板/门洞）；传送门=门的运行时行为；门配对=按门名约定/显式配对推导的运行时配置；电量=生命值；瘫倒=电量归零后重启；交互物=可按 E 的物体；交互中枢=玩家身上唯一持有 E 键的组件；异常=层域中违反常理的事件；异常物=要回收的目标物。
 
 写代码 / 注释 / 文档必须使用表内术语；用「任意门 / 传送点 / 地图 / 血条」这类外来词会被视为缺陷。

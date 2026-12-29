@@ -47,21 +47,6 @@ public class RubiksCubeState
         }
     }
 
-    /// <summary>axis: 0=X, 1=Y, 2=Z（Blender 索引）；layer: -1/0/1；sign: ±1（90°）</summary>
-    public void Twist(int axis, int layer, int sign)
-    {
-        if (sign == 0) return;
-        sign = sign > 0 ? 1 : -1;
-        for (int i = 0; i < stickers.Length; i++)
-        {
-            var s = stickers[i];
-            if (s.cell[axis] != layer) continue;
-            s.cell = Rotate90(s.cell, axis, sign);
-            s.normal = Rotate90(s.normal, axis, sign);
-            stickers[i] = s;
-        }
-    }
-
     /// <summary>指定面的二维展开图第 (r,c) 格（r,c ∈ 0..2）的当前颜色</summary>
     public int ColorOnFace(Vector3Int normal, int r, int c)
     {
@@ -101,23 +86,6 @@ public class RubiksCubeState
         return true;
     }
 
-    /// <summary>轻度打乱：默认只打乱少数几步，玩家能在二维展开图上逆向还原，不劝退</summary>
-    public void Scramble(int steps, System.Random rng)
-    {
-        int lastAxis = -1, lastLayer = 0;
-        for (int s = 0; s < steps; s++)
-        {
-            int axis, layer;
-            do
-            {
-                axis = rng.Next(0, 3);
-                layer = rng.Next(-1, 2);
-            } while (axis == lastAxis && layer == lastLayer);
-            Twist(axis, layer, rng.Next(0, 2) == 0 ? 1 : -1);
-            lastAxis = axis; lastLayer = layer;
-        }
-    }
-
     /// <summary>逻辑面内 r 向的基向量（同时供控制器把几何位置映射回本状态机）。</summary>
     public static Vector3Int TangentU(Vector3Int n)
     {
@@ -129,13 +97,5 @@ public class RubiksCubeState
         return new Vector3Int(a.y * b.z - a.z * b.y,
                               a.z * b.x - a.x * b.z,
                               a.x * b.y - a.y * b.x);
-    }
-
-    private static Vector3Int Rotate90(Vector3Int p, int axis, int sign)
-    {
-        int x = p.x, y = p.y, z = p.z;
-        if (axis == 0) return sign > 0 ? new Vector3Int(x, -z, y) : new Vector3Int(x, z, -y);
-        if (axis == 1) return sign > 0 ? new Vector3Int(z, y, -x) : new Vector3Int(-z, y, x);
-        return sign > 0 ? new Vector3Int(-y, x, z) : new Vector3Int(y, -x, z);
     }
 }

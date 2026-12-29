@@ -17,11 +17,8 @@ public static class Afterimage07State
 {
     public const int DefaultSpawnThreshold = 4;
 
-    /// <summary>电子幽灵周围电磁干扰、电量道具失效时的旧系统口吻提示（三件电量道具统一使用）。</summary>
+    /// <summary>电子幽灵周围电磁干扰、电量道具失效时的提示（三件电量道具统一使用）。</summary>
     public const string DisabledHint = "周围有电磁干扰 · 电量道具失效";
-
-    /// <summary>吸取中再次尝试使用电量道具时的短提示（不重复刷屏）。</summary>
-    public const string DisabledShortHint = "周围有电磁干扰 · 电量道具失效";
 
     public enum BanishReason { None, CrossWorld, LoadReset }
 
@@ -40,24 +37,16 @@ public static class Afterimage07State
     /// <summary>出没阈值，默认 4 次完全穿门（Inspector / 测试可改）。</summary>
     public static int SpawnThreshold { get; set; } = DefaultSpawnThreshold;
 
-    /// <summary>最近一次穿门时，玩家刚穿过的那扇门的位置与朝向（供生成选点参考）。</summary>
-    public static Vector3 LastDoorPosition { get; private set; }
-    public static Vector3 LastDoorForward { get; private set; }
-
     /// <summary>满阈值，请求在门附近生成一次（World 层订阅并实例化）。</summary>
     public static event Action<Vector3, Vector3> OnSpawnRequested;
     /// <summary>幽灵被摆脱（穿门 / 读档），World 层据此播溶解或销毁。</summary>
     public static event Action<BanishReason> OnBanished;
-    public static event Action<bool> OnActiveChanged;
-    public static event Action<bool> OnPowerDisabledChanged;
-    public static event Action<int> OnCrossCountChanged;
 
     public static void SetActive(bool active)
     {
         if (Active == active) return;
         Active = active;
         if (!active) SetDraining(false);
-        if (OnActiveChanged != null) OnActiveChanged(active);
     }
 
     /// <summary>吸取 / 道具禁用的唯一写入口，由幽灵实体按吸取半径每帧同步。</summary>
@@ -65,7 +54,6 @@ public static class Afterimage07State
     {
         if (Draining == draining) return;
         Draining = draining;
-        if (OnPowerDisabledChanged != null) OnPowerDisabledChanged(draining);
     }
 
     /// <summary>
@@ -79,17 +67,12 @@ public static class Afterimage07State
         SetActive(false);
         if (wasActive && OnBanished != null) OnBanished(BanishReason.CrossWorld);
 
-        LastDoorPosition = doorPos;
-        LastDoorForward = doorForward;
-
         CrossCount++;
-        if (OnCrossCountChanged != null) OnCrossCountChanged(CrossCount);
 
         int threshold = Mathf.Max(1, SpawnThreshold);
         if (CrossCount >= threshold)
         {
             CrossCount = 0;
-            if (OnCrossCountChanged != null) OnCrossCountChanged(0);
             Debug.Log("[Afterimage07] 完全穿门累计满 " + threshold + " 次 —— 电子幽灵出现");
             if (OnSpawnRequested != null) OnSpawnRequested(doorPos, doorForward);
         }
@@ -110,7 +93,6 @@ public static class Afterimage07State
             Debug.Log("[Afterimage07] 读档重置 —— 观测链断开、穿门计数清零");
             if (OnBanished != null) OnBanished(BanishReason.LoadReset);
         }
-        if (OnCrossCountChanged != null) OnCrossCountChanged(0);
     }
 
     /// <summary>域重载 / 重新进 Play 前清空静态状态（与 PlayerGear / SaveSystem 同构）。</summary>
@@ -121,12 +103,7 @@ public static class Afterimage07State
         Active = false;
         Draining = false;
         SpawnThreshold = DefaultSpawnThreshold;
-        LastDoorPosition = Vector3.zero;
-        LastDoorForward = Vector3.forward;
         OnSpawnRequested = null;
         OnBanished = null;
-        OnActiveChanged = null;
-        OnPowerDisabledChanged = null;
-        OnCrossCountChanged = null;
     }
 }

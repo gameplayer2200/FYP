@@ -585,6 +585,9 @@ public class EnemyGhoul : MonoBehaviour
             if (!agent.isOnNavMesh) return;
         }
 
+        // 二维相位把三维身体摊成零厚度薄片：视觉/贴身感知都穿过去，已有追击立即降为短暂搜索。
+        if (BatterySystem.IsDimensionalPhaseActive && state == State.Chase)
+        { suspicion = 0f; EnterSearch(lastSeenPosition, 1f); }
         bool canSee = CanSeePlayer(out Vector3 seenPoint);
         if (canSee)
         {
@@ -1193,6 +1196,7 @@ public class EnemyGhoul : MonoBehaviour
     private bool CanSeePlayer(out Vector3 point)
     {
         point = Vector3.zero;
+        if (BatterySystem.IsDimensionalPhaseActive) return false;
 
         Transform player = PlayerRef.Root;
         if (player == null) return false;

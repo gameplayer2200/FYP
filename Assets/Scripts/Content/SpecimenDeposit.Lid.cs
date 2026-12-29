@@ -21,7 +21,6 @@ public partial class SpecimenDeposit : MonoBehaviour, IInteractable
         else
             yield return RotateRoutine(ApplyLid, 0f, 1f, lidMoveTime);      // 掀盖（角度插值兜底）
         yield return new WaitForSeconds(openHoldTime);
-        lidOpen = true;
     }
 
     /// <summary>合盖一步（合盖 → 卡扣复位）。供 SettleRoutine 复用。</summary>
@@ -31,7 +30,6 @@ public partial class SpecimenDeposit : MonoBehaviour, IInteractable
         else            yield return RotateRoutine(ApplyLid, 1f, 0f, lidMoveTime);
         if (HasClasps)
             yield return RotateRoutine(ApplyClasps, 1f, 0f, claspMoveTime); // 复位
-        lidOpen = false;
     }
 
     /// <summary>

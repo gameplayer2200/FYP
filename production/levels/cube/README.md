@@ -1,5 +1,33 @@
 # CUBE-03 · 斜转核验魔方（独立关卡）
 
+> **【最新纠正·以本条为准】玩家二维化的可见形态 = 地面上的玩家贴图；普通三维透视场景保留。上一条“世界正交投影/整屏平面化”已废止，仅保留F触发/活性/闸门/退化逻辑。**
+> - Assets/Resources/UI/player_2d_decal.png：自产256×256透明RGBA玩家机器人图案（青色调查员、橙色识别件、扫描环），生成源Tools/gen_player_decal.py。运行时Resources.Load<Texture2D>("UI/player_2d_decal")，Sprites/Default透明材质贴地Quad。
+> - Assets/Scripts/World/VerificationWing/DimensionalPlayerDecal.cs：Show在玩家脚底CharacterController.bounds.min.y+0.026处创建Quad，1.38m、本地Y旋转对齐root.yaw、朝上、轻微scale/alpha脉动；隐藏玩家本体全部Renderer（实测1→0）。[DefaultExecutionOrder(32000)] LateUpdate贴着地面跟随root.x/z与yaw（跳起留地、isGrounded更新地面）。回退/到期恢复原Renderer enabled与相机本地姿态并Destroy材质/贴图对象。
+> - 相位相机：保持Camera.orthographic=false（普通透视FOV60），后上方offset=up2.65m + back3.35m（当前朝向后方），LookAt贴图中心+up.24，形成第三人称跟拍让地面贴图完整可见。相机避障RaycastAll忽略玩家自身及透明活动舱Glass_*（该舱透明不应挡机位），其他真实遮挡仍收缩距离。
+> - 最终实机独立无舱预制件：初始root yaw180/pos(0,3.693,2.850),本体Renderer enabled1,camOrthoFalse。拾取后F：player2DTrue,remaining8,charges2/3,gateOwners1,bodyRenderersEnabled0,DimensionalPlayerDecal.IsShowingTrue,decalWorld=(0,3.719,2.850)紧贴脚底上方.026m,rotEuler(90,180,0),scale1.38m,tex player_2d_decal256x256 Sprites/Default alpha.91,cameraWorld(0,6.37,6.20)透视FOV60,decalScreen(676.5,404.2)/1353x892。截图Screenshots/cube_F_player_ground_decal.png可见立体场景、清晰地面玩家贴图、右上“2D GROUND PRINT // PLAYER”。
+> - 跟随与恢复：到期后IsShowingFalse、玩家RendererEnabled1、orthographicFalse、camLocalPos/Euler还原为正常第一人称。第二次F后模拟root位移(+.75,0,+.45)、yaw180→235：decal=(.750,3.719,3.300)、yaw235、followDelta.0000m，camera绕至(3.49,6.37,5.22)。再按F：player2DFalse、decalShowingFalse、RendererEnabled1、camLocalPos/Euler恢复、gateOwners0。免伤/隐匿/活性3层规则沿用上一轮已测，未回充。
+
+
+> **【最终纠正·以本条为准】F直接令玩家二维化，不是让魔方自己摊开/变成挂件；前面所有逆熵回充、自动旋转展品、54贴纸TopologicalUnfold相位护符说明全部作废。TopologicalUnfold.cs已删除。**
+> - 独立预制件 Assets/Prefab/AnomalyRubiksCube.prefab 无舱；E拾取入栏自动检视，R再次检视，左键拖动；持有后在检视中或第一人称直接按F触发/再次按F解除。原场景FreeTwistMazeController的PalmInspect也改为同一F语义。
+> - F：消耗1层异常活性（共3），自动退出检视、隐藏魔方80个渲染器、锁回光标并释放输入锁、玩家立即处于二维相位8秒；不依赖再把魔方摊开或收起检视。无活性拒绝激活。Active期间Camera.orthographic=true、orthographicSize=2.6（原Perspective、size5.0），全屏平面投影+HUD右上“2D PHASE // PLAYER x.xs”带青色边框和进度条；到期或再按F恢复相机、隐藏HUD。
+> - 玩法仍接BatterySystem统一owner闸门与EnemyGhoul感知拦截；暂停用Time.deltaTime冻结，已完成实机验证见下。
+> - 最终实机（干净Play，独立prefab）：真实中枢选中提示，E后collect=True inspect=True HasPalm=True占1格cursorNone；F入口后 player2D=True inspecting=False remaining8.00 charges2/3 gateOwners1 cameraOrtho=True orthoSize2.60 cursorLocked inputLockedFalse cubeVisible0/80 inventoryHasCubeTrue battery40。截图Screenshots/cube_F_player_2d.png可见无透视平面化场景及右上2D PHASE HUD（截图时剩7.2s）。
+> - 第二轮F：charges1, orthoTrue, gate1；TakeHit与Drain15都不扣电bat40 blockedHits1/blockedDrains1；暂停750ms remaining5.000 bat40.00 orthoTrue gateTrue；再按F取消 activeFalse owners0 orthoFalse orthoSize5.00 charges1 输入正常，随后TakeHit bat40→20 blockedHits保持1。第三轮 charges0到期0.2s后 activeFalse owners0 orthoFalse size5.00；第四次F charges0不激活。
+> - 高价回收端到端未回归：真实SpecimenDeposit临时零时长实例第一段 hasPalmFalse stagedTrue value300 ledger0；第二段 ledgerPoints300 recycled1 stagedFalse；售出后反射强开BeginInspect被库存守卫拒绝。
+> - 未在运行时实例化真实发条更夫（cube测试world无敌人）；双方F入口中Battery闸门与相机/HUD实测的是独立prefab，原场景控制器同一逻辑仅编译核对，EnemyGhoul相位早退分支仅代码核对。预制件测试实例/临时收容台已销毁，最终playingFalse compilingFalse failedFalse dirtyFalse errors0。
+
+
+> **【最终有效】异常掌心魔方 = 3D→2D拓扑降维 · 平面相位潜行；以下旧的逆熵回充/电池/自动旋转展品说明全部作废，以本条为准**
+> - 设计/计划：docs/superpowers/specs/2026-12-28-dimensional-phase-design.md、docs/superpowers/plans/2026-12-28-dimensional-phase.md。已撤销所有电池回充代码，F不再充能。
+> - 真实展开：TopologicalUnfold.cs 直接驱动54枚真实Sticker Transform。按Renderer真实包围中心判六面（不信任FBX方向名：Front在根局部-Z、Back+Z、Right+X、Left-X），每面九宫，目标十字网 cols0..11 rows0..8，54唯一目标；正方格局部对齐显式正交基，无菱形滚转。展开0.55s，latent progress采样0→.25→.50→.75→1；中途26个ItemCube黑体芯禁用，折回/收起恢复26/26；中点/终点平均位移0.0223/0.0696/0.1164/0.1382m，最大0.3199m。Screenshots/cube_topology_unfolded_net.png为真实场景内展开图（白上、黄下、中排红绿橙蓝九宫）。
+> - 控法：检视时F首次消耗1层活性（共3）展开并arm相位；F再次或收起时未展开取消，不退活性；已展开后E/右键收起进入第一人称8秒平面相位，右下角随行小型拓印（视图缩放.45，避让HUD）。相位中R重新打开检视暂停倒计时但保留闸门；到期/折回/收起取消/出售都恢复立体。活性0仍可展开观察但不启动相位。
+> - 实际功能：BatterySystem统一dimensionalPhaseOwners(HashSet ownerId)闸门，Enter/Exit按实例ID登记，Boot清空；TakeHit与Drain直接return计blocked；Update跳过ambient/flashlight/terminal/anomaly耗电；EnemyGhoul.CanSeePlayer顶部相位时return false，Tick在Chase且相位时转短暂Search，攻击延迟命中用CanSee复核所以打不中。没有回充。
+> - 独立预制件AnomalyRubiksCube.cs：无玻璃舱（子级仅Model_26Cubies、InspectionFillLight），80模型渲染器；E由真实中枢选中拾取→AddPalmCube/占1格/自动检视/R再取出等原有闭环保留，收容台300点真实回收不变。
+> - 运行时验收数据（prefab实例）：拾取后电量40。三次启用分别 charges2/1/0，phase active remaining8.00，gateOwners1；每次期间TakeHit+Drain10后电量仍40。持续anomalyDrain12/s时电量保持40.00，blockedHits/blockedDrains仅统计直接调用。暂停700ms remaining保持5.000 battery40.00；重开检视650ms remaining保持5.000 gate仍开。倒计时真实到期后activeFalse/gateFalse/owners0，普通TakeHit电量40→20。折回后gate0/progress0/可见26芯。活性0第四次展开progress1/hidden26但armedFalse/activeFalse/gateFalse。最终Hide折叠并恢复。
+> - 未在运行时实例化真实发条更夫进行追逃演示（cube测试世界enemies0）；CanSeePlayer的相位早退分支在运行态经反射调用因未初始化Mono对象不可用未单独实测，此分支仅通过编译/代码核对；BatterySystem统一拦截则已实机验证。原场景FreeTwistMazeController也接同一套逻辑并编译通过，但完整相位实机跑的是独立预制件实例。
+
+
 > **独立异常魔方预制件**
 > - 资产：Assets/Prefab/AnomalyRubiksCube.prefab（以场景CUBE-03_掌心魔方为源，重新生成的独立副本；不改原场景对象/控制器）。根AnomalyRubiksCube在原点、rot identity、scale1；Model_26Cubies保留26 SubCube、54 Sticker渲染器，展示localScale4、localRot(270,0,0)；新增GlassCabin子球scale.45、64渲染器（外层玻璃1+模型80=81）；InspectionFillLight默认enabled暖白(1,.965,.91)/1.15/range2.4。总bounds中心原点，size(.45,.45,.45)。
 > - 持久材质 Assets/Material/LabCustom/AnomalyPalmCubeGlass.mat：Standard Fade _Mode3，RGBA(.42,.90,1,.26)，ZWrite0，SrcAlpha/OneMinusSrcAlpha，queue3010，emission keyword持久，非运行时临时实例。

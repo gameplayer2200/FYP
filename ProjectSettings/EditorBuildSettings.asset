@@ -23,9 +23,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/OfficePack.unity
     guid: 6193800cff3ca924483a8b616e0418cb
-  - enabled: 0
-    path: Assets/Scenes/Laboratory.unity
-    guid: 3a1d9e4259611a749afb6031384e8070
+  - enabled: 1
+    path: Assets/Scenes/Cube.unity
+    guid: bdda73910f5a13f4baeb883f34ae8924
   - enabled: 1
     path: Assets/Scenes/MetroReverse.unity
     guid: c34a2af80130ca447a350399e0895a8c

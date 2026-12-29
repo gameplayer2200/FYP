@@ -86,7 +86,7 @@ public partial class FreeTwistMazeController
             yield return null;
         }
         extRoot.position = end; extRoot.rotation = homeRotation; extRoot.localScale = Vector3.one;
-        homePosition = end; holdingItem = false; collapsed = true; collapsing = false;
+        homePosition = end; collapsed = true; collapsing = false;
         RefreshLabel();
         if (announce) HintToast.Show("六面归一 · 透明舱已消散 · 掌心魔方可以拾取（对准按 E，再按 E 放回）", 7f);
     }

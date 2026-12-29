@@ -19,8 +19,6 @@ public class ShiftClock : MonoBehaviour
     [SerializeField] private Color dormantColor = new Color(0.05f, 0.09f, 0.07f);
     [Tooltip("换班钟声（可空）")]
     [SerializeField] private AudioSource chime;
-    [SerializeField] private string flipToDayHint = "换班了——白班开始";
-    [SerializeField] private string flipToNightHint = "换班了——夜班开始";
     [SerializeField] private string lockHint = "排班钟停了——{0}被锁定了";
     [Tooltip("换班预警文案（钟声之后、指针走最后一圈时给）")]
     [SerializeField] private string warnHint = "钟在响——还有 {0} 秒换班";

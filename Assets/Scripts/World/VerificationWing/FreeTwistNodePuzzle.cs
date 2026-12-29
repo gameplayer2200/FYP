@@ -46,11 +46,10 @@ public partial class FreeTwistMazeController
     private const float TokenLiftMeters = 0.23f; // 行进中的圆片抬离盘面，形成独立上层通道
     private const float TokenTransitScale = 0.70f; // 抬起时略缩小，给静止邻居留出轮廓间隙
     private const float PuckRadius = 0.08f; // 实测圆片外径0.160m
-    private int previewCircle = -1;
     // 0=无动画，1=单点未到位弹簧回退，2=已锁定后整环补间
     private int tokenAnim;
-    private int animCircle = -1, animNode = -1, animDir = 1;
-    private float animFromAngle, animVelocity, animElapsed;
+    private int animCircle = -1, animDir = 1;
+    private float animElapsed;
     private const float SpringOmega = 13f;       // 临界阻尼 ω：约0.5秒平稳归位
     private const float RingSettleSeconds = 0.44f;
     private float dragAngularVelocity;
@@ -64,11 +63,6 @@ public partial class FreeTwistMazeController
     private Vector2 dragPosHudScreen;    // 同一投影换到任务终端附件坐标，供 HUD 预览
     private Vector2 netCenterScreen;
     private bool overheadActive;
-    private bool overheadReturning;
-    private float overheadBlend;
-    private Vector3 overheadStartWorldPos;
-    private Quaternion overheadStartWorldRot;
-    public const float OverheadMoveSeconds = 1.10f; // 接入/退出运镜，不是瞬切
     private Camera overheadCamera;
     private Vector3 savedCameraLocalPos;
     private Quaternion savedCameraLocalRot;
@@ -158,7 +152,7 @@ public partial class FreeTwistMazeController
         Transform dn = consoleRoot.Find("Console_DiscPlate"); Renderer pr = dn != null ? dn.GetComponent<Renderer>() : null; if (pr == null) return;
         Bounds pb = pr.bounds; overheadPlateCenter = pb.center; overheadPlateTop = pb.max.y; overheadRadiusX = pb.extents.x; overheadWorldScale = Mathf.Abs(consoleRoot.lossyScale.x);
         overheadCamera = cam; savedCameraLocalPos = cam.transform.localPosition; savedCameraLocalRot = cam.transform.localRotation;
-        overheadActive = true; overheadReturning = false; overheadBlend = 1f; ApplyOverheadView();
+        overheadActive = true; ApplyOverheadView();
     }
 
     private void ApplyOverheadView()
@@ -173,7 +167,7 @@ public partial class FreeTwistMazeController
     private void EndOverheadNow()
     {
         if (overheadActive && overheadCamera != null) { overheadCamera.transform.localPosition = savedCameraLocalPos; overheadCamera.transform.localRotation = savedCameraLocalRot; }
-        overheadActive = false; overheadReturning = false; overheadBlend = 0f; overheadCamera = null;
+        overheadActive = false; overheadCamera = null;
     }
 
     private Vector2 WorldToGui(Camera cam, Vector3 world)
@@ -249,11 +243,6 @@ public partial class FreeTwistMazeController
     }
 
     private int RingIndex(int circle, int node) { int[] o = ringOrder[circle]; for (int i = 0; i < o.Length; i++) if (o[i] == node) return i; return 0; }
-    private float GapPositive(int circle, int idx, int dir)
-    {
-        int n = ringOrder[circle].Length; int j = ((idx + dir) % n + n) % n;
-        return Wrap360(dir > 0 ? ringTheta[circle][j] - ringTheta[circle][idx] : ringTheta[circle][idx] - ringTheta[circle][j]);
-    }
 
     private int TriadDest(int circle, int idx, int dir)
     {
@@ -328,7 +317,7 @@ public partial class FreeTwistMazeController
     {
         CancelPalmTurnAnimation();
         RestoreAllTokenVisuals(); // 同时恢复被动态让位的静止圆片
-        tokenAnim = 0; animCircle = -1; animNode = -1; animElapsed = 0f;
+        tokenAnim = 0; animCircle = -1; animElapsed = 0f;
     }
 
     private void TickNodeDrag()
@@ -386,7 +375,7 @@ public partial class FreeTwistMazeController
         if (Mathf.Abs(progress) >= LockRatio)
         {
             // 锁定：四组从当前进度一起平滑补间到1，结束时才整组换位。
-            animCircle = circle; animDir = dir; animNode = -1; animElapsed = 0f; tokenAnim = 2;
+            animCircle = circle; animDir = dir; animElapsed = 0f; tokenAnim = 2;
             animProgressFrom = Mathf.Clamp(progress, 0f, 1.06f); animProgressVelocity = 0f;
             animDuration = Mathf.Max(0.16f, RingSettleSeconds * Mathf.Max(0.15f, 1.03f - animProgressFrom));
             BeginPalmTurnAnimation(dir, animDuration); // 只有真的锁定落位才转动掌心魔方并响一次；阻尼回退不响
@@ -395,7 +384,7 @@ public partial class FreeTwistMazeController
         {
             // 未锁定：整个四组编队从当前进度/速度由临界阻尼弹簧一起返回0，组内与组间节奏关系保持。
             if (Mathf.Abs(progress) >= 0.03f) RegisterRestoreFailure(); // 明显拖过但没到半程、松手回弹：记一次失败
-            animCircle = circle; animNode = -1; animDir = dir; animProgressFrom = progress; animProgressVelocity = travel != 0f ? vel / travel : 0f; animElapsed = 0f; tokenAnim = 1;
+            animCircle = circle; animDir = dir; animProgressFrom = progress; animProgressVelocity = travel != 0f ? vel / travel : 0f; animElapsed = 0f; tokenAnim = 1;
         }
     }
 
@@ -427,16 +416,9 @@ public partial class FreeTwistMazeController
         int[] old = new int[n]; for (int i = 0; i < n; i++) old[i] = nodeColors[ord[i]];
         // 每个三点组整体移到下一三点组；同组三枚颜色与成员索引保持对应。
         for (int i = 0; i < n; i++) { int dst = TriadDest(circle, i, dir); nodeColors[ord[dst]] = old[i]; }
-        tokenAnim = 0; animCircle = -1; animNode = -1; animElapsed = 0f;
+        tokenAnim = 0; animCircle = -1; animElapsed = 0f;
         twistCount++; RecordRestorationMove(circle, dir); SyncStateFromNodes(); RefreshAllTiles(); CheckSolved(true);
-        if (!collapsing && !levelComplete) HintToast.Show("三点成组 · 整圈平滑吸附到位 · 校准 " + twistCount + " 次", 2.4f);
-    }
-
-    /// <summary>真实转层完成后，从 RubiksCubeState 的位置颜色反写54节点颜色。</summary>
-    private void SyncNodesFromState()
-    {
-        if (!nodePuzzleReady) return;
-        for (int i = 0; i < 54; i++) nodeColors[StickerNode[i]] = state.stickers[i].color;
+        if (!collapsing) HintToast.Show("三点成组 · 整圈平滑吸附到位 · 校准 " + twistCount + " 次", 2.4f);
     }
 
     /// <summary>当前预览：拖拽中的色点沿环滑动，目标节点在原位显示被交换的色；松手后两色归位到严格节点。</summary>

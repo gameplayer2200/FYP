@@ -66,17 +66,6 @@ public class ShiftRelay : MonoBehaviour, IInteractable
         return registry.TryGetValue(machineId, out r) && r != null && r.Powered;
     }
 
-    /// <summary>已合闸的继电器数量（读表提示用）。</summary>
-    public static int PoweredCount
-    {
-        get
-        {
-            int n = 0;
-            foreach (var kv in registry) if (kv.Value != null && kv.Value.Powered) n++;
-            return n;
-        }
-    }
-
     private void Awake()
     {
         boxRenderer = GetComponent<Renderer>();

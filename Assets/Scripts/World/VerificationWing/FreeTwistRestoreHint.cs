@@ -11,18 +11,11 @@ public partial class FreeTwistMazeController
     public static readonly Color RestoreCounterClockwiseColor = new Color(0.16f, 0.74f, 1f, 1f); // 冷蓝
     private int restoreFailureCount;
     private bool restoreHelpUnlocked;
-    private bool restoreHintVisible;
-    private int restoreHintDirection;
     private Color restoreHintTint = Color.white;
     private LineRenderer restoreHintLine;
     private Material restoreHintMaterial;
-    public int RestorePathLength { get { return restoreHistory.Count; } }
-    public int RestoreFailureCount { get { return restoreFailureCount; } }
-    public bool IsRestoreHelpUnlocked { get { return restoreHelpUnlocked; } }
-    public bool IsRestoreHintVisible { get { return restoreHintVisible; } }
-    public int RestoreHintDirection { get { return restoreHintDirection; } }
-    public Color RestoreHintColor { get { return restoreHintTint; } }
-    public static Color RestoreColorForDirection(int clockwiseDir) { return clockwiseDir > 0 ? RestoreClockwiseColor : RestoreCounterClockwiseColor; }
+
+    private static Color RestoreColorForDirection(int clockwiseDir) { return clockwiseDir > 0 ? RestoreClockwiseColor : RestoreCounterClockwiseColor; }
 
     private void RotateColorsByRingMove(int circle, int dir)
     {
@@ -78,8 +71,8 @@ public partial class FreeTwistMazeController
     private void TickRestorationHint()
     {
         if (!held || !restoreHelpUnlocked || restoreHistory.Count == 0) { HideRestoreHint(); return; }
-        RingMove last = restoreHistory[restoreHistory.Count - 1]; int undoDir = -last.dir; restoreHintDirection = undoDir;
-        restoreHintTint = RestoreColorForDirection(undoDir); restoreHintVisible = true;
+        RingMove last = restoreHistory[restoreHistory.Count - 1]; int undoDir = -last.dir;
+        restoreHintTint = RestoreColorForDirection(undoDir);
         DrawRestoreHintLine(last.circle, undoDir);
     }
 
@@ -110,6 +103,6 @@ public partial class FreeTwistMazeController
 
     private void HideRestoreHint()
     {
-        restoreHintVisible = false; if (restoreHintLine != null) restoreHintLine.enabled = false;
+        if (restoreHintLine != null) restoreHintLine.enabled = false;
     }
 }
