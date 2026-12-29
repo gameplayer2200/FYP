@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>实验室巡检机器人 · 模型审查</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--paper:#101518;--line:#344146;--ink:#f3f7f7;--text:#b3c3c7;--a:#74dfd8}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,"Microsoft YaHei UI","Microsoft YaHei",sans-serif}
+a{color:var(--a);text-underline-offset:4px}
+main{width:100%;min-width:0;max-width:1450px;padding:0 3.3vw;margin:auto}
+header,footer,figcaption,nav{display:flex;justify-content:space-between;align-items:center;gap:15px}
+header{padding:21px 0 19px;border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:clamp(19px,2vw,28px);font-weight:600}
+small,.tag,footer{font-size:12px;color:var(--text)}
+.tag{font:12px/1.6 ui-monospace,Consolas,monospace;color:var(--a);letter-spacing:.08em}
+.link{border:1px solid #46716e;border-radius:5px;padding:9px 16px;text-decoration:none;white-space:nowrap}
+article{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,32%);gap:30px;margin:23px 0}
+figure{min-width:0;margin:0;display:flex;flex-direction:column}
+.stage{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);place-items:center;background:#282e33;overflow:hidden;border-radius:5px;height:clamp(490px,calc(100dvh - 208px),1120px)}
+#mainimg{width:100%;height:100%;object-fit:contain;max-height:inherit;min-height:0;min-width:0;display:block}
+figcaption{margin-top:13px;min-height:43px}#label{font-size:19px;font-weight:600}#info{color:var(--text);font-size:13px;margin-left:10px}
+aside{min-width:0;display:flex;flex-direction:column}
+nav{justify-content:stretch;gap:0;border-bottom:1px solid var(--line);margin-bottom:16px}
+button{cursor:pointer;color:var(--ink);font:inherit;background:transparent;border:0;padding:0}
+button:focus-visible,a:focus-visible{outline:2px solid #f5c868;outline-offset:2px}
+nav button{padding:10px 0;flex:1;border-bottom:2px solid transparent;color:var(--text)}
+nav button[aria-pressed=true]{color:var(--a);border-color:var(--a)}
+#pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;align-content:start}
+#pick button{padding:2px 2px 4px;color:var(--text);font-size:13px;line-height:1.65;border:1px solid transparent;overflow:hidden;border-radius:5px}
+#pick button:hover{background:#1e282d}
+#pick button[aria-pressed=true]{border-color:var(--a);color:var(--ink);background:#1f3738}
+#pick img{width:100%;height:clamp(39px,calc((100dvh - 526px)/6),112px);object-fit:contain;background:#2a3034;display:block;border-radius:3px;margin-bottom:3px}
+#pick.faces img{height:clamp(41px,calc((100dvh - 528px)/6),88px);object-fit:contain}
+#pick i{font:11px ui-monospace,Consolas,monospace;color:var(--a);margin-right:5px}
+p{margin:16px 0 0;font-size:13px;line-height:1.75;color:var(--text)}
+b{color:var(--ink);font-weight:550}
+footer{border-top:1px solid var(--line);padding:13px 0 25px;flex-wrap:wrap}
+@media(max-width:810px){article{display:flex;flex-direction:column;gap:10px;margin:14px 0}.stage{height:min(55dvh,121vw)}article:has(.faces) .stage{height:auto;aspect-ratio:738/414}article:has(.faces) figure{position:sticky;top:0;z-index:1;background:var(--paper);padding:5px 0}article:has(.faces) figcaption{margin-top:6px}main{padding:0 14px}header{padding:15px 0}.link{padding:8px 10px;font-size:13px}#info{display:block;margin-left:0}#pick{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}#pick.faces{grid-template-columns:repeat(3,minmax(0,1fr))}#pick img{height:65px}#pick.faces img{height:auto;aspect-ratio:1.9}#pick button{font-size:12px}footer{gap:5px}}
+@media(max-width:380px){#pick{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+<main>
+<header><div><div class="tag">THE BEYOND &nbsp; / &nbsp; LAB</div><h1>实验室巡检机器人</h1></div><a id="original" href="screenshots/v4/views.png" class="link" target="_blank" rel="noopener">查看原图 ↗</a></header>
+<article>
+<figure><a class="stage" href="screenshots/v4/views.png" id="full" target="_blank" rel="noopener" aria-label="打开原尺寸截图"><img id="mainimg" src="screenshots/v4/views.png" alt="三视图"></a>
+<figcaption><div aria-live="polite"><span id="label">三视图</span><span id="info">正面、侧面、背面 · 同比例正交截图</span></div><small id="count">01 / 18</small></figcaption></figure>
+<aside><nav aria-label="选择图库"><button id="body" aria-pressed="true">整机与细部</button><button id="emoji" aria-pressed="false">胸屏表情</button></nav>
+<div id="pick"></div><p id="tip">点击缩略图换角度，点击大图查看原始尺寸。</p>
+</aside></article>
+<footer><span>Blender 5.3.1 &nbsp;·&nbsp; 实体视口截图 &nbsp;·&nbsp; 04</span><span>← &nbsp; → &nbsp; 切换图片</span></footer>
+</main>
+<script>
+const parts=[["views","三视图","正面、侧面、背面 · 同比例正交截图"],["front","正面","胸腰比例与双侧大腿护板"],["side","侧面","腰腹厚度与膝轴位置"],["rear","背面","后腰开窗与膝上双侧支撑"],["pivot","腰腹","胸底支座、分段侧甲与斜置阻尼器"],["knee","膝盖","大腿护板、弧形承座和快拆扣"],["mantle","后腰","脊片开窗与髋部承座"],["hello","招手","表情预览 · 第 41 帧"],["three","斜前方","迈步 · 胸屏和前臂"],["head","头部","测距镜组与检修盖"],["panel","胸屏","点阵显示与悬挂护栏"],["arm","手臂","采样器和肘部传力销"],["hand","手指","穿线座、密封圈与空心销"],["ankle","脚踝","踝叉、承垫与一体脚掌"],["stride","走路","脚跟落地和后脚蹬离"],["sprint","跑步","侧向步幅和摆臂"],["crouch","下蹲","重心后移，双脚踩实"],["fork","膝后","弧形承座与后侧加强筋"]];
+const faces=["微笑","眨左眼","大笑","爱心眼","星星眼","好奇","吃惊","专注","不高兴","紧张","困倦","得意","晕眩","撒花","没电了","警觉","眨双眼","吐舌头"].map((n,i)=>['face-'+String(i+1).padStart(2,'0'),n,'表情编号 '+(i+1)+' · 预览第 '+(i*15+1)+' 至 '+(i*15+15)+' 帧']);
+const get=k=>document.getElementById(k);
+let data,idx=0;
+const src=k=>'screenshots/'+(k.startsWith('face-')?'':'v4/')+k+'.png';
+function show(i){
+ idx=(i+data.length)%data.length;
+ const [id,title,info]=data[idx];
+ get('full').href=src(id);get('original').href=src(id);
+ get('mainimg').src=src(id);
+ get('mainimg').alt=title;
+ get('label').textContent=title;
+ get('info').textContent=info;
+ get('count').textContent=String(idx+1).padStart(2,'0')+' / '+data.length;
+ [...get('pick').children].forEach((c,j)=>c.setAttribute('aria-pressed',idx===j));
+}
+function group(f,i=0){
+ data=f?faces:parts;
+ get('emoji').setAttribute('aria-pressed',f);get('body').setAttribute('aria-pressed',!f);
+ const p=get('pick');p.replaceChildren();p.className=f?'faces':'';
+ data.forEach(([file,name,desc],n)=>{
+ const b=document.createElement('button'),im=new Image();
+ im.src=src(file);im.alt='';im.loading='lazy';b.append(im);
+ if(f){const t=document.createElement('i');t.textContent=String(n+1).padStart(2,'0');b.append(t)}
+ b.append(document.createTextNode(name));b.title=desc;b.onclick=()=>show(n);p.append(b);
+ });
+ get('tip').textContent=f?'在 Blender 里选中骨架，打开「物体属性 → 自定义属性」。表情编号 1 到 18 可固定表情，设为 0 会跟随动作变化。':'前三个单独视角保持同一比例和站姿。点击大图可查看原始尺寸。';
+ show(i)
+}
+get('emoji').onclick=()=>group(true);get('body').onclick=()=>group(false);
+window.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();show(idx+(e.key==='ArrowRight'?1:-1))}});
+const start=parts.findIndex(p=>p[0]===location.hash.slice(1));
+group(location.hash==='#faces',Math.max(0,start));
+</script>
+</html>

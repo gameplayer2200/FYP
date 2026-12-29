@@ -1,0 +1,97 @@
+{
+  "revision": "05 / Hip and lumbar transition",
+  "objects": 2388,
+  "new": 82,
+  "boundary_or_degenerate": {},
+  "self_contacts": {},
+  "left_hip_sweep": {
+    "samples": 101,
+    "range": [
+      -76,
+      24
+    ],
+    "contacts": {}
+  },
+  "lumbar_samples": {
+    "pitch": [
+      -2,
+      19
+    ],
+    "poses_including_repeats": 396,
+    "unique_poses": 374,
+    "sample_set_1": {
+      "roll": [
+        -2,
+        0,
+        2
+      ],
+      "yaw": [
+        -4,
+        0,
+        4
+      ],
+      "contacts": {}
+    },
+    "sample_set_2": {
+      "roll": [
+        -4,
+        0,
+        4
+      ],
+      "yaw": [
+        -6,
+        0,
+        6
+      ],
+      "contacts": {}
+    }
+  },
+  "greeting": {
+    "frames": 270,
+    "intersections": {},
+    "feet_matrix_delta": 0.0,
+    "lowest_z_mm": -0.0005243877466420965
+  },
+  "body_motion": {
+    "walk": {
+      "frames": 96,
+      "samples_per_frame": 2,
+      "max_matrix_delta": 1.4483928680419922e-05,
+      "worst_contact_mm": 0.0007186460236896508,
+      "min_z_mm": -0.0005459266814167307,
+      "peak_contact_delta_mm": 0.0025597110364471484,
+      "max_lift_mm": 75.73705366286183
+    },
+    "run": {
+      "frames": 88,
+      "samples_per_frame": 2,
+      "max_matrix_delta": 1.9073486328125e-05,
+      "worst_contact_mm": 0.0011789266817774369,
+      "min_z_mm": -0.0010363363763254974,
+      "peak_contact_delta_mm": 0.024966390681431368,
+      "max_lift_mm": 239.66711739766833
+    },
+    "squat": {
+      "frames": 90,
+      "samples_per_frame": 2,
+      "max_matrix_delta": 1.8298625946044922e-05,
+      "worst_contact_mm": 0.0012459372700501792,
+      "min_z_mm": -0.0012459372700501792,
+      "peak_contact_delta_mm": 0.004060986376816674,
+      "max_lift_mm": 0
+    },
+    "cross_link_pairs": {}
+  },
+  "reload": {
+    "sha256": "7ba8d9eee5b1a9a624e0eb72ee015fea4a4d5210ef42337fa07a3307722213ce",
+    "scenes": 1,
+    "objects": 2388,
+    "actions": 5,
+    "leds": 18,
+    "bones": 18,
+    "automatic": 18,
+    "manual": 18,
+    "motion_cues": 7
+  },
+  "render_job": false
+}
