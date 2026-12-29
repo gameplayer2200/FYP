@@ -44,6 +44,7 @@ public class MetroClockAnomaly : MonoBehaviour
     [SerializeField] private Vector3 safeIslandCenterXZ = new Vector3(-47.5f, 94.03f, 130f);
 
     private float nextIn;
+    internal float NextIn => Mathf.Max(0f, nextIn);
     private bool active;
     private float activeUntil;
     private float judgeGraceUntil;
@@ -95,6 +96,13 @@ public class MetroClockAnomaly : MonoBehaviour
         active = false;
     }
 
+    internal void InterruptEcho()
+    {
+        if (!active) return;
+        if (sfxSource) sfxSource.Stop();
+        EndEcho(false, false, true);
+    }
+
     private void Update()
     {
         if (GamePause.Paused) return;
@@ -102,11 +110,11 @@ public class MetroClockAnomaly : MonoBehaviour
         // 报时进行中优先做离站 / 末班进站互斥清理，绝不把光环或惩罚留成脏状态
         if (active)
         {
-            if (blackout == null || !blackout.PlayerInZone
+            if (blackout == null || !blackout.PlayerInZone || MetroPacing.Interrupt
                 || (lastArrival != null && (lastArrival.Running || lastArrival.Fired))
                 || (rush != null && rush.IsRushing))
             {
-                EndEcho(false, false, true);
+                InterruptEcho();
                 return;
             }
             TickActiveEcho();
@@ -117,8 +125,8 @@ public class MetroClockAnomaly : MonoBehaviour
         if (lastArrival != null && (lastArrival.Running || lastArrival.Fired)) return;
         if (rush != null && rush.IsRushing) return;
 
-        nextIn -= Time.deltaTime;
-        if (nextIn <= 0f)
+        nextIn = Mathf.Max(0f, nextIn - Time.deltaTime);
+        if (nextIn <= 0f && MetroPacing.Ready(this, "指针开始倒转。离开轨排，听到钟声后站定。"))
         {
             nextIn = Random.Range(minInterval, maxInterval);
             TriggerNow();
@@ -333,6 +341,7 @@ public class MetroClockAnomaly : MonoBehaviour
     private void EndEcho(bool resolved, bool penalized, bool silent)
     {
         active = false;
+        MetroPacing.Recover();
         if (hazard != null) hazard.EndChimePeak();   // 报时结束 = 钟走轨活峰值结束（平息 / 中止 / 超时 / 离站都走这里）
         if (silent && activeClock != null) activeClock.StopHands();
         CleanupHalo();

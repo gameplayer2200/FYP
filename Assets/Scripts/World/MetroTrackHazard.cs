@@ -313,6 +313,7 @@ public class MetroTrackHazard : MonoBehaviour
     private void Hit(float drain, float push, float cd, string text, float tension, string ev)
     {
         if (BatterySystem.Instance != null) BatterySystem.Instance.Drain(drain);
+        MetroPacing.Recover();
         CameraShake.Impulse(0.10f, 0.55f, 20f);
         TensionMeter.Add(tension);
         HintToast.Show(text, 3.2f);

@@ -285,7 +285,7 @@ public partial class Inventory : MonoBehaviour
     {
         get
         {
-            int local = PlayerGear.SelectedIndex - PlayerGear.HeldGearCount;
+            int local = SelectedCargoIndex;
             return local >= 0 && local < scrap.Count && scrap[local].twoHanded;
         }
     }
@@ -330,14 +330,14 @@ public partial class Inventory : MonoBehaviour
     /// <summary>选中格里是不是可丢出的东西（废料 / 异常物；道具格不归这里管）。</summary>
     private bool IsSelectedDroppable()
     {
-        int local = PlayerGear.SelectedIndex - PlayerGear.HeldGearCount;
+        int local = SelectedCargoIndex;
         if (local < 0) return false;
         return local < scrap.Count + pending.Count;
     }
 
     private void DropSelected()
     {
-        int local = PlayerGear.SelectedIndex - PlayerGear.HeldGearCount;
+        int local = SelectedCargoIndex;
         if (local < 0) return;
         DropSlot(local);
     }
@@ -388,6 +388,7 @@ public partial class Inventory : MonoBehaviour
             var arch = pending[local];
             GameObject src = local < pendingSources.Count ? pendingSources[local] : null;
             Vector3 vel = forward * dropSpeed + Vector3.up * 0.6f;
+            if (arch.name != null) signals.Remove(arch.name);
             pending.RemoveAt(local);
             if (local < pendingSources.Count) pendingSources.RemoveAt(local);
             SpecimenCount = pending.Count;
@@ -464,9 +465,7 @@ public partial class Inventory : MonoBehaviour
         int n = SpecimenCount;
         StoredSpecimenCount += n;
         SpecimenCount = 0;
-        for (int i = 0; i < pending.Count; i++)
-            ContractSystem.NotifySpecimenDeposited(pending[i].name);
-        archive.AddRange(pending);
+        RecordDeposit(pending);
         pending.Clear();
         pendingSources.Clear();
         NotifySpecimen();
@@ -538,9 +537,7 @@ public partial class Inventory : MonoBehaviour
         if (staged.Count <= 0) return 0;
         int n = staged.Count;
         StoredSpecimenCount += n;
-        for (int i = 0; i < staged.Count; i++)
-            ContractSystem.NotifySpecimenDeposited(staged[i].name);
-        archive.AddRange(staged);
+        RecordDeposit(staged);
         staged.Clear();
         NotifySpecimen();
         if (OnDeposit != null) OnDeposit(n);
@@ -549,6 +546,7 @@ public partial class Inventory : MonoBehaviour
 
     private void NotifySpecimen()
     {
+        if (pending.Count == 0) signals.Clear();
         if (OnSpecimenChanged != null) OnSpecimenChanged(SpecimenCount, StoredSpecimenCount);
     }
 }

@@ -35,6 +35,7 @@ public partial class InventoryUI : MonoBehaviour
         public Image focus;     // 选中环（最底层）
         public Image frame;
         public Image icon;
+        public SignalLamp lamp;
         public Text count;      // 物料同类数量（道具格不显示）
         public GameObject keycap; // F 键帽（只亮在选中且有货的那一格上）
         public float pop;       // 弹跳动画剩余进度（1→0）
@@ -47,6 +48,7 @@ public partial class InventoryUI : MonoBehaviour
     {
         public bool filled;
         public Sprite icon;
+        public SpecimenSignal.Reading signal;
         public bool warm;    // 道具开机中（手电筒/提示板）
         public bool gear;    // 这格是道具（F 键帽只亮在道具格）
     }
@@ -182,7 +184,7 @@ public partial class InventoryUI : MonoBehaviour
         int specs = inv.SpecimenCount;
         for (int i = 0; i < specs && at < SlotCount; i++, at++)
         {
-            view[at] = new SlotView { filled = true, icon = LoadIconOrFallback("floppy", "异常物") };
+            view[at] = new SlotView { filled = true, icon = LoadIconOrFallback("floppy", "异常物"), signal = inv.ReadSignal(i) };
         }
     }
 
@@ -250,6 +252,7 @@ public partial class InventoryUI : MonoBehaviour
 
             // F 键帽跟着选中格走：只有选中格里是道具时才亮键帽
             SetKeycap(s, v.gear && selected == i);
+            SetSignal(s, v.signal);
         }
     }
 

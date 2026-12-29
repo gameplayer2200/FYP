@@ -71,6 +71,34 @@ public class MetroShadowStalker : MonoBehaviour
     private bool manifest;
     private float blockUntil;
     private bool blockHintShown;
+    private Vector3 ringOrigin;
+    private float investigateUntil;
+    private float warnUntil;
+    private float retreatAt;
+    private Flashlight interruptedLight;
+    private bool Investigating => Time.time < investigateUntil;
+
+    // 背包的铃声把它引向响铃位置。只选原有安全锚点，不生成第二个实体，也不绕过驱退冷却。
+    internal void Investigate(Vector3 origin)
+    {
+        if (!isActiveAndEnabled || !stalkerEnabled || hideTimer > 0f) return;
+        ringOrigin = origin;
+        investigateUntil = Time.time + 12f;
+        moveTimer = 1.5f;
+    }
+
+    internal void LeaveStation()
+    {
+        investigateUntil = 0f;
+        moveTimer = 8f;
+        StopAllCoroutines();
+        if (interruptedLight) interruptedLight.enabled = true;
+        interruptedLight = null;
+        FlashlightOutUntil = 0f;
+        var ctrl = blackout != null ? blackout.LightController : null;
+        if (ctrl != null) ctrl.ClearOverrides(this);
+        Banish(0f);
+    }
 
     public bool IsManifest { get { return manifest; } }
     public bool IsObserved { get; private set; }
@@ -93,11 +121,7 @@ public class MetroShadowStalker : MonoBehaviour
     private void OnDisable()
     {
         MetroBlackout.OnVisitBegin -= HandleVisitBegin;
-        StopAllCoroutines();
-        var ctrl = blackout != null ? blackout.LightController : null;
-        if (ctrl != null) ctrl.ClearOverrides(this);
-        SetVisible(false);
-        manifest = false;
+        LeaveStation();
     }
 
     /// <summary>重访重武装（P1-5 口径 B）：每次进站「它站在路中间」的堵路提示可再弹一次；出没 / 堵路门槛仍按灯组进度算。</summary>
@@ -109,7 +133,8 @@ public class MetroShadowStalker : MonoBehaviour
     private void Update()
     {
         if (GamePause.Paused) return;
-        if (!ShouldBeActive())
+        if (hideTimer > 0f) { hideTimer -= Time.deltaTime; return; }
+        if (!ShouldBeActive() || !MetroPacing.AllowShadow)
         {
             if (manifest) Banish(0f);
             return;
@@ -120,9 +145,9 @@ public class MetroShadowStalker : MonoBehaviour
         if (player == null || cam == null || anchors == null || anchors.Length == 0) return;
 
         float dt = Time.deltaTime;
-        if (hideTimer > 0f)
+        if (manifest && Time.time >= retreatAt)
         {
-            hideTimer -= dt;
+            Banish(repelCooldown * 0.5f);
             return;
         }
 
@@ -189,7 +214,7 @@ public class MetroShadowStalker : MonoBehaviour
 
         // 贴身且背对未照亮 → 掠袭扣电后闪退
         float dist = Vector3.Distance(player.position, transform.position);
-        if (dist <= dangerRadius && unseenTimer >= 0.45f)
+        if (Time.time >= warnUntil && dist <= dangerRadius && unseenTimer >= 0.45f)
         {
             TriggerAmbush();
             return;
@@ -206,7 +231,7 @@ public class MetroShadowStalker : MonoBehaviour
     private bool ShouldBeActive()
     {
         if (!stalkerEnabled || blackout == null || !blackout.PlayerInZone) return false;
-        if (lastTrainRush != null && lastTrainRush.IsRushing) return true;
+        if (Investigating || (lastTrainRush != null && lastTrainRush.IsRushing)) return true;
         return !blackout.IsRestored && blackout.KilledGroups >= minKilledGroups;
     }
 
@@ -215,7 +240,7 @@ public class MetroShadowStalker : MonoBehaviour
         float curDist = manifest ? Vector3.Distance(player.position, transform.position) : float.MaxValue;
         var candidates = new List<int>();
         var ctrl = blackout != null ? blackout.LightController : null;
-        bool canBlock = blockingAnchors != null && blockingAnchors.Length > 0
+        bool canBlock = !Investigating && blockingAnchors != null && blockingAnchors.Length > 0
             && lastTrainRush != null && !lastTrainRush.IsRushing
             && blackout.KilledGroups >= minKilledGroupsForBlock;
 
@@ -229,7 +254,7 @@ public class MetroShadowStalker : MonoBehaviour
             float d = Vector3.Distance(player.position, p);
             if (d < minJumpDistToPlayer || d > maxJumpDistToPlayer) continue;
             if (isBlock && (d < 7f || d > 22f)) continue; // 堵路只挑回头路上不远不近的点
-            if (preferCloser && d >= curDist - 1.5f && curDist < 16f) continue;
+            if (!Investigating && preferCloser && d >= curDist - 1.5f && curDist < 16f) continue;
 
             // 绝不在玩家正眼皮底下凭空出现（堵路点放宽到 12m 外 / 40° 外：要的就是“它在前面”）
             Vector3 toAnchor = (p + Vector3.up * chestHeight) - cam.transform.position;
@@ -238,8 +263,8 @@ public class MetroShadowStalker : MonoBehaviour
 
             // 优先挑已熄灯区段的锚点；如果全暗或冲刺段则全部允许
             int gIdx = ctrl != null ? ctrl.FindNearestGroupIndex(p) : -1;
-            bool inDark = gIdx < 0 || ctrl == null || !ctrl.GetBaseLit(gIdx);
-            if (inDark || (lastTrainRush != null && lastTrainRush.IsRushing))
+            bool inDark = gIdx < 0 || ctrl == null || !MetroPacing.IsLit(ctrl, gIdx);
+            if (Investigating || inDark || (lastTrainRush != null && lastTrainRush.IsRushing))
                 candidates.Add(i);
         }
 
@@ -248,11 +273,19 @@ public class MetroShadowStalker : MonoBehaviour
         // 选离玩家相对更近的前两个候选之一，避免完全随机乱跳
         // 候选下标含堵路锚点（≥ anchors.Length），取点必须走 AnchorAt——直接用 anchors[a] 会越界抛
         // ArgumentException，此后暗影再不换位也堵不了路（走查 2026-12-20 第 2 条）
+        Vector3 target = Investigating ? ringOrigin : player.position;
         candidates.Sort((a, b) =>
-            Vector3.Distance(player.position, AnchorAt(a).position)
-            .CompareTo(Vector3.Distance(player.position, AnchorAt(b).position)));
-        int pick = candidates[Random.Range(0, Mathf.Min(2, candidates.Count))];
+            (target - AnchorAt(a).position).sqrMagnitude.CompareTo((target - AnchorAt(b).position).sqrMagnitude));
+        int pick = Investigating ? candidates[0] : candidates[Random.Range(0, Mathf.Min(2, candidates.Count))];
 
+        if (!manifest)
+        {
+            warnUntil = Time.time + 3f;
+            retreatAt = Investigating ? investigateUntil : Time.time + 30f;
+            if (pick < anchors.Length)
+                HintToast.Show(Investigating ? "脚步声正向铃声靠近。盯住暗影，或用强光逼退。"
+                                             : "身后有脚步。盯住暗影，或用强光逼退。", 3f);
+        }
         currentAnchor = pick;
         transform.position = AnchorAt(pick).position;
         manifest = true;
@@ -304,6 +337,7 @@ public class MetroShadowStalker : MonoBehaviour
         var fl = PlayerRef.Root != null ? PlayerRef.Root.GetComponentInChildren<Flashlight>(true) : null;
         bool wasOn = PlayerGear.FlashlightOn;
         PlayerGear.SetFlashlight(false);
+        interruptedLight = fl && fl.enabled ? fl : null;
         if (fl != null) fl.enabled = false;
         // 手电的两盏灯挂在相机下（手电锥 / 手电近场），组件禁用不会顺手关灯，这里手动关
         if (cam != null)
@@ -312,7 +346,8 @@ public class MetroShadowStalker : MonoBehaviour
         FlashlightOutUntil = Time.time + flashlightBlackoutSeconds;
         if (wasOn) HintToast.Show("手电筒被吹灭了——" + Mathf.RoundToInt(flashlightBlackoutSeconds) + " 秒后才能重新点亮", 3f);
         yield return new WaitForSeconds(flashlightBlackoutSeconds);
-        if (fl != null) fl.enabled = true;
+        if (interruptedLight) interruptedLight.enabled = true;
+        interruptedLight = null;
     }
 
     private IEnumerator PulseNearestLightRoutine(Vector3 pos)
@@ -340,6 +375,8 @@ public class MetroShadowStalker : MonoBehaviour
 
     private void Banish(float cooldown)
     {
+        if (cooldown > 0f) MetroPacing.Recover();
+        investigateUntil = 0f;
         manifest = false;
         IsObserved = false;
         IsIlluminated = false;

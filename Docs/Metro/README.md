@@ -1,5 +1,11 @@
 # Metro 表里双世界
 
+[第三阶段随身异常物与稳定性](Stability.md) · [Unity 实机审核](../../Screenshots/MetroPhase3/Review.html)
+
+[第二阶段站务异常与检修玩法](Incidents.md) · [Unity 实机审核](../../Screenshots/MetroPhase2/Review.html)
+
+[第一阶段异常物操作与存档规则](Field.md) · [Unity 实机演示](../../Screenshots/MetroPhase1/Review.html)
+
 [硬表面道具、局部特效与 XR-17](Hardware.md) · [Unity 实机近景](../../Screenshots/HardSurface/Metro.mp4)
 
 [03 站台与拆件](Reverse.md) · [双世界实机记录](ReverseCheck.txt)
@@ -23,7 +29,7 @@
 - [渐熄](../../Assets/Scripts/World/MetroBlackout.cs) 每 90 秒一组，场景基础耗电 0.2，已熄暗区倍率 3.5。手电免去暗区倍率，设备自身仍耗电。旧文的 1.5 倍不代表当前场景。
 - [撤离](../../Assets/Scripts/World/ExtractionTimer.cs) 初始 600 秒，尾节拾物压到最多 150 秒。报时别跑，末班进站与报时错开。暗影维持直视静止、强光驱离。复明后轨排通电，按过轨板与继电柱规则通行。
 - 直接打开 Metro 的开发玩家和实验室玩家不同。单世界测试只验证站内。穿门、委托、存档和跨世界音画须在正式多世界流程单独验收。
-- 表世界已审核通过。原换乘厅、二楼回廊与调度室、四模块检修机器人和西侧泵房保留。复电后到站务窗旁的 00 号门，带零点回程票或图鉴票根可前往里站。表里切换共享一次进站，回实验室须先返回表站。
+- 表世界已审核通过。原换乘厅、二楼回廊与调度室、四模块检修机器人和西侧泵房保留。复电后到站务窗旁的 00 号门，携带零点回程票或持有真实交付记录，按 E 验票进入里站。表里切换共享一次进站，回实验室须先返回表站。
 
 ## 22 份原始资料如何使用
 

@@ -1,13 +1,17 @@
 using System.Collections;
 using UnityEngine;
 
-/// <summary>表世界检修工位。四个组件只在自己的滑轨上移动，随世界重建复位。</summary>
+/// <summary>表世界检修工位。各级模块在原滑轨上装卸，出勤和检测通过事件交给地铁工位。</summary>
 public sealed class MetroServiceRobot : MonoBehaviour
 {
     public MetroConcourse hall;
     public MetroRobotPart core;
     public MetroRobotPart[] modules;
     public MetroRobotPart optics;
+    // World 不依赖 Metro。旧场景没有工位组件时，胸口仍直接给出巡检提示。
+    public event System.Action ConsoleRequested;
+    public event System.Action<MetroRobotPart> ModuleMounted;
+    public bool Travelling { get; set; }
     bool busy;
     float yaw;
 
@@ -34,7 +38,7 @@ public sealed class MetroServiceRobot : MonoBehaviour
 
     void Update()
     {
-        if (GamePause.Paused || busy || !Ready || !hall.station.PlayerInZone || !PlayerRef.Root) return;
+        if (GamePause.Paused || busy || Travelling || !Ready || !hall.station.PlayerInZone || !PlayerRef.Root) return;
         var p = transform.InverseTransformPoint(PlayerRef.Root.position);
         float wanted = p.z > 0 && p.sqrMagnitude < 36 ? Mathf.Clamp(Mathf.Atan2(p.x,p.z)*Mathf.Rad2Deg,-31,31) : 0;
         if (Mathf.Approximately(yaw,wanted)) return;
@@ -51,13 +55,19 @@ public sealed class MetroServiceRobot : MonoBehaviour
             p.GetComponent<InteractionLabel>().Text = (p.attached ? "拆下 · " : "装上 · ") + p.partName;
         }
         core.GetComponent<InteractionLabel>().Text = busy ? "机械臂运行中" :
-            Ready ? "读取站内巡检报告" : "自动组装 · " + count + "/" + modules.Length;
+            Ready ? (ConsoleRequested != null ? "检修终端 · 异常物与巡检" : "读取站内巡检报告") : "自动组装 · " + count + "/" + modules.Length;
     }
 
     public void Operate(MetroRobotPart part)
     {
-        if (busy || GamePause.Paused || !hall.station.PlayerInZone || part.robot != this) return;
-        if (part == core && Ready) { Report(); return; }
+        if (busy || Travelling || GamePause.Paused || !PlayerInputGate.CanAct ||
+            !hall.station.PlayerInZone || part.robot != this) return;
+        if (part == core && Ready)
+        {
+            if (ConsoleRequested != null) ConsoleRequested();
+            else Report();
+            return;
+        }
         StartCoroutine(Assemble(part));
     }
 
@@ -90,6 +100,7 @@ public sealed class MetroServiceRobot : MonoBehaviour
         if (!hall.station.PlayerInZone || !PlayerRef.Root ||
             (PlayerRef.Root.position - transform.position).sqrMagnitude > 25f) yield break;
         if (Ready) Report();
+        else if (selected != core && selected.attached && ModuleMounted != null) ModuleMounted(selected);
         else HintToast.Show(selected.partName + (selected.attached ? "已接通" : "已拆下") + " · 对准胸口可自动组装");
     }
 

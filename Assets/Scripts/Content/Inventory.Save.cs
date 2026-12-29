@@ -17,6 +17,7 @@ public partial class Inventory
     {
         public string name;
         public string flavor;
+        public bool deposited;
     }
 
     [Serializable]
@@ -26,12 +27,26 @@ public partial class Inventory
         public List<ArchiveEntry> entries = new List<ArchiveEntry>();
     }
 
+    // 旧档无法区分扫描和实际交付。保留图鉴，等待下一次真实结算盖章。
+    readonly HashSet<string> deposited = new HashSet<string>();
+    public bool HasDeposited(string key) => deposited.Contains(key);
+
+    void RecordDeposit(List<SpecimenArch> batch)
+    {
+        foreach (var entry in batch)
+        {
+            deposited.Add(entry.name);
+            ContractSystem.NotifySpecimenDeposited(entry.name);
+        }
+        archive.AddRange(batch);
+    }
+
     /// <summary>取出收容数据库（供存档）。</summary>
     public ArchiveSnapshot CaptureArchive()
     {
         var s = new ArchiveSnapshot { stored = StoredSpecimenCount };
         for (int i = 0; i < archive.Count; i++)
-            s.entries.Add(new ArchiveEntry { name = archive[i].name, flavor = archive[i].flavor });
+            s.entries.Add(new ArchiveEntry { name = archive[i].name, flavor = archive[i].flavor, deposited = HasDeposited(archive[i].name) });
         return s;
     }
 
@@ -39,6 +54,7 @@ public partial class Inventory
     public void RestoreArchive(ArchiveSnapshot s)
     {
         archive.Clear();
+        deposited.Clear();
         pending.Clear();
         pendingSources.Clear();
         staged.Clear();
@@ -57,6 +73,7 @@ public partial class Inventory
                 {
                     var e = s.entries[i];
                     if (e == null) continue;
+                    if (e.deposited) deposited.Add(e.name);
                     archive.Add(new SpecimenArch { name = e.name ?? "", flavor = e.flavor ?? "" });
                 }
             }

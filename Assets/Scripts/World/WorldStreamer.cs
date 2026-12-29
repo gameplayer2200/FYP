@@ -36,8 +36,8 @@ using UnityEngine.SceneManagement;
 /// </summary>
 public static partial class WorldStreamer
 {
-    /// <summary>同时存活的世界上限，含实验室（5 = 实验室 + 最多 4 个异世界）。</summary>
-    public static int MaxLoadedWorlds = 5;
+    /// <summary>同时存活的世界上限，含实验室、四个常驻场景与实验室的 Cube 邻居。五个名额会让最后入队的里站永久等待。</summary>
+    public static int MaxLoadedWorlds = 6;
 
     /// <summary>
     /// 预载窗口跳数：从玩家当前世界沿门图向外预载几跳。1 = 当前世界 + 直接相邻的世界。

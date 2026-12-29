@@ -29,7 +29,17 @@ public class SpecimenPickup : MonoBehaviour, IInteractable
 
     public Transform GetInteractionPoint() { return transform; }
 
+    public string SpecimenName => specimenName;
+    // 层域可在封盒前接管一次交互。完成时仍走原有容量、双手及同名检查。
+    public System.Func<SpecimenPickup, bool> Inspect { get; set; }
+
     public void Interact(GameObject player)
+    {
+        if (Inspect != null && Inspect(this)) return;
+        Collect();
+    }
+
+    public void Collect()
     {
         if (Inventory.Instance == null) return;
         if (CarryLoad.HandsFull)

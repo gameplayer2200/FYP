@@ -12,6 +12,10 @@ public sealed class MetroReverse : MonoBehaviour
     public GameObject umbrella;
     public SpecimenPickup pickup;
     public RailInspector trolley;
+    public AudioClip lockerKnock;
+    public string Line { get; private set; }
+    public int LockerNumber { get; private set; }
+    public bool ReadReceipt { get; private set; }
     public bool ReadRecord { get; private set; }
     public bool Linked { get; private set; }
     public bool Released { get; private set; }
@@ -22,30 +26,33 @@ public sealed class MetroReverse : MonoBehaviour
     public bool Entered { get; private set; }
     Transform cover;
     Vector3 hideAt;
-    bool informed;
+    MetroLockerDoors doors;
+    bool informed, echoing, wasBelow;
+    float cabinetReady;
+    string Claim => $"{LockerNumber:00} 号柜";
     float opacity, warning;
     AudioSource relay;
     static readonly int Alert = Shader.PropertyToID("_R03Alert");
     static readonly int Lamp = Shader.PropertyToID("_R03Lamp");
     bool Below => WorldPresence.Current == World;
-    static bool Authorized()
-    {
-        var bag = Inventory.Instance;
-        if (!bag) return false;
-        if (bag.HasSpecimenNamed(Ticket)) return true;
-        // Archive copies are valid after delivery. The log acts as a retained ticket imprint.
-        var log = bag.Archive;
-        for (int i=0;i<log.Count;i++) if (log[i].name == Ticket) return true;
-        return false;
-    }
+    static bool Authorized() => MetroField.TicketArchived ||
+        (Inventory.Instance && Inventory.Instance.HasSpecimenNamed(Ticket));
+
     void Awake()
     {
         Active = this;
         relay = GetComponent<AudioSource>();
         pickup.enabled = false;
+        // One draw per fresh resident scene, including a save restore. Crossings never reroll.
+        var route = Random.Range(0, 6);
+        Line = route < 3 ? "A" : "B";
+        LockerNumber = route % 3 == 0 ? 9 : route % 3 == 1 ? 17 : 20;
+        doors = new MetroLockerDoors(transform, latch);
+        latch = doors.Door(LockerNumber);
     }
     void OnDestroy()
     {
+        doors?.Dispose();
         if (Active != this) return;
         Active=null;
         Shader.SetGlobalFloat(Alert,0);
@@ -64,18 +71,19 @@ public sealed class MetroReverse : MonoBehaviour
             Shader.SetGlobalFloat(Alert,0);
             Shader.SetGlobalFloat(Lamp,0);
             cover=null;
-            if (trolley.Hunting) trolley.Disengage();
+            if (wasBelow) ReturnDroppedTicket();
+            wasBelow = false;
+            warning = 0;
+            if (trolley.State != RailInspector.Mode.Idle) trolley.Disengage();
             if(WorldPresence.Current!="Metro" || Transiting || !PlayerInputGate.CanAct || Entered) return;
             if(!MetroBlackout.PowerRestored) return;
             if(!informed) {
                 informed=true;
-                Say("站务窗来电 · 带零点回程票到 A 梯旁的 00 号门。",6);
+                Say("站务窗来电 · 带零点回程票到 A 梯旁的 00 号门，按 E 验票。",6);
             }
-            var p = PlayerRef.Root.position;
-            if(p.x > -21.13f && p.x < -19.29f && Mathf.Abs(p.z-124.2f)<.93f && Mathf.Abs(p.y-99)<.73f && Authorized())
-                StartCoroutine(Cross(true,true));
             return;
         }
+        wasBelow = true;
         if(!Entered && !Transiting && !GameFlow.RestorePending) {
             // An in-world continuation resets puzzles. Avoid putting the controller inside the shutter.
             Entered=true;
@@ -92,6 +100,7 @@ public sealed class MetroReverse : MonoBehaviour
         {
             Collected=true;
             ripple.gameObject.SetActive(false);
+            trolley.Disengage(); // Clear any earlier patrol lock before the pickup grace period.
             warning=1.55f;
             Say("红伞已封盒。巡检灯亮了！躲进绿灯柜，或从 00 号门撤回。",5);
             if (relay && relay.clip) relay.Play();
@@ -109,20 +118,22 @@ public sealed class MetroReverse : MonoBehaviour
             warning-=Time.deltaTime;
             if(warning<=0) trolley.Wake();
         }
-        Shader.SetGlobalFloat(Alert,warning>0?1:trolley.Hunting ? .79f:0);
-        trolley.Pursue(Hidden);
+        if (warning <= 0 && !Transiting && !GameFlow.RestorePending && PlayerInputGate.CanAct)
+            trolley.Pursue(Hidden);
+        Shader.SetGlobalFloat(Alert, warning > 0 ? 1 : trolley.Hunting ? .79f : 0);
     }
 
     public void Use(MetroControl key)
     {
-        if (Transiting || GamePause.Paused || !PlayerInputGate.CanAct || GameFlow.Switching ||
+        if (Transiting || MetroField.Busy || GamePause.Paused || !PlayerInputGate.CanAct || GameFlow.Switching ||
             key.gameObject.scene.name!=WorldPresence.Current) return;
         switch(key.action)
         {
             case K.Inbound:
                 if(!MetroBlackout.PowerRestored) Say("00 号门无电 · 先合副闸，再到南端接通主闸。");
                 else if(!Authorized()) Say("缺少零点回程票 · 先查看旁边站务窗的小托盘。");
-                else StartCoroutine(Cross(true,!Entered));
+                else if (MetroField.TicketVerified) GatePassed();
+                else MetroField.StartGate(this, GatePassed);
                 break;
             case K.Outbound:
                 StartCoroutine(Cross(false,false)); // no softlock if player dropped the ticket
@@ -130,30 +141,32 @@ public sealed class MetroReverse : MonoBehaviour
             case K.SwitchA:
             case K.SwitchB:
                 if (!ReadRecord) Say("缺换线记录 · 沿里站检修廊桥找到风机旁的记录牌。");
-                else if (Linked) Say("B 线已接通 · 沿 00 号门回站，找 17 号柜。");
-                else if (key.action==K.SwitchA) Say("A 线没有应答。检修记录记的是 B 线。");
-                else {Linked=true;Say("B 线收到回电 · 00 号门内，17 号柜可以开了。");}
+                else if (Linked) Say($"{Line} 线已接通 · " + LockerHint());
+                else if ((key.action == K.SwitchA ? "A" : "B") != Line)
+                    Say($"线路没有应答。记录上写着 02:17，{Line} 线。");
+                else
+                {
+                    Linked = true;
+                    Say($"{Line} 线收到回电 · " + LockerHint());
+                }
                 break;
             case K.Receipt:
-                Say(Collected?"取号纸上多了一行字。伞已归还，失主仍在站内。":
-                    Released?"玻璃已经不挡雨了。对准红伞把它带回去。":
-                    Linked?"失物登记 · 17 号柜，就在亭子右后方的第一排。":
-                    ReadRecord?"回到表站，拨站钟下的 B 线。":
-                    "取号纸 · 02:17 停运。穿过失物厅，上橙色廊桥，查风机旁的换线记录。",6);
+                ReadReceipt = true;
+                Say(Collected ? "取号纸上多了一行字。伞已归还，失主仍在站内。" :
+                    Released ? "玻璃已经不挡雨了。对准红伞把它带回去。" :
+                    Linked ? LockerHint() :
+                    ReadRecord ? $"取号纸 · {Claim}。回到表站，拨站钟下的 {Line} 线。" :
+                    $"取号纸 · 02:17，{Claim}。上橙色廊桥，查风机旁的换线记录。", 6);
                 break;
             case K.Record:
-                ReadRecord=true;
-                Say("02:17　B 线寄存 17 号。沿廊桥下楼，开卷帘回 00 号门，拨表站钟下的 B 线。",7);
+                ReadRecord = true;
+                Say(Linked ? $"{Line} 线已经接通。{LockerHint()}" :
+                    $"02:17　{Line} 线换轨。沿廊桥下楼，开卷帘回 00 号门，拨表站钟下的 {Line} 线。", 7);
                 break;
             case K.Locker:
-                if(!Linked) Say(ReadRecord?"17 号柜锁死。先回表站拨 B 线。":"锁舌没电。到站台廊桥查换线记录。");
-                else if(!Released){
-                    Released=true;
-                    pickup.enabled=true;
-                    Say("17 号柜里只有一张空白收据。失物亭的玻璃打开了，去取红伞。",5);
-                } else Say(Collected?"柜子已经空了。":"回到失物亭正面取伞。");
+            case K.Decoy:
+                TryLocker(key.LockerNumber);
                 break;
-            case K.Decoy: Say("没有对应的寄存单。查廊桥上的记录。"); break;
             case K.Shortcut:
                 if (!Open && transform.InverseTransformPoint(PlayerRef.Root.position).z < 21.17f) Say("卷帘只能从检修道一侧开启。");
                 else {Open=true;Say("卷帘开启 · 穿过失物厅，从 00 号门回表站。");}
@@ -166,6 +179,107 @@ public sealed class MetroReverse : MonoBehaviour
                 }
                 break;
         }
+    }
+
+    string LockerHint() => ReadReceipt ? $"{Claim}，失物亭右后方第一排。" : "到失物亭正面读取号纸，核对柜号。";
+
+    void GatePassed()
+    {
+        if (!this || Transiting || GameFlow.Switching || WorldPresence.Current != "Metro" ||
+            !MetroBlackout.PowerRestored || !Authorized()) return;
+        StartCoroutine(Cross(true, !Entered));
+    }
+
+    void TryLocker(int number)
+    {
+        if (number != LockerNumber)
+        {
+            if (echoing || Time.time < cabinetReady) return;
+            // Whichever door was drawn, the remaining pair always contains one of each anomaly.
+            bool knocks = number == (LockerNumber == 9 ? 17 : 9);
+            StartCoroutine(FalseClaim(number, knocks));
+            return;
+        }
+        if (!Linked)
+            Say(ReadRecord ? $"{Claim}锁死。先回表站拨 {Line} 线。" : "锁舌没电。到站台廊桥查换线记录。");
+        else if (!Released)
+        {
+            Released = true;
+            pickup.enabled = true;
+            Say($"{Claim}里只有一张空白收据。失物亭的玻璃打开了，去取红伞。", 5);
+        }
+        else Say(Collected ? "柜子已经空了。" : "回到失物亭正面取伞。");
+    }
+
+    public bool Echoing => echoing;
+    internal bool RememberImpact(Vector3 point) => doors.RememberImpact(point);
+
+    IEnumerator FalseClaim(int number, bool knocks)
+    {
+        echoing = true;
+        var door = doors.Door(number);
+        bool dropped = doors.HasEcho;
+        Say(knocks ? "柜子里传来敲门声。巡检车也能听见。" :
+            dropped ? "是刚刚丢下的东西……影子却朝上落。" : "柜里倒悬着一把伞，伞尖穿过了柜顶。");
+        AudioSource thump = null;
+        if (knocks && lockerKnock && !door.TryGetComponent(out thump))
+        {
+            thump = door.gameObject.AddComponent<AudioSource>();
+            thump.playOnAwake = false;
+            thump.spatialBlend = 1;
+            thump.maxDistance = 12;
+            thump.rolloffMode = AudioRolloffMode.Linear;
+        }
+        float duration = knocks ? 1.65f : 2.75f;
+        int beat = 0;
+        for (float t = 0; t < duration && Below; t += Time.deltaTime)
+        {
+            float angle;
+            if (knocks)
+            {
+                if (beat < 3 && t >= beat * .46f)
+                {
+                    beat++;
+                    if (thump) thump.PlayOneShot(lockerKnock, .6f);
+                    NoiseBus.Emit(door.position + Vector3.back * .65f, .95f);
+                }
+                angle = 12 * Mathf.Exp(-9 * (t - (beat-1) * .46f));
+            }
+            else
+            {
+                angle = Mathf.SmoothStep(0, 79, Mathf.Min(t, duration-t) / .42f);
+                if (angle > 68) doors.DrawEcho(door, umbrella, dropped, t);
+            }
+            door.localRotation = Quaternion.Euler(0, angle, 0);
+            yield return null;
+        }
+        door.localRotation = Quaternion.identity;
+        echoing = false;
+        cabinetReady = Time.time + .65f;
+    }
+
+    // Inventory.DropSlot keeps the original object and its scene. The physical ticket must
+    // not remain behind a gate that now requires it, even if the player collapsed in 03.
+    bool ReturnDroppedTicket()
+    {
+        var items = InteractionRegistry.Items;
+        for (int i = 0; i < items.Count; i++)
+        {
+            if (!(items[i] is SpecimenPickup ticket) || !ticket || ticket.SpecimenName != Ticket) continue;
+            var local = transform.InverseTransformPoint(ticket.transform.position);
+            if (Mathf.Abs(local.x) > 50 || Mathf.Abs(local.z) > 100) continue;
+            var point = ReturnPoint + new Vector3(.86f, .48f, -.38f);
+            ticket.transform.SetPositionAndRotation(point, Quaternion.identity);
+            if (ticket.TryGetComponent(out Rigidbody body))
+            {
+                body.position = point;
+                body.rotation = Quaternion.identity;
+                body.velocity = body.angularVelocity = Vector3.zero;
+                body.WakeUp();
+            }
+            return true;
+        }
+        return false;
     }
 
     void LeaveCover(){cover=null; Say("已离开避难柜。",2);}
@@ -189,9 +303,10 @@ public sealed class MetroReverse : MonoBehaviour
             WorldStreamer.NotifyCrossed(destination);
             WorldStreamer.ResetAllCrossBaselines();
             Entered=true;
-            if(!enter) { warning=0; trolley.Disengage(); }
-            Say(enter?(Linked?"17 号柜 · 失物亭右后方第一排。":"取号机在玻璃亭正面。归途要走身后的 00 号门。"):
-                (ReadRecord&&!Linked?"核对站钟下方的线路，再用回程票进站。":"已回表站 · 到站台归途门撤离。"));
+            bool returnedTicket = !enter && ReturnDroppedTicket();
+            if(!enter) { wasBelow = false; warning=0; trolley.Disengage(); }
+            Say(returnedTicket ? "00 号门退票 · 零点回程票掉在门前了。" : enter?(Linked ? LockerHint() : "取号机在玻璃亭正面。归途要走身后的 00 号门。"):
+                (ReadRecord&&!Linked ? $"站钟下拨 {Line} 线，再从 00 号门进站。" : "已回表站 · 到站台归途门撤离。"));
         }
         for(float t=0;t<.54f;t+=Time.deltaTime){opacity=1-Mathf.SmoothStep(0,1,t/.54f);yield return null;}
         opacity=0;Transiting=false;

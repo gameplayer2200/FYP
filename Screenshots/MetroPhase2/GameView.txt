@@ -1,0 +1,47 @@
+4.31 Editor field preview (isolated profile)
+24.10 Passenger appeared on local outage at (-46.45, 94.11, 122.26)
+24.11 MARK 0 Knock
+27.19 HUD frame 01-bench 1920x1080
+27.83 MARK 72 Seats
+31.02 HUD frame 01-stare 1920x1080
+31.71 Interact 空座凭条 at (-48.50, 94.11, 123.20)
+34.09 HUD frame 01-slip 1920x1080
+34.40 MARK 183 Cut
+43.48 HUD frame 02-fault 1920x1080
+44.16 Interact Receiver at (-48.03, 94.11, 124.50)
+45.92 MARK 413 Chime
+55.94 HUD frame 02-normal 1920x1080
+56.63 Interact Receiver at (-48.03, 94.11, 124.50)
+58.59 MARK 643 Search
+64.11 HUD frame 03-scan 1920x1080
+68.21 HUD frame 03-search 1920x1080
+70.61 HUD frame 03-safe 1920x1080
+70.92 MARK 863 Double
+76.28 HUD frame 04-double 1920x1080
+81.13 HUD frame 04-stub 1920x1080
+81.14 Interact 反写的票根 at (-20.60, 99.11, 125.87)
+83.27 Interact 道具_万用表 at (-8.72, 108.90, 160.30)
+83.98 Interact 上层副闸 at (-6.45, 108.90, 158.98)
+84.82 MARK 1071 Slip1
+87.98 HUD frame 05-loop-1 1920x1080
+87.99 MARK 1124 Slip2
+90.97 HUD frame 05-loop-2 1920x1080
+90.98 MARK 1177 Slip3
+94.17 HUD frame 05-loop-3 1920x1080
+94.18 MARK 1230 Slip4
+97.48 HUD frame 05-loop-4 1920x1080
+99.43 MARK 1310 Assembly
+99.44 Interact Core at (-12.08, 108.90, 114.60)
+102.86 Interact Core at (-12.08, 108.90, 114.60)
+103.54 MARK 1359 Sample
+107.66 HUD frame 06-tray 1920x1080
+109.42 HUD frame 06-quote 1920x1080
+112.98 HUD frame 06-route 1920x1080
+112.99 MARK 1521 Patrol
+116.74 HUD frame 06-roll 1920x1080
+127.22 调度室 · 断线听筒仍有信号。先听完，再回拨。
+131.07 HUD frame 06-report 1920x1080
+131.77 Interact Meter at (-64.41, 94.11, 104.22)
+134.03 HUD frame 06-claw 1920x1080
+134.05 Shield debit 1, ticket retained, claw calibrated, samples 2
+134.06 PASS Unity Metro phase 2 errors=0

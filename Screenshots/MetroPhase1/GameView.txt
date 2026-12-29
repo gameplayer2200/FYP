@@ -1,0 +1,43 @@
+3.98 Editor field preview (isolated profile)
+18.68 Frame hardware-Ticket range=4..244
+19.11 Interact Ticket at (-20.52, 99.10, 126.23)
+21.24 HUD frame field-01-ticket 1920x1080
+21.25 Sealed 零点回程票
+21.98 Frame hardware-Telephone range=2..230
+22.40 Interact Telephone at (-16.87, 108.90, 117.15)
+22.84 HUD frame field-02-line 1920x1080
+27.18 HUD frame field-02-callback 1920x1080
+27.20 Sealed 空席来电
+27.91 Frame hardware-Meter range=7..234
+28.34 Interact Meter at (-64.41, 94.11, 104.22)
+33.42 HUD frame field-03-meter 1920x1080
+33.43 Sealed 逆走电表
+34.13 Interact Specimen_复读磁带 at (-45.90, 94.11, 140.42)
+36.77 HUD frame field-04-tape 1920x1080
+38.73 HUD frame field-04-third 1920x1080
+38.74 Sealed 复读磁带
+40.55 Interact Validate at (-21.05, 99.11, 122.70)
+42.46 HUD frame field-05-rejected 1920x1080
+44.82 HUD frame field-05-punch 1920x1080
+48.05 Interact Receipt at (-25001.02, 0.08, 5.02)
+48.70 HUD frame field-05-receipt 1920x1080
+49.40 Interact Decoy at (-24994.68, 0.08, 8.37)
+51.78 HUD frame field-06-echo 1920x1080
+52.81 Interact Record at (-25007.21, 3.50, 36.74)
+53.45 HUD frame field-06-route 1920x1080
+54.14 Interact Outbound at (-25000.00, 0.08, 1.58)
+55.76 Interact SwitchB at (-20.94, 99.11, 127.48)
+56.62 Interact SwitchA at (-20.94, 99.11, 128.46)
+57.47 Interact Inbound at (-20.79, 99.11, 124.20)
+59.10 Interact Decoy at (-24997.48, 0.08, 8.37)
+61.32 HUD frame field-06-locker 1920x1080
+62.03 Frame hardware-Rain range=10..254
+62.51 Interact Rain at (-25002.48, 0.08, 5.01)
+65.50 HUD frame field-07-rain 1920x1080
+65.51 Sealed 逆雨红伞
+68.07 HUD frame field-08-chase 1920x1080
+72.16 HUD frame field-08-shield 1920x1080
+72.17 Inspector Search umbrella blocks optics; wet=True
+72.86 Interact Shelter at (-24995.00, 0.08, 1.88)
+76.76 HUD frame field-09-cover 1920x1080
+76.77 PASS Unity Game view errors=0

@@ -26,7 +26,9 @@ public class GhostArrivalEvent : MonoBehaviour
     [SerializeField] private string arrivalHint = "轨道在震——有车要进站？";
     [SerializeField] private string endHint = "……没有车。";
 
-    private float nextIn;
+    private float nextIn = -1f;
+    internal float NextIn => nextIn < 0f ? firstDelay : nextIn;
+    internal bool Running => running;
     private bool running;
 
     /// <summary>峰值（判定）阶段开始——「黄线规则」（MetroTrackHazard）订阅。</summary>
@@ -35,7 +37,9 @@ public class GhostArrivalEvent : MonoBehaviour
     public event System.Action OnPeakEnd;
     private bool peakActive;
 
-    private void OnDisable()
+    private void OnDisable() => StopEvent();
+
+    internal void StopEvent()
     {
         StopAllCoroutines();
         EndPeak();
@@ -65,12 +69,21 @@ public class GhostArrivalEvent : MonoBehaviour
 
     private void Update()
     {
-        if (running) return;
+        if (GamePause.Paused) return;
+        if (running)
+        {
+            if (blackout == null || !blackout.PlayerInZone || blackout.IsRestored || MetroPacing.Interrupt)
+            {
+                StopEvent();
+                MetroPacing.Recover();
+            }
+            return;
+        }
         if (blackout == null || !blackout.PlayerInZone || blackout.IsRestored) return;
 
-        if (nextIn <= 0f) nextIn = firstDelay + Random.Range(0f, 90f);
-        nextIn -= Time.deltaTime;
-        if (nextIn <= 0f)
+        if (nextIn < 0f) nextIn = firstDelay + Random.Range(0f, 90f);
+        nextIn = Mathf.Max(0f, nextIn - Time.deltaTime);
+        if (nextIn <= 0f && MetroPacing.Ready(this, "空隧道传来碾轨声。退到黄线内，别踩轨排。"))
         {
             nextIn = Random.Range(minInterval, maxInterval);
             var ctrl = blackout.LightController;
@@ -149,6 +162,7 @@ public class GhostArrivalEvent : MonoBehaviour
             ctrl.ReleaseEventLock(this);
         }
         if (blackout == null || !blackout.IsRestored) HintToast.Show(endHint);
+        MetroPacing.Recover();
         running = false;
     }
 }

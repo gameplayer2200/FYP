@@ -112,6 +112,7 @@ public class MetroBlackout : MonoBehaviour
 
     private void OnDisable()
     {
+        MetroPacing.Leave(this);
         SceneManager.sceneLoaded -= HandleSingleSceneLoaded;
         // 级联半途被卸载：把还没点亮的灯组一次性对齐到逻辑态，别留半明半暗
         if (cascadeRoutine != null)
@@ -123,7 +124,8 @@ public class MetroBlackout : MonoBehaviour
 
     private void HandleSingleSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (mode == LoadSceneMode.Single) ResetStaticState();
+        // 直接从表站 Play 时当前场景的 OnEnable 已订阅事件，不再清空本次进站的订阅者。
+        if (mode == LoadSceneMode.Single && scene != gameObject.scene) ResetStaticState();
     }
 
     private void EnsureLightController()
@@ -149,6 +151,7 @@ public class MetroBlackout : MonoBehaviour
         var player = PlayerRef.Root;
         bool inZone = player != null && InZone(player.position);
         PlayerInZone = inZone;
+        MetroPacing.Tick(this);
         returningFromReverse = WorldPresence.Current == "MetroReverse";
 
         if (restored) return;
@@ -209,7 +212,7 @@ public class MetroBlackout : MonoBehaviour
             && Mathf.Abs(d.z) <= zoneSize.z * 0.5f;
     }
 
-    private bool IsPlayerInDarkSegment(Transform player)
+    public bool IsPlayerInDarkSegment(Transform player)
     {
         if (player == null || groups == null || groups.Length == 0) return false;
         int nearestIdx = -1;
@@ -222,7 +225,7 @@ public class MetroBlackout : MonoBehaviour
         }
         if (nearestIdx < 0 || best > segmentRadius) return false;
         // 读逻辑供电状态而不是瞬态闪烁：电磁风暴闪烁瞬间不会错误改变黑暗耗电判定
-        return lightController != null ? !lightController.GetBaseLit(nearestIdx) : !groups[nearestIdx].IsOn;
+        return lightController != null ? !MetroPacing.IsLit(lightController, nearestIdx) : !groups[nearestIdx].IsOn;
     }
 
     private void SetDrain(float rate)
@@ -235,6 +238,7 @@ public class MetroBlackout : MonoBehaviour
     {
         if (restored) return;
         restored = true;
+        MetroPacing.OnRestored();
         timer = 0f;
         killedCount = 0;
         EnsureLightController();

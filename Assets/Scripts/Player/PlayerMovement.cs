@@ -122,6 +122,8 @@ public partial class PlayerMovement : MonoBehaviour
         Cursor.visible = false;
     }
 
+    public bool ShieldRaised { get; set; }
+
     private void Update()
     {
         // 暂停：连视角和"点左键重锁"一起停——鼠标此刻归暂停菜单
@@ -250,11 +252,11 @@ public partial class PlayerMovement : MonoBehaviour
             bool strafe = moving && !backward && Mathf.Abs(h) >= Mathf.Abs(v);
             // 冲刺需电量>50（降级链：≤50 系统关闭冲刺）
             bool sprintAllowed = BatterySystem.Instance == null || BatterySystem.Instance.SprintEnabled;
-            bool running = moving && !backward && !strafe && !crouching && sprintAllowed && Input.GetKey(KeyCode.LeftShift);
+            bool running = moving && !backward && !strafe && !crouching && !ShieldRaised && sprintAllowed && Input.GetKey(KeyCode.LeftShift);
 
             // 加速度模型：速度向目标值渐变；冲刺只给前进；蹲走限速
             float targetSpeed = moving ? (crouching ? crouchSpeed : (running ? runSpeed : walkSpeed)) : 0f;
-            targetSpeed *= CarryLoad.SpeedFactor;   // 负重减速（2026-12-16 第 2 批：废料重量）
+            targetSpeed *= CarryLoad.SpeedFactor * (ShieldRaised ? .64f : 1f);   // 负重减速（2026-12-16 第 2 批：废料重量）
             Vector3 moveDir = transform.TransformDirection(input);
             moveDir.y = 0f;
             float rate = moving ? acceleration : deceleration;

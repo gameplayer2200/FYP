@@ -34,7 +34,7 @@ public partial class Inventory
     /// <summary>选中格是不是灭火器；是则给出它在 scrap 里的下标。</summary>
     private bool SelectedExtinguisher(out int local)
     {
-        local = PlayerGear.SelectedIndex - PlayerGear.HeldGearCount;
+        local = SelectedCargoIndex;
         if (local < 0 || local >= scrap.Count) return false;
         return scrap[local].icon == ExtinguisherIcon;
     }
