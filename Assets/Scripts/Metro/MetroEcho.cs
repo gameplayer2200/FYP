@@ -115,8 +115,7 @@ public sealed partial class MetroEcho : MonoBehaviour
 
         Vector3 p = PlayerRef.Root.position;
         bool busy = !PlayerInputGate.CanAct || MetroIncidents.Occupied ||
-            (MetroReverse.Active && MetroReverse.Active.Transiting) ||
-            (ExtractionClock.Armed && ExtractionClock.Remaining <= 24);
+            (MetroReverse.Active && MetroReverse.Active.Transiting);
         bool near = (p - PadA).sqrMagnitude < 49 && Mathf.Abs(p.y - PadA.y) < 1.4f;
         if (InSync) FloatSlip(p);
         if (busy)

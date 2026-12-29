@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-/// <summary>地铁支线随玩家装卸。只结算一次正式收容，不改 TH 委托、五格背包和撤离时钟。</summary>
+/// <summary>地铁支线随玩家装卸。只结算一次正式收容，不改 TH 遗留任务与五格背包；层域不限时。</summary>
 [DisallowMultipleComponent]
 public sealed partial class MetroOrders : MonoBehaviour
 {
@@ -124,7 +124,7 @@ public sealed partial class MetroOrders : MonoBehaviour
             System.Array.Clear(samples, 0, samples.Length);
             if (!exit) BindStation();
         } else if (!Station && travelling) {
-            if (Lab && Fit && (!ExtractionClock.Armed || ExtractionClock.Remaining > 0)) SealReturn();
+            if (Lab && Fit) SealReturn();
             else Signed = -1;
             travelling = false;
         }

@@ -239,7 +239,7 @@ public sealed class MetroPacing
     {
         if (arrival && arrival.Fired && !arrival.Running) return "末班车已进站，尽快回归途门";
         if (LastTrain) return "末班进站，退到黄线内，避开轨排";
-        if (Rushing) return "撤离窗口已缩短，尽快回归途门";
+        if (Rushing) return "车站供电过载，灯组追闪，留心轨排";
         if (clock && (clock.IsActive || pending == clock)) return "03:15 回声，离开轨排后站定";
         if (ghost && (ghost.Running || pending == ghost)) return "空车将过站，远离轨排";
         if (storm && (storm.Running || pending == storm)) return "电磁风暴，暂缓使用仪器";
@@ -252,7 +252,7 @@ public sealed class MetroPacing
         float emf = mobile && !station.IsRestored && station.KilledGroups > 0 && storm && storm.isActiveAndEnabled
             ? storm.NextIn : float.PositiveInfinity;
         float soonest = Mathf.Min(echo, Mathf.Min(train, emf));
-        if (arrival && ExtractionClock.Armed && arrival.DueIn <= soonest) return "末班车将进站，留意撤离时间";
+        if (arrival && arrival.DueIn <= soonest) return "末班车将进站，留在黄线内";
         if (float.IsPositiveInfinity(soonest)) return "线路暂时平静";
         if (soonest == echo) return "下次报时 03:15，听到钟声请在黄线内站定";
         return soonest == train ? "隧道有空车回声，远离轨排" : "将有电磁干扰，仪器读数不可信";

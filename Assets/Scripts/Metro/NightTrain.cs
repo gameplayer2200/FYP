@@ -120,7 +120,7 @@ public sealed partial class NightTrain : MonoBehaviour
                 Vector3.Distance(PlayerRef.Root.position, BoardingPoint) < 6f)
             {
                 platformHint = true;
-                HintToast.Show("东轨停着一列车。蓝灯亮着，可以登车。撤离计时仍在走。", 5);
+                HintToast.Show("东轨停着一列车。蓝灯亮着，可以登车。", 5);
             }
             return;
         }

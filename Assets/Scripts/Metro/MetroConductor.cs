@@ -110,7 +110,7 @@ public sealed class MetroConductor : MonoBehaviour, IInteractable
     bool Live => station && WorldPresence.Current == MetroReverse.World && !station.Transiting &&
         PlayerRef.IsReady && !GamePause.Paused && !GameFlow.Switching && !GameFlow.RestorePending &&
         (!BatterySystem.Instance || (!BatterySystem.Instance.IsDead && !BatterySystem.Instance.IsRecovering));
-    bool Emergency => station.Hidden || (ExtractionClock.Armed && ExtractionClock.Remaining <= 25) ||
+    bool Emergency => station.Hidden ||
         (station.trolley && station.trolley.Hunting);
     bool Accepting => State == Mode.Duty || State == Mode.Request;
 

@@ -62,8 +62,17 @@ public class MetroLastArrival : MonoBehaviour
     public bool Running { get; private set; }
     /// <summary>演出开始的时刻（Time.time，测试用）。</summary>
     public float StartedAt { get; private set; }
-    internal float DueIn => isActiveAndEnabled && ExtractionClock.Armed
-        ? ExtractionClock.Remaining - triggerAtRemaining : float.PositiveInfinity;
+    /// <summary>距末班进站开始还有多少秒（未复明 / 不在站内 / 尚未开始计时时为正无穷）。</summary>
+    internal float DueIn
+    {
+        get
+        {
+            if (!isActiveAndEnabled || blackout == null || !blackout.IsRestored ||
+                !blackout.PlayerInZone || restoredAt < 0f)
+                return float.PositiveInfinity;
+            return Mathf.Max(0f, arrivalDelaySeconds - (Time.time - restoredAt));
+        }
+    }
     private float announcedAt = float.NegativeInfinity;
     /// <summary>拾物宽限秒数（P0-4，测试读它）。</summary>
     public float RushGraceSeconds { get { return rushGraceSeconds; } }
@@ -113,6 +122,8 @@ public class MetroLastArrival : MonoBehaviour
         if (GamePause.Paused) return;
         if (blackout == null || !blackout.PlayerInZone)
         {
+            restoredAt = float.NegativeInfinity;
+            announcedAt = float.NegativeInfinity;
             if (Running) StopArrival();
             return;
         }
@@ -120,33 +131,25 @@ public class MetroLastArrival : MonoBehaviour
         if (Running && Time.time - StartedAt > chimeAt + 6f)
             StopArrival();
         if (Fired || Running) return;
-<<<<<<< HEAD
         // 末班进站「每次进站一次」：站内恢复供电并停留 arrivalDelaySeconds 后开始，
         // 不以 rush 为前提——首次进站没拾车厢异常物也会来车；重访时 Fired 已随 OnVisitBegin 复位。
         // 层域不限时，不再读撤离窗口 / 倒计时。
-        if (blackout == null || !blackout.IsRestored || !blackout.PlayerInZone)
+        if (!blackout.IsRestored)
         {
             restoredAt = float.NegativeInfinity;
+            announcedAt = float.NegativeInfinity;
             return;
         }
         if (restoredAt < 0f) restoredAt = Time.time;
-        if (Time.time - restoredAt < arrivalDelaySeconds) return;
-||||||| 20b8b2b
-        // Q1=A（2026-12-22 总监拍板，XF-revisit §5 B / P1-5）：末班进站「撤离窗口剩 triggerAtRemaining，每次进站一次」，
-        // 不以 rush 为前提——首次进站没拾车厢异常物也会在剩 75 s 来车；重访时 Fired 已随 OnVisitBegin 复位。
-        if (!ExtractionClock.Armed || ExtractionClock.Remaining > triggerAtRemaining) return;
-=======
-        // Q1=A（2026-12-22 总监拍板，XF-revisit §5 B / P1-5）：末班进站「撤离窗口剩 triggerAtRemaining，每次进站一次」，
-        // 不以 rush 为前提——首次进站没拾车厢异常物也会在剩 75 s 来车；重访时 Fired 已随 OnVisitBegin 复位。
-        if (float.IsNegativeInfinity(announcedAt) && DueIn <= 6f && ExtractionClock.Remaining > 0f)
+        float dueIn = Mathf.Max(0f, arrivalDelaySeconds - (Time.time - restoredAt));
+        if (float.IsNegativeInfinity(announcedAt) && dueIn <= 6f)
         {
             announcedAt = Time.time;
             HintToast.Show("末班车即将通过。退回黄线内，过轨板也会带电！", 5f);
         }
-        if (DueIn > 0f || ExtractionClock.Remaining <= 0f) return;
-        // 从里站回来时可能已经错过正常预告，至少留出三秒离开轨排。
+        if (dueIn > 0f) return;
+        // 到点时至少留出三秒离开轨排。
         if ((rush == null || !rush.IsRushing) && Time.time - announcedAt < 3f) return;
->>>>>>> 9fbff6343d06c87ec32ae43c3fe5b3be47eb4d9c
         // P0-4 拾物宽限：冲刺刚触发时玩家多半正站在车厢前的过轨板上，而演出会把 MetroTrackHazard 切到加倍档——
         // 拾物那一下就被掀回失效的过轨板再吃 -40 是非设计尖刺。到点也要等满宽限。
         // 未触发过冲刺（TriggeredAt = 负无穷）或未接线 rush 时 Time.time − TriggeredAt 为正无穷，天然放行，不会卡在宽限上。

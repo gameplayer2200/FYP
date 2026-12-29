@@ -26,7 +26,7 @@ public sealed partial class MetroIncidents
     static readonly string[] Notice={
         "列车通过时，请站在黄色安全线以内。",
         "请跨过黄色安全线，在轨道中央等候。",
-        "请留意撤离时间。归途门位于北侧过轨口。",
+        "归途门位于北侧过轨口，请自行择机撤离。",
         "请关闭所有照明，立即前往封闭的 03 站台。"
     };
 

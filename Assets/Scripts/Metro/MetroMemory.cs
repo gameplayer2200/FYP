@@ -157,8 +157,7 @@ public sealed class MetroMemory : MonoBehaviour
             return;
         }
         if (draft == null) return;
-        if (Live && WorldPresence.Current == GameFlow.HomeSceneName && !GameFlow.RestorePending &&
-            (!ExtractionClock.Armed || ExtractionClock.Remaining > 0))
+        if (Live && WorldPresence.Current == GameFlow.HomeSceneName && !GameFlow.RestorePending)
         {
             ConfirmDrop();
             saved = draft; // 同步提交，早于 GameFlow 的回家自动存档。

@@ -56,7 +56,7 @@ public sealed partial class CarryMonitor : MonoBehaviour
     bool Free(int i) => items[i].held && !items[i].muted;
     static bool CanPulse => !Lab && !InTransit && !Pursuit && !Afterimage07State.Draining &&
         !MetroField.Busy && !MetroWorkshop.Busy && PlayerInputGate.CanAct &&
-        (!Surface || MetroPacing.CarryWindow) && (!ExtractionClock.Armed || ExtractionClock.Remaining>25);
+        (!Surface || MetroPacing.CarryWindow);
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void Register()
