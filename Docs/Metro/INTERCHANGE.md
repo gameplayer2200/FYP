@@ -1,5 +1,7 @@
 # Metro 表世界换乘厅
 
+若重建换乘厅或工位，最后请按[硬件重建说明](Hardware.md)恢复新版仪器网格及动效。
+
 [返回站内索引](README.md) · [Unity 场景](../../Assets/Scenes/Metro.unity) · [Blender 工程](../../BlenderSource/MetroSurface/Interchange.blend) · [本轮实机原图](../../Screenshots/MetroInterchange/)
 
 ## 推荐走法

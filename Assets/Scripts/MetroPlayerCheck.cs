@@ -186,7 +186,14 @@ public sealed class MetroPlayerCheck : MonoBehaviour
         string label = item.name;
         var expected = item.GetComponents<MonoBehaviour>().First(c => c is IInteractable);
         int before = Bag.SlotsUsed;
+        var effect = item.GetComponent<HardwareMotion>();
+        if (effect && MetroHardwareReel.Enabled)
+        {
+            Pose(from, Quaternion.LookRotation(item.transform.position - from).eulerAngles.y + 90, 0);
+            yield return MetroHardwareReel.Record(effect, output);
+        }
         yield return Aim(item.transform, from);
+        if (effect) yield return Shot("hardware-" + effect.kind);
         if (picture) yield return Shot("05-tape");
         Use(expected);
         yield return Until(() => Bag.SlotsUsed == before + 1, "pickup " + label, 2f);
@@ -204,7 +211,7 @@ public sealed class MetroPlayerCheck : MonoBehaviour
         yield return new WaitForSecondsRealtime(2.85f);
         Require(leaf.IsOpen, "door did not open");
         if (enter && ContractSystem.CompletedCount == 0) yield return Shot("01-portal");
-        Pose(t.position - t.forward * .28f + Vector3.up * .09f, t.eulerAngles.y, 0f);
+        Pose(t.position - t.forward * .18f + Vector3.up * .09f, t.eulerAngles.y, 0f);
         yield return Until(() => WorldStreamer.CurrentWorld == destination && ExtractionClock.Armed == enter, "cross to " + destination);
         yield return new WaitForSecondsRealtime(.5f);
         Require(FindObjectsOfType<PlayerMovement>().Length == 1 && FindObjectsOfType<Inventory>().Length == 1,
@@ -274,6 +281,7 @@ public sealed class MetroPlayerCheck : MonoBehaviour
         Require(bot.modules.Length == 4 && bot.modules.All(m => !m.attached), "robot layout");
         yield return Aim(bot.core.transform, stand);
         Use(bot.core);
+        if (MetroHardwareReel.Enabled) yield return MetroHardwareReel.Record(bot.optics.GetComponent<HardwareMotion>(), output);
         yield return Until(() => bot.Ready, "robot automatic assembly");
         yield return Shot("03-robot");
         yield return Aim(bot.optics.transform, stand);
@@ -442,7 +450,9 @@ public sealed class MetroPlayerCheck : MonoBehaviour
         yield return Until(()=>station03.trolley.Hunting,"pursuit");
         var prev=station03.trolley.transform.position;
         yield return At(-1.21f,4.52f,91,9,"16-inspector");
-        yield return new WaitForSecondsRealtime(.65f);
+        if (MetroHardwareReel.Enabled)
+            yield return MetroHardwareReel.Record(station03.trolley.GetComponent<HardwareMotion>(), output);
+        else yield return new WaitForSecondsRealtime(.65f);
         Require(Vector3.Distance(prev,station03.trolley.transform.position)>1,"trolley stationary");
         yield return Operate(MetroControl.Kind.Shelter,Here(5,1.88f));
         yield return Until(()=>station03.trolley.FoundCover,"shelter");
@@ -505,13 +515,17 @@ public sealed class MetroPlayerCheck : MonoBehaviour
         var hall = FindObjectOfType<MetroConcourse>();
         Require(hall && hall.ticket && hall.meter && hall.telephone, "Metro props lost");
         var shaders = new [] {"Custom/PortalPanelProj", "FYP/AimHighlight", "FYP/ScanHighlight",
-            "FYP/ScanMatrix", "FYP/ScanWaveOverlay", "FYP/Metro/Station tiles"};
+            "FYP/ScanMatrix", "FYP/ScanWaveOverlay", "FYP/Metro/Station tiles",
+            "FYP/Metro/Instrument", "FYP/Metro/Optical return"};
         foreach (string id in shaders)
         {
             var shader = Shader.Find(id);
             Require(shader && shader.isSupported, "missing shader " + id);
         }
-        Note("Shaders 6/6, loaded " + string.Join(",", Enumerable.Range(0,SceneManager.sceneCount)
+        var devices = FindObjectsOfType<HardwareMotion>(true);
+        Require(devices.Select(d => d.kind).Distinct().Count() == 6 && devices.Length == 6 &&
+            devices.All(d => d.glints && d.spindle && d.optics && d.optics.shader.isSupported), "hardware bindings");
+        Note("Hardware 6/6, shaders 8/8, loaded " + string.Join(",", Enumerable.Range(0,SceneManager.sceneCount)
             .Select(i => SceneManager.GetSceneAt(i).name)));
         var trail = FindObjectOfType<ChalkTrail>();
         var arrows = trail.GetComponentsInChildren<MeshRenderer>().Where(r => r.name == "粉笔箭头").ToArray();

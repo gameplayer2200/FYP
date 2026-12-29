@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>门后领域 · Metro 设备近景</title>
+<style>
+*{box-sizing:border-box}
+html{color-scheme:dark;background:#101416;color:#e8ece8;font-family:"Microsoft YaHei",sans-serif}
+body{margin:0 auto;max-width:1240px;padding:32px 4vw 60px}
+header,nav{display:flex;align-items:center;justify-content:space-between;gap:1.2em;flex-wrap:wrap}
+header{border-bottom:1px solid #414649;padding-bottom:18px;margin-bottom:42px}
+nav a,summary{font-size:14px}
+a,summary{color:#98deda;text-decoration:none;cursor:pointer}
+a:hover,summary:hover{text-decoration:underline}
+header b,small,time{font:600 13px Consolas,monospace;letter-spacing:.08em}
+small,time{color:#94d6d0}
+h1,h2{margin:8px 0 12px;line-height:1.2;font-size:clamp(24px,3.5vw,42px)}
+h2{font-size:clamp(22px,3vw,32px)}
+p,figcaption{font-size:15px;line-height:1.8;color:#b8c4c5;margin:0 0 20px}
+video,img{display:block;background:#091016;width:100%;height:auto}
+video{aspect-ratio:16/9}
+section{margin:42px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+figure{margin:0}
+figcaption{margin:7px 0 5px}
+details,footer{border-top:1px solid #414649;padding-top:16px;margin-top:22px}
+details .grid{grid-template-columns:repeat(3,1fr)}
+@media(max-width:680px){body{padding-top:16px}.grid,details .grid{grid-template-columns:1fr}}
+</style>
+<body>
+<header><b>THE BEYOND　/　METRO</b>
+<nav><a href="#live">实机动作</a><a href="#wrist">腕部维修</a><a href="#models">模型细节</a></nav></header>
+<main>
+<section id="live">
+<small>01　 /　 UNITY　 ·　 WINDOWS</small>
+<h1>地铁站的异常设备</h1>
+<p>沿着零点回程票的扫描线，看看谁在拨号、哪只表在倒走。取回逆雨红伞后，注意巡检镜头的变化。</p>
+<video controls playsinline muted loop preload="metadata" poster="Unity-Ticket.jpg" src="Metro.mp4"></video>
+<p>两座车站中的实机特写，使用独立取景相机。<a href="Metro.mp4">打开原视频</a></p>
+<details><summary>查看六张实机特写</summary>
+<div class="grid">
+<figure><a href="Unity-Ticket.jpg"><img loading="lazy" src="Unity-Ticket.jpg" alt="回程票扫描架"></a><figcaption>回程票扫描架</figcaption></figure>
+<figure><a href="Unity-Telephone.jpg"><img loading="lazy" src="Unity-Telephone.jpg" alt="机械拨盘"></a><figcaption>机械拨盘</figcaption></figure>
+<figure><a href="Unity-Meter.jpg"><img loading="lazy" src="Unity-Meter.jpg" alt="电表指针与接线端"></a><figcaption>电表指针与接线端</figcaption></figure>
+<figure><a href="Unity-Optics.jpg"><img loading="lazy" src="Unity-Optics.jpg" alt="光学头接通"></a><figcaption>光学头接通</figcaption></figure>
+<figure><a href="Unity-Rain.jpg"><img loading="lazy" src="Unity-Rain.jpg" alt="悬浮锁环与逆雨"></a><figcaption>悬浮锁环与逆雨</figcaption></figure>
+<figure><a href="Unity-Surveyor.jpg"><img loading="lazy" src="Unity-Surveyor.jpg" alt="追逐中的巡检车"></a><figcaption>追逐中的巡检车</figcaption></figure>
+</div></details>
+<details><summary>查看正常游玩时的距离和视角</summary>
+<div class="grid">
+<figure><a href="hardware-Ticket.png"><img loading="lazy" src="hardware-Ticket.png" alt="零点回程票"></a><figcaption>零点回程票</figcaption></figure>
+<figure><a href="hardware-Telephone.png"><img loading="lazy" src="hardware-Telephone.png" alt="空席来电"></a><figcaption>空席来电</figcaption></figure>
+<figure><a href="hardware-Meter.png"><img loading="lazy" src="hardware-Meter.png" alt="逆走电表"></a><figcaption>逆走电表</figcaption></figure>
+<figure><a href="03-robot.png"><img loading="lazy" src="03-robot.png" alt="检修工位"></a><figcaption>检修工位</figcaption></figure>
+<figure><a href="hardware-Rain.png"><img loading="lazy" src="hardware-Rain.png" alt="逆雨红伞"></a><figcaption>逆雨红伞</figcaption></figure>
+<figure><a href="16-inspector.png"><img loading="lazy" src="16-inspector.png" alt="巡检车"></a><figcaption>巡检车</figcaption></figure>
+</div>
+<p>取自玩家相机，未叠加背包和准星。点击任意图片可查看原尺寸。</p></details>
+</section>
+<section id="wrist">
+<small>02　 /　 BLENDER　 ·　 XR-17</small>
+<h2>腕部维修组件</h2>
+<p>沿主轴分离电机、行星减速器和输出端，夹爪齿面也能独立更换。共 27 个分件。该组件单独入库，地铁内保留原检修工位。</p>
+<video controls playsinline loop muted preload="metadata" poster="XR17_Open.png" src="XR17.mp4"></video>
+<p><a href="XR17.mp4">打开原视频</a>　·　<a href="XR17_Open.png">拆解图</a>　·　<a href="XR17_Docked.png">装配图</a>　·　<a href="../../BlenderSource/RepairKit/XR17_Service.blend">Blender 源文件</a></p>
+</section>
+<section id="models"><small>03　 /　 BLENDER　 ·　 CYCLES</small>
+<h2>工作台近景</h2><p>以下为 Blender 渲染。查看车站里的光照和动态效果，请回到上方实机视频。</p>
+<a href="SurfaceRelics.png"><img loading="lazy" src="SurfaceRelics.png" alt="车票、电话和电表"></a>
+<div class="grid">
+<figure><a href="Parked.png"><img loading="lazy" src="Parked.png" alt="零件停放"></a><figcaption>工位待装</figcaption></figure>
+<figure><a href="Assembled.png"><img loading="lazy" src="Assembled.png" alt="通电后工位"></a><figcaption>四件归位</figcaption></figure>
+</div>
+<a href="ReverseProducts.png"><img loading="lazy" src="ReverseProducts.png" alt="逆雨红伞与巡检车"></a>
+</section></main>
+<footer><a href="#live">回到实机视频 ↑</a></footer>
+<script>for(const video of document.querySelectorAll("video"))video.onplay=()=>document.querySelectorAll("video").forEach(other=>{if(other!==video)other.pause()})</script>
+</body></html>

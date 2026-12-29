@@ -1,5 +1,7 @@
 # Metro 表里双世界
 
+[硬表面道具、局部特效与 XR-17](Hardware.md) · [Unity 实机近景](../../Screenshots/HardSurface/Metro.mp4)
+
 [03 站台与拆件](Reverse.md) · [双世界实机记录](ReverseCheck.txt)
 
 [Windows 试玩与实机验收](Windows.md) · [本轮换乘厅、异常物与检修机器人](INTERCHANGE.md) · [两层路线图](Routes.svg) · [前两张委托与读档验收](ProgressTests.md) · [总导航](../README.md) · [上一轮前后对照](Review.html) · [实测与审核](REVIEW.md) · [场景文件](../../Assets/Scenes/Metro.unity) · [场景搭建工具](../../Assets/Editor/MetroSceneDev.cs)

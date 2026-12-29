@@ -383,8 +383,12 @@ public partial class FreeTwistMazeController : MonoBehaviour, IInteractable
         EnsurePalmCabin(new Vector3(center.x, extRoot.position.y, center.z), PalmCabinRadius);
         RefreshPalmCubeVisual();
         EnsureInnerFloor();
-        AimPlayerAt(extRoot.position);
         RefreshLabel();
+        // 从地铁回实验室会重新预载魔方。后台仍要装好台面和地板，但不能抢走玩家或引导。
+        if (gameObject.scene != UnityEngine.SceneManagement.SceneManager.GetActiveScene() &&
+            !string.Equals(WorldPresence.Current, gameObject.scene.name, StringComparison.OrdinalIgnoreCase))
+            return;
+        AimPlayerAt(extRoot.position);
         HintToast.Show("交联环已打散 " + scrambleSteps + " 次 · 按 E 俯视圆盘，拖动色点让掌心魔方六面归一", 7f);
     }
 
