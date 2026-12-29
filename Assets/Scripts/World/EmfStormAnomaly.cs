@@ -19,10 +19,14 @@ public class EmfStormAnomaly : MonoBehaviour
     [SerializeField] private string stormHint = "EMF 风暴——仪器全在乱跳！";
     [SerializeField] private string calmHint = "风暴过去了……";
 
-    private float nextIn;
+    private float nextIn = -1f;
+    internal float NextIn => nextIn < 0f ? firstDelay : nextIn;
+    internal bool Running => storming;
     private bool storming;
 
-    private void OnDisable()
+    private void OnDisable() => StopEvent();
+
+    internal void StopEvent()
     {
         // 场景卸载 / 组件禁用兜底清理：绝不把乱码和灯组覆写留在脏状态
         StopAllCoroutines();
@@ -43,13 +47,22 @@ public class EmfStormAnomaly : MonoBehaviour
 
     private void Update()
     {
-        if (storming) return;
+        if (GamePause.Paused) return;
+        if (storming)
+        {
+            if (blackout == null || !blackout.PlayerInZone || blackout.IsRestored || MetroPacing.Interrupt)
+            {
+                StopEvent();
+                MetroPacing.Recover();
+            }
+            return;
+        }
         if (blackout == null || !blackout.PlayerInZone) return;
         if (blackout.IsRestored || blackout.KilledGroups <= 0) return; // 只在停电进行中出现
 
-        if (nextIn <= 0f) nextIn = firstDelay + Random.Range(0f, 60f); // 首次排程
-        nextIn -= Time.deltaTime;
-        if (nextIn <= 0f)
+        if (nextIn < 0f) nextIn = firstDelay + Random.Range(0f, 60f); // 首次排程
+        nextIn = Mathf.Max(0f, nextIn - Time.deltaTime);
+        if (nextIn <= 0f && MetroPacing.Ready(this, "仪器底噪在升高。电磁风暴将至，暂缓测线。"))
         {
             nextIn = Random.Range(minInterval, maxInterval);
             var ctrl = blackout.LightController;
@@ -102,6 +115,7 @@ public class EmfStormAnomaly : MonoBehaviour
         }
         if (sfx != null) sfx.Stop();
         if (blackout == null || !blackout.IsRestored) HintToast.Show(calmHint);
+        MetroPacing.Recover();
         storming = false;
     }
 }

@@ -1,0 +1,54 @@
+4.90 Editor field preview (isolated profile)
+25.96 MARK 0 Inventory
+29.46 HUD frame 01-inventory 1920x1080
+29.48 MARK 54 Meter
+33.66 HUD frame 02-dial 1920x1080
+33.67 MARK 106 Rain
+38.09 Exposure 15.0 meter=0.080 dark=True rain=0.092 raised=True locked=False pos=(-46.62, 94.11, 121.41)
+40.09 Exposure 17.0 meter=0.120 dark=True rain=0.140 raised=True locked=False pos=(-46.62, 94.11, 121.41)
+42.09 Exposure 19.0 meter=0.160 dark=True rain=0.188 raised=True locked=False pos=(-46.62, 94.11, 121.41)
+44.09 Exposure 21.0 meter=0.200 dark=True rain=0.236 raised=True locked=False pos=(-46.62, 94.11, 121.41)
+46.10 Exposure 23.0 meter=0.240 dark=True rain=0.284 raised=True locked=False pos=(-46.62, 94.11, 121.41)
+48.11 Exposure 25.0 meter=0.280 dark=True rain=0.333 raised=True locked=False pos=(-46.62, 94.11, 121.41)
+50.11 Exposure 27.0 meter=0.320 dark=True rain=0.381 raised=True locked=False pos=(-46.62, 94.11, 121.41)
+50.12 Outage and shield 0.3203758 / 0.380708
+52.88 HUD frame 03-rain 1920x1080
+54.63 MARK 222 Time
+57.85 HUD frame 04-clock 1920x1080
+59.65 HUD frame 04-zero 1920x1080
+74.32 MARK 329 Phone
+77.55 HUD frame 05-ring 1920x1080
+83.19 HUD frame 05-phone 1920x1080
+84.98 MARK 515 Echo
+88.55 HUD frame 06-echo 1920x1080
+88.57 Recollected 复读磁带 without washing risk 0.664
+88.58 MARK 574 Tape
+91.94 HUD frame 07-noise 1920x1080
+91.94 MARK 629 Critical
+95.35 HUD frame 08-warning 1920x1080
+98.71 HUD frame 08-red 1920x1080
+101.28 HUD frame 08-clear 1920x1080
+110.16 MARK 767 Release
+115.79 Timed reaction, fallback risk 0.3898121
+116.28 HUD frame 09-burst 1920x1080
+118.01 Interact Inbound at (-20.79, 99.11, 124.20)
+125.80 MARK 870 Reverse
+129.27 HUD frame 10-reverse 1920x1080
+129.96 Interact Outbound at (-25000.00, 0.08, 1.58)
+131.59 Interact Inbound at (-20.79, 99.11, 124.20)
+132.55 Transfer pressure 0.49
+132.56 MARK 923 Stamp
+136.64 HUD frame 10-transfer 1920x1080
+139.52 Interact Outbound at (-25000.00, 0.08, 1.58)
+141.17 Interact Core at (-12.08, 108.90, 114.60)
+144.35 Interact Core at (-12.08, 108.90, 114.60)
+145.07 MARK 1017 Workshop
+148.63 HUD frame 11-test 1920x1080
+152.90 HUD frame 11-suppress 1920x1080
+155.28 HUD frame 11-locked 1920x1080
+158.12 HUD frame 12-home 1920x1080
+159.40 MARK 1221 Factory
+162.50 HUD frame 13-factory 1920x1080
+163.16 Factory to home risk held at 0.3405052
+163.18 Five original items, 3 links, 4 crossings, suppression, home and deposit
+163.19 PASS Unity Metro phase 3 errors=0

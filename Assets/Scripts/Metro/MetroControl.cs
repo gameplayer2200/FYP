@@ -4,11 +4,20 @@ using UnityEngine;
 [RequireComponent(typeof(InteractionLabel))]
 public sealed class MetroControl : MonoBehaviour, IInteractable
 {
-    public enum Kind { Inbound, Outbound, SwitchA, SwitchB, Receipt, Record, Locker, Decoy, Shelter, Shortcut }
+    // Serialized names describe the original fixed puzzle. Any of the three doors may now be correct.
+    public enum Kind { Inbound, Outbound, SwitchA, SwitchB, Receipt, Record, Locker, Decoy, Shelter, Shortcut, Carousel }
     public Kind action;
+    public int LockerNumber => action == Kind.Locker ? 17 :
+        action == Kind.Decoy ? (transform.localPosition.x < 3.64f ? 9 : 20) : 0;
     public float InteractionRange => 2.35f;
     public Transform GetInteractionPoint() => transform;
-    void OnEnable() => InteractionRegistry.Register(this);
+
+    void OnEnable()
+    {
+        if (LockerNumber != 0)
+            GetComponent<InteractionLabel>().Text = $"检查 {LockerNumber:00} 号柜";
+        InteractionRegistry.Register(this);
+    }
     void OnDisable() => InteractionRegistry.Unregister(this);
     public void Interact(GameObject player)
     {

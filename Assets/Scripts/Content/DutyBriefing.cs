@@ -50,11 +50,19 @@ public class DutyBriefing : MonoBehaviour
     {
         switch (world)
         {
+            case "MetroReverse":
+                return new[]
+                {
+                    "值班日志 · 03 站台",
+                    "失物亭取号，检修廊桥查换线记录。",
+                    "巡检灯会追踪动静。避难柜亮绿灯时可以藏身。",
+                    "原路返回 00 号门，撤离计时仍在继续。",
+                };
             case "Metro":
                 return new[]
                 {
                     "值班日志 · Metro 站",
-                    "该站照明每 90 秒熄灭一段；黑暗区段耗电 1.5 倍。",
+                    "照明每 90 秒熄灭一段。暗区环境耗电升至 3.5 倍。",
                     "撤离窗口随进站开启——归途门将按时锁死。",
                     "手电筒（F）省命也费电。祝当班顺利。",
                 };
@@ -92,7 +100,7 @@ public class DutyBriefing : MonoBehaviour
 
     private void OnGUI()
     {
-        if (renderOwner != null && renderOwner != this) return;
+        if ((renderOwner != null && renderOwner != this) || (UiCursorGate.Active && PlayerInputGate.Locked)) return;
         float t = Time.unscaledTime - shownAt;
         if (t < 0f || t > Duration) return;
 

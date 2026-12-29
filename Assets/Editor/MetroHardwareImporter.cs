@@ -51,7 +51,7 @@ public static class MetroHardwareImporter
         return m;
     }
 
-    static Mesh LoadMesh(string path, string key)
+    internal static Mesh LoadMesh(string path, string key)
     {
         using var f = new BinaryReader(File.OpenRead(path));
         int count = f.ReadInt32();

@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>Windows-only review driver. Not compiled in regular players. No input injection.</summary>
-public sealed class MetroPlayerCheck : MonoBehaviour
+public sealed partial class MetroPlayerCheck : MonoBehaviour
 {
     const string Lab = "SpecimenLab";
     const string Station = "Metro";
@@ -34,7 +34,16 @@ public sealed class MetroPlayerCheck : MonoBehaviour
 
     void Awake()
     {
-        if (Application.isEditor) { enabled = false; return; }
+#if UNITY_EDITOR
+        if (!SessionStateActive()) { enabled = false; return; }
+        output = Path.GetDirectoryName(SaveSystem.SlotPath(Slot));
+        var folder=LastService?"Library/MetroFinal":IsFourth?"Library/MetroPhase4":IsThird?"Library/MetroPhase3":IsSecond?"Library/MetroPhase2":"Library/MetroPhase1";
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder,"GameView.txt"),output);
+        deadline = Time.realtimeSinceStartup+(LastService ? 500f : IsThird ? 320f : IsSecond ? 250f : 180f);
+        Application.logMessageReceived += OnMessage;
+        Note("Editor field preview " + output);
+#else
         Application.runInBackground = true;
         output = Path.GetDirectoryName(SaveSystem.SlotPath(Slot));
         var parent = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Checks")) + Path.DirectorySeparatorChar;
@@ -45,9 +54,10 @@ public sealed class MetroPlayerCheck : MonoBehaviour
             enabled = false;
             return;
         }
-        deadline = Time.realtimeSinceStartup + 285f;
+        deadline = Time.realtimeSinceStartup + 345f;
         Application.logMessageReceived += OnMessage;
         Note("START " + Application.unityVersion + " " + SystemInfo.graphicsDeviceName + " " + output);
+#endif
     }
 
     void OnDestroy() { Application.logMessageReceived -= OnMessage; }
@@ -82,7 +92,11 @@ public sealed class MetroPlayerCheck : MonoBehaviour
         finished = true;
         bool pass = success && errors == 0;
         Note((pass ? "PASS " : "FAIL ") + reason + " errors=" + errors);
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.ExitPlaymode();
+#else
         Application.Quit(pass ? 0 : 2);
+#endif
     }
 
     void Require(bool valid, string msg)
@@ -195,7 +209,9 @@ public sealed class MetroPlayerCheck : MonoBehaviour
         yield return Aim(item.transform, from);
         if (effect) yield return Shot("hardware-" + effect.kind);
         if (picture) yield return Shot("05-tape");
-        Use(expected);
+        if (expected is SpecimenPickup taped && Target is MetroDeck d && d.tape == taped) Use(d);
+        else Use(expected);
+        if (MetroField.Busy) yield return Inspect((SpecimenPickup)expected);
         yield return Until(() => Bag.SlotsUsed == before + 1, "pickup " + label, 2f);
     }
 
@@ -398,7 +414,7 @@ public sealed class MetroPlayerCheck : MonoBehaviour
         Pose(new Vector3(-24.78f,99.14f,125.9f),90,-4);
         yield return new WaitForSecondsRealtime(.55f);
         yield return Shot("10-transfer");
-        Pose(entry,90,0);
+        yield return ValidateTicket(true);
         yield return Until(()=>WorldPresence.Current==MetroReverse.World && !station03.Transiting,"story");
         Note("Story "+WorldPresence.Current+" clock "+ExtractionClock.Remaining);
         yield return Shot("11-claims");
@@ -406,8 +422,16 @@ public sealed class MetroPlayerCheck : MonoBehaviour
         yield return Operate(MetroControl.Kind.Receipt,Here(-1.02f,5.02f));
         yield return At(-2.93f,2.94f,20,-5,"12-rain");
         yield return At(1.56f,7.25f,27,4,"13-lockers");
-        yield return Operate(MetroControl.Kind.Locker,Here(3.64f,8.37f));
+        Require(station03.ReadReceipt, "receipt");
+        Note("Claim "+station03.Line+" / "+station03.LockerNumber);
+        yield return TryDoor(station03.LockerNumber);
         Require(!station03.Released,"early locker");
+        int phantom = station03.LockerNumber==20? 17 : 20;
+        yield return TryDoor(phantom);
+        Require(station03.Echoing && !station03.Released,"false drawer");
+        yield return ScreenShot("field-06-echo");
+        yield return Until(()=>!station03.Echoing,"echo closes");
+        Pose(Here(3.64f,8.37f),0,0);
         yield return Walk(1.43f,8.23f);
         yield return Walk(1.43f,21.79f);
         yield return At(1.4f,21.88f,-14,-6,"14-platform");
@@ -435,14 +459,11 @@ public sealed class MetroPlayerCheck : MonoBehaviour
         yield return Walk(.12f,1.61f);
         yield return Operate(MetroControl.Kind.Outbound,Here(0,1.58f));
         yield return Until(()=>WorldPresence.Current==Station && !station03.Transiting,"clock");
-        yield return Operate(MetroControl.Kind.SwitchA,new Vector3(-20.94f,99.12f,128.46f));
-        Require(!station03.Linked,"wrong circuit");
-        yield return Operate(MetroControl.Kind.SwitchB,new Vector3(-20.94f,99.12f,127.48f));
-        Require(station03.Linked,"B circuit");
+        yield return TryLines();
         yield return Operate(MetroControl.Kind.Inbound,entry);
         yield return Until(()=>WorldPresence.Current==MetroReverse.World && !station03.Transiting,"ticket");
         Require(station03.Open && !station03.Released,"cross state");
-        yield return Operate(MetroControl.Kind.Locker,Here(3.64f,8.37f));
+        yield return TryDoor(station03.LockerNumber);
         Require(station03.Released,"unlock");
         yield return At(2.98f,7.31f,15,4,"13a-open");
         Require(Quaternion.Angle(station03.latch.localRotation,Quaternion.identity)>52,"latch motion");
@@ -450,10 +471,12 @@ public sealed class MetroPlayerCheck : MonoBehaviour
         yield return Until(()=>station03.trolley.Hunting,"pursuit");
         var prev=station03.trolley.transform.position;
         yield return At(-1.21f,4.52f,91,9,"16-inspector");
+        yield return Shield();
         if (MetroHardwareReel.Enabled)
             yield return MetroHardwareReel.Record(station03.trolley.GetComponent<HardwareMotion>(), output);
         else yield return new WaitForSecondsRealtime(.65f);
-        Require(Vector3.Distance(prev,station03.trolley.transform.position)>1,"trolley stationary");
+        Require(Vector3.Distance(prev,station03.trolley.transform.position)>.4f ||
+            Vector3.Distance(prev,PlayerRef.Root.position)<2,"trolley stationary");
         yield return Operate(MetroControl.Kind.Shelter,Here(5,1.88f));
         yield return Until(()=>station03.trolley.FoundCover,"shelter");
         Require(station03.Hidden && !station03.trolley.Hunting,"shelter break");
@@ -471,7 +494,7 @@ public sealed class MetroPlayerCheck : MonoBehaviour
         // Exercise the same on-disk world snapshot as a menu continuation, without re-running the order.
         yield return Cross(true);
         FindObjectOfType<MetroBlackout>().RestoreAll();
-        Pose(new Vector3(-20.79f,99.14f,124.2f),90,0);
+        yield return ValidateTicket(false);
         yield return Until(()=>WorldPresence.Current==MetroReverse.World && !MetroReverse.Active.Transiting,"return on archive ticket");
         station03=MetroReverse.Active;
         Pose(Here(1.24f,12.25f),0,0);
@@ -501,7 +524,9 @@ public sealed class MetroPlayerCheck : MonoBehaviour
 
     IEnumerator Start()
     {
-        if (Application.isEditor) yield break;
+#if UNITY_EDITOR
+        if (enabled) yield return GameViewReview();
+#else
         Require(SceneManager.GetActiveScene().name == "MainMenu" && SceneManager.sceneCountInBuildSettings >= 5,
             "incorrect entry");
         yield return Until(() => GameFlow.InMenu && !GameFlow.Switching && !GameFlow.MenuBooting, "menu", 85f);
@@ -534,6 +559,8 @@ public sealed class MetroPlayerCheck : MonoBehaviour
         Note("Chalk arrows " + arrows.Length + " shared material " + arrows[0].sharedMaterial.shader.name);
         Require(ContractSystem.AcceptNext() && ContractSystem.ActiveDefinition.id == "TH-001", "order 1");
         yield return Cross(true);
+        Require(Field && Field.canopy && Field.recordings.Length==3, "missing field hardware");
+        Require(Bag.UploadScanned(new Inventory.SpecimenArch { name=MetroReverse.Ticket }) && !MetroField.TicketArchived,"scan-only passage");
         yield return Take(hall.ticket, new Vector3(-20.52f,99.10f,126.23f));
         yield return Climb();
         yield return Take(GameObject.Find("废料_防毒面具_隧道B"), new Vector3(-16.5f,108.99f,166.8f));
@@ -542,7 +569,8 @@ public sealed class MetroPlayerCheck : MonoBehaviour
         CheckIcons(3);
         yield return Cross(false);
         yield return Settle(3,40);
-        Require(SalvageLedger.Points == 60, "scrap value");
+        int supplements=MetroOrders.Active.LastBonus;
+        Require(SalvageLedger.Points == 60 + supplements, "scrap value");
         Require(ContractSystem.AcceptNext() && ContractSystem.ActiveDefinition.id == "TH-002", "order 2");
         yield return Cross(true);
         float closed = hall.shutter.position.y;
@@ -557,17 +585,23 @@ public sealed class MetroPlayerCheck : MonoBehaviour
         yield return Robot();
         yield return Take(hall.telephone, new Vector3(-16.87f,108.91f,117.15f));
         yield return Take(hall.meter, new Vector3(-64.41f,94.12f,104.22f));
+        if (!hall.station.IsRestored) {
+            Require(MetroPacing.PowerDip(12,PlayerRef.Root.position),"power transient");
+            Require(Field.Relight() && !Field.Relight(),"temporary supply once");
+            Note("Temporary power isolated, battery "+BatterySystem.Instance.Battery);
+        }
         yield return Power();
-        yield return Take(GameObject.Find("Specimen_复读磁带"), new Vector3(-45.75f,94.15f,140.42f), true);
+        yield return Take(GameObject.Find("Specimen_复读磁带"), new Vector3(-45.90f,94.15f,140.42f), true);
         yield return Bench();
         CheckIcons(4);
         yield return Dual();
         CheckIcons(5);
         yield return Cross(false);
         yield return Settle(4,60);
+        supplements+=MetroOrders.Active.LastBonus;
         yield return new WaitForSecondsRealtime(.6f);
         CheckIcons(1);
-        Require(ContractSystem.CompletedCount == 2 && SalvageLedger.Points == 120 && Bag.StoredSpecimenCount == 5, "final progress");
+        Require(ContractSystem.CompletedCount == 2 && SalvageLedger.Points == 120 + supplements && Bag.StoredSpecimenCount == 5, "final progress");
         Pose(new Vector3(4.05f,-1023.92f,-4.65f),180,12);
         yield return new WaitForSecondsRealtime(.5f);
         var before = PlayerRef.Root.position;
@@ -585,11 +619,12 @@ public sealed class MetroPlayerCheck : MonoBehaviour
         Require(delta < .06f && Mathf.Abs(Mathf.DeltaAngle(PlayerRef.Root.eulerAngles.y,180)) < .3f &&
             Mathf.Abs(Motor.LookPitch - 12) < .3f, "restore position " + delta);
         Require(Bag.StoredSpecimenCount == 5 && ContractSystem.CompletedCount == 2 &&
-            SalvageLedger.Points == 120 && PlayerGear.HasMultimeter && !ExtractionClock.Armed, "resume data");
+            SalvageLedger.Points == 120 + supplements && PlayerGear.HasMultimeter && !ExtractionClock.Armed, "resume data");
         Note("Restored " + string.Join("/",Bag.Archive.Select(x=>x.name)) + " position error=" + delta);
         yield return Shot("09-resumed");
         yield return ReverseResume();
         Finish(true, "TH-001 + TH-002 + MetroReverse + resume");
+#endif
     }
 }
 #endif

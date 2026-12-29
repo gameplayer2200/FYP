@@ -65,6 +65,8 @@ public class MetroLightController : MonoBehaviour
     /// <summary>供 MetroBlackout 绑定或同步灯组列表。</summary>
     public void BindGroups(LightGroup[] lightGroups)
     {
+        // 复用同一批灯时必须保留逻辑供电，不能把临时闪烁或电表覆盖重新读成底态。
+        if (groups == lightGroups && baseLit != null && baseLit.Length == GroupCount) return;
         groups = lightGroups;
         baseLit = null;
         EnsureInitialized();

@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b1009bc5112a2c64aa1717ce8fc528eb, type: 3}
+  m_Name: StabilityInstrument
+  m_EditorClassIdentifier: 
+  meshes:
+  - {fileID: 4300000, guid: c3811af5b10884546a10a277d623bdf4, type: 2}
+  - {fileID: 4300000, guid: c0578b081c29ffc4698c099e3931a604, type: 2}
+  - {fileID: 4300000, guid: 282874e1bd9107e49b56b10eb0270b1e, type: 2}
+  - {fileID: 4300000, guid: e6aaed2d7adcd9348941407ab6d8abec, type: 2}
+  - {fileID: 4300000, guid: 95cf81e1153ce9c49999d2331fa9214b, type: 2}
+  - {fileID: 4300000, guid: 078817b99e35fe54d99e967234ede5be, type: 2}
+  - {fileID: 4300000, guid: 622980447c0fda748bd88826cc4f2386, type: 2}
+  - {fileID: 4300000, guid: cebc74310e22bf343a2bd9c92547081f, type: 2}
+  pivots:
+  - {x: 0, y: 0, z: -0}
+  - {x: -0.039, y: 0.012, z: -0.060000002}
+  - {x: -0.082, y: -0.082, z: -0.062000003}
+  - {x: -0.041, y: -0.082, z: -0.062000003}
+  - {x: 0, y: -0.082, z: -0.062000003}
+  - {x: 0.041, y: -0.082, z: -0.062000003}
+  - {x: 0.082, y: -0.082, z: -0.062000003}
+  - {x: 0, y: -0.127, z: -0.054}
+  finish: {fileID: 2100000, guid: 8a4e6b1581826e049be00642ade7d7ed, type: 2}
+  ring: {fileID: 8300000, guid: 047447ec83a11d8448aa6577b5ef16b8, type: 3}
+  voice: {fileID: 8300000, guid: e9b76e5cab7565843a99033404ab48da, type: 3}
+  echo: {fileID: 8300000, guid: d916336269bf23044b629542059234bf, type: 3}
+  steps: {fileID: 8300000, guid: 1d6d0b53af289c84aae45b523c98d831, type: 3}
+  rain: {fileID: 8300000, guid: 5b74aa718eeba684e995f3767720996b, type: 3}
+  click: {fileID: 8300000, guid: 92ffa6c004e647e448f93b7cdeba1696, type: 3}
+  snap: {fileID: 8300000, guid: e0a14f629271b81439563d303ab89c8f, type: 3}
+  alarm: {fileID: 8300000, guid: a216116c069c86a44ab66fe48691244f, type: 3}
+  surge: {fileID: 8300000, guid: 9b8c64297bc47304887a4bc8ab956bc5, type: 3}
+  stamp: {fileID: 8300000, guid: 31cd7f65d52c04042b484f43c5570da3, type: 3}

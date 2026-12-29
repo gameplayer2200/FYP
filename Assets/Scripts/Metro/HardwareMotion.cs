@@ -7,6 +7,8 @@ public sealed class HardwareMotion : MonoBehaviour
 {
     public enum Instrument { Ticket, Telephone, Meter, Optics, Rain, Surveyor }
     public Instrument kind;
+    public float DialImpulse { get; set; }
+    public float? Calibration { get; set; }
     public Transform spindle;
     public Transform[] wheels;
     public Mesh glints;
@@ -81,14 +83,14 @@ public sealed class HardwareMotion : MonoBehaviour
                 float wound = Mathf.SmoothStep(0, 1, phase / .94f);
                 float release = Mathf.Max(0, phase - 1.19f);
                 float spring = Mathf.Exp(-5.8f * release) * Mathf.Cos(10.7f * release);
-                spindle.localRotation = Quaternion.AngleAxis(38 * wound * spring, DialAxis);
+                spindle.localRotation = Quaternion.AngleAxis(38 * wound * spring + 124 * Mathf.Sin(DialImpulse * 3.4148f), DialAxis);
                 energy += .55f * Mathf.Abs(spring) * wound;
                 break;
             case Instrument.Meter:
                 float tick = Mathf.Repeat(t * .235f, 1);
                 float angle = tick < .92f ? Mathf.Lerp(-62, 62, tick / .92f) :
                     Mathf.SmoothStep(62, -62, (tick - .92f) / .08f);
-                spindle.localRotation = Quaternion.AngleAxis(angle + .75f * Mathf.Sin(36 * t), Vector3.forward);
+                spindle.localRotation = Quaternion.AngleAxis((Calibration ?? angle) + .75f * Mathf.Sin(36 * t), Vector3.forward);
                 energy += .58f * Mathf.Pow(tick, 10);
                 break;
             case Instrument.Optics:

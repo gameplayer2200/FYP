@@ -32,11 +32,16 @@ Shader "FYP/Metro/Instrument"
             v2f vert(app a)
             {
                 v2f o;
-                o.pos=UnityObjectToClipPos(a.pos);
+                // Preserve sub-mm dial relief at the 03 platform (world X = -25000).
+                // Subtract the eye before adding small vertex offsets to the object origin.
+                float3 origin=unity_ObjectToWorld._m03_m13_m23-_WorldSpaceCameraPos;
+                float3 rel=origin+mul((float3x3)unity_ObjectToWorld,a.pos.xyz);
+                float3 eye=mul((float3x3)UNITY_MATRIX_V,rel);
+                o.pos=mul(UNITY_MATRIX_P,float4(eye,1));
                 o.p=a.pos.xyz;
                 o.n=UnityObjectToWorldNormal(a.normal);
                 o.localN=a.normal;
-                o.view=_WorldSpaceCameraPos-mul(unity_ObjectToWorld,a.pos).xyz;
+                o.view=-rel;
                 o.rgba=a.rgba;
                 return o;
             }
