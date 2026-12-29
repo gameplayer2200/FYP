@@ -108,7 +108,7 @@
 |---|---|---|
 | `IInteractable` | `MetroArcadeSnake : MonoBehaviour, IInteractable`，`Interact()` 在待机 → 开玩、游玩 → 退出 | `InteractionRange` 2.0m；`GetInteractionPoint` 取屏幕中心 |
 | 冻结移动 | 开玩 `PlayerInputGate.Set(true)`，退出 `Set(false)` | 这是单个全局布尔：只在本机开过锁时才解，别把开局部署的锁误解开；部署期间机器本来不可达 |
-| 按键 | 游玩中读 WASD / 方向键 | `PlayerInputGate.Locked` 时 `PlayerMovement` 不消费这些键，无冲突；F（手电）、Tab（订单板）照常可用 |
+| 按键 | 游玩中读 WASD / 方向键 | `PlayerInputGate.Locked` 时 `PlayerMovement` 不消费这些键，无冲突；F（手电）、Tab（任务提示板）照常可用 |
 | 暂停 | `GamePause.Paused` 直接早退 | 失焦自动暂停，回来接着玩 |
 | 屏幕贴图 | `MaterialPropertyBlock.SetTexture("_MainTex"/"_EmissionMap")` + `SetColor("_EmissionColor")` | 材质本身是 Standard + `_EMISSION` 关键字；Point 采样 |
 | 声音 | 开机 / 吃 / 撞 三条 8-bit 哔声，程序合成（`Stage10_MakeSfx`），AudioSource 挂在机器上 | 3D、`WorldAudioGate` 自动隔离 |

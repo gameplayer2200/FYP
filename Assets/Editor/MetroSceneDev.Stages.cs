@@ -446,17 +446,7 @@ public static partial class MetroSceneDev
         var mb = Object.FindObjectsOfType<MetroBlackout>(true);
         var groups = Object.FindObjectsOfType<LightGroup>(true);
         Object[] groupObjs = groups;
-        var doorGo = FindMetroDoor();
-        var exitDoor = doorGo != null ? doorGo.GetComponentInChildren<AnywhereDoor>(true) : null;
-        if (mb.Length == 0 || exitDoor == null) return "blackout/exitDoor missing";
-
-        var timerT = root.Find("撤离计时器");
-        GameObject timerGo = timerT != null ? timerT.gameObject : new GameObject("撤离计时器");
-        timerGo.transform.SetParent(root, false);
-        var timer = EnsureComp<ExtractionTimer>(timerGo);
-        SetPrivate(timer, "blackout", mb[0]);
-        SetPrivate(timer, "exitDoor", exitDoor);
-        sb.AppendLine("timer wired -> " + doorGo.name);
+        if (mb.Length == 0) return "blackout missing";
 
         var items = EnsureChild(root, "Items");
         if (GameObject.Find("道具_手电筒_Metro") == null && items.Find("道具_手电筒_Metro") == null)

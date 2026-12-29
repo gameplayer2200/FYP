@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// 现实锚定值（Core 静态：World 的驱动器写、Content 的订单板/HUD 读——与 EmfStorm / TensionMeter 同构）。
+/// 现实锚定值（Core 静态：World 的驱动器写、Content 的任务提示板/HUD 读——与 EmfStorm / TensionMeter 同构）。
 ///
 /// 【它是什么】
 /// 层域不是稳定存在的地方，玩家每进入一次，本地现实就裂开一点。

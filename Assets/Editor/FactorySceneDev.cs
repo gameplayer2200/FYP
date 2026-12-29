@@ -399,17 +399,6 @@ public static class FactorySceneDev
         if (root.GetComponent<DutyBriefing>() == null) root.gameObject.AddComponent<DutyBriefing>();
         sb.AppendLine(hud != null ? "hud ok（OrderBoard/Briefing）" : "hud exists");
 
-        // 10) 撤离计时器（只挂昼场景；夜侧 zone 跨场景运行时查找）
-        if (!night && root.Find("撤离计时器") == null)
-        {
-            var timerGo = new GameObject("撤离计时器");
-            timerGo.transform.SetParent(root, false);
-            var timer = timerGo.AddComponent<FactoryExtractionTimer>();
-            var labDoor = GameObject.Find("anywhere-door-FactoryDay");
-            if (labDoor != null) SetPrivate(timer, "exitDoor", labDoor.GetComponentInChildren<AnywhereDoor>(true));
-            sb.AppendLine("extraction timer ok");
-        }
-
         EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
         return sb.ToString();
     }
@@ -497,7 +486,7 @@ public static class FactorySceneDev
         return "dev player ok @ (-4320, 1.1, 3)";
     }
 
-    /// <summary>阶段4：订单目标 3→5（Lab+Metro 的订单板）+ 随身收容容量 3→5（Lab）。</summary>
+    /// <summary>阶段4：兼容字段 targetCount 3→5（Lab+Metro 的任务提示板；实际目标由 ContractSystem 静态目录定义）+ 随身收容容量 3→5（Lab）。</summary>
     public static string Stage4_Orders()
     {
         var sb = new StringBuilder();
@@ -1158,7 +1147,7 @@ public static class FactorySceneDev
         return "factory PT setup ok（shift=Day/240s 未解谜, battery=100）";
     }
 
-    /// <summary>手动驱动工厂组件 Update（每帧 dt=0.05s）：控制器 / 撤离计时 / 深区门 / 挂钟。
+    /// <summary>手动驱动工厂组件 Update（每帧 dt=0.05s）：控制器 / 深区门 / 挂钟。
     /// 黑窗驱动同款思路——后台无帧也能推进逻辑。</summary>
     public static string PT_Drive(int frames)
     {
@@ -1169,7 +1158,7 @@ public static class FactorySceneDev
             foreach (var mb in UnityEngine.Object.FindObjectsOfType<MonoBehaviour>(true))
             {
                 var t = mb.GetType();
-                if (t == typeof(FactoryShiftController) || t == typeof(FactoryExtractionTimer)
+                if (t == typeof(FactoryShiftController)
                     || t == typeof(ShiftGate) || t == typeof(ShiftClock))
                 {
                     var m = t.GetMethod("Update", All);
@@ -1180,7 +1169,7 @@ public static class FactorySceneDev
         return "drove " + frames + " frames × dt=" + dt + "（updates invoked=" + driven + "）";
     }
 
-    /// <summary>状态汇总：玩家 / 排班钟 / 控制器 / 机器 / 深区门 / 撤离窗口。</summary>
+    /// <summary>状态汇总：玩家 / 排班钟 / 控制器 / 机器 / 深区门。</summary>
     public static string PT_Status()
     {
         var sb = new StringBuilder();
@@ -1196,7 +1185,6 @@ public static class FactorySceneDev
             sb.AppendLine("machine[" + MachineIdOf(s) + "] " + s.DisplayName + " started=" + s.Started);
         foreach (var g in UnityEngine.Object.FindObjectsOfType<ShiftGate>(true))
             sb.AppendLine("gate " + g.name + " shouldOpen=" + g.ShouldOpen + " interactable=" + g.enabled);
-        sb.AppendLine("extraction: armed=" + ExtractionClock.Armed + " remaining=" + ExtractionClock.Remaining.ToString("F0"));
         return sb.ToString();
     }
 
@@ -1286,35 +1274,6 @@ public static class FactorySceneDev
 
         // 异常平息判定：锁夜 → AnomaliesActive=False
         sb.AppendLine("anomaliesActive=" + FactoryShift.AnomaliesActive + "（锁夜应 False；锁昼=True 但夜已歇班）");
-        return sb.ToString();
-    }
-
-    /// <summary>PT：撤离窗口——进厂武装 → 归零锁门 → 回实验室复位解锁。</summary>
-    public static string PT_Extraction()
-    {
-        var sb = new StringBuilder();
-        FactoryShift.ResetAll();
-        var doorGo = GameObject.Find("anywhere-door-FactoryDay");
-        var door = doorGo != null ? doorGo.GetComponentInChildren<AnywhereDoor>(true) : null;
-        if (door == null) return "exitDoor NOT FOUND";
-
-        // 玩家进厂（昼侧门区）→ 驱动 → 应武装
-        CallPlayer("Teleport", new object[] { new Vector3(-4320f, 1.1f, 2f), Quaternion.identity });
-        PT_Drive(3);
-        sb.AppendLine("armed=" + ExtractionClock.Armed + "（应 True） remaining=" + ExtractionClock.Remaining.ToString("F0"));
-
-        // 窗口直接静态快进（PT_Drive 的 Update 里 Time.deltaTime 是真实帧长，帧数不足以凑满窗口）
-        ExtractionClock.Reset();
-        ExtractionClock.Arm(2f);
-        ExtractionClock.Tick(2.6f); // 归零 → OnLocked → HandleLocked（zones 已在第一步驱动中缓存）
-        var respond = (bool)typeof(AnywhereDoor).GetField("respondToKey", All).GetValue(door);
-        sb.AppendLine("locked=" + (ExtractionClock.Armed && ExtractionClock.Remaining <= 0f) + " doorRespond=" + respond + "（应 True / False）");
-
-        // 回实验室 → 驱动 → 复位解锁
-        CallPlayer("Teleport", new object[] { new Vector3(4f, 1.1f, 8f), Quaternion.identity });
-        PT_Drive(3);
-        respond = (bool)typeof(AnywhereDoor).GetField("respondToKey", All).GetValue(door);
-        sb.AppendLine("reset=" + (!ExtractionClock.Armed) + " doorRespond=" + respond + "（应 True / True）");
         return sb.ToString();
     }
 

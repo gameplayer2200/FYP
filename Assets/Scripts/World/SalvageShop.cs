@@ -35,7 +35,7 @@ public class SalvageShop : MonoBehaviour, IInteractable
             kind = GoodKind.Gear, key = PlayerGear.ItemKeyFlashlight },
         new Good { name = "扫描器", desc = "随身装备 · 把异常从暗处唤出", icon = "emf", cost = 25,
             kind = GoodKind.Gear, key = PlayerGear.ItemKeyEmfDetector },
-        new Good { name = "任务提示板", desc = "随身装备 · 委托、条目与清单", icon = "orderterminal", cost = 20,
+        new Good { name = "任务提示板", desc = "随身装备 · 遗留任务与条件清单", icon = "orderterminal", cost = 20,
             kind = GoodKind.Gear, key = PlayerGear.ItemKeyOrderTerminal },
         new Good { name = "备用电芯", desc = "机体改装 · 电量上限 +25", icon = "battery", cost = 40,
             kind = GoodKind.Upgrade, key = PlayerGear.UpgradeKeyReserveCell },

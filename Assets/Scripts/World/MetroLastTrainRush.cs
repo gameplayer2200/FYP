@@ -4,8 +4,8 @@ using UnityEngine;
 /// <summary>
 /// Metro 复明后的「末班车撤离冲刺高潮」（World）：
 /// 玩家恢复供电、进入尾节车厢并拾取「末班车的行车记录」（Specimen_软盘2）后，
-/// 全站供电过载警报拉响：若剩余撤离窗口大于 150 秒则压缩至 150 秒，
-/// 隧道灯组按序追闪并触发剧烈震动，将返程打造为紧张的撤离冲刺段。
+/// 全站供电过载警报拉响，
+/// 隧道灯组按序追闪并触发剧烈震动，将返程打造为紧张的撤离冲刺段（层域不限时，不锁归途门）。
 /// 「每次进站一次」（2026-12-22 重访重武装）：进站时 MetroBlackout.OnVisitBegin 复位本次标记——
 /// 异常物还在原位的重访可再次拾取触发；已被带走的重访不再触发，IsRushing 不再粘真。
 /// </summary>
@@ -13,14 +13,12 @@ public class MetroLastTrainRush : MonoBehaviour
 {
     [Header("引用")]
     [SerializeField] private MetroBlackout blackout;
-    [SerializeField] private ExtractionTimer extractionTimer;
     [Tooltip("尾节车厢内的关键异常物。拾取后 SpecimenPickup 只把它 SetActive(false)（不销毁，丢出时放回世界），所以判「已拾取」看 activeSelf 而不是 null")]
     [SerializeField] private GameObject carriageSpecimen;
     [SerializeField] private AudioSource alarmSource;
     [SerializeField] private AudioClip alarmClip;
 
     [Header("冲刺参数")]
-    [SerializeField] private float rushMaxWindowSeconds = 150f;
     [SerializeField] private float wavePulseDuration = 5.5f;
 
     /// <summary>本次进站是否已触发冲刺（进站时复位）。</summary>
@@ -94,10 +92,9 @@ public class MetroLastTrainRush : MonoBehaviour
         triggered = true;
         TriggeredAt = Time.time;
 
-        if (extractionTimer != null) extractionTimer.CompressWindow(rushMaxWindowSeconds);
         TensionMeter.Add(0.25f);
         CameraShake.Impulse(0.085f, 1.2f, 20f);
-        HintToast.Show("车站供电过载！归途门将在 2 分 30 秒后强制闭合——立刻撤离！", 5f);
+        HintToast.Show("车站供电过载！灯组正在追闪——趁现在撤离！", 5f);
 
         if (alarmSource != null && alarmClip != null) alarmSource.PlayOneShot(alarmClip, 0.9f);
         StartCoroutine(ChaseWaveRoutine());

@@ -4,11 +4,12 @@ using UnityEngine.Rendering;
 
 /// <summary>
 /// Metro「末班进站」名场面（World，冲刺段，无车体）：这站的传说是“末班车永远不来”——
-/// 冲刺开始、撤离窗口只剩 triggerAtRemaining 秒时，所有进站的征兆到齐：站钟走动、
+/// 玩家在站内恢复供电并停留 arrivalDelaySeconds 秒后，所有进站的征兆到齐：站钟走动、
 /// 北口亮起一团冷白头灯沿轨排 A 扫过来、风压渐强、鬼鸣、轨排跳火花——然后灯灭、声停，
 /// 播报一句「列车已进站」。站台上什么都没有。恐怖感来自缺席，所以本组件**不创建任何列车模型**：
 /// 头灯 = 一盏 SpotLight + 一张始终面朝相机的柔边光斑（让玩家看得见“一团光”在逼近）。
 /// 演出期间把 <see cref="MetroTrackHazard"/> 切到加倍档（轨排 -40、过轨板失效）。
+/// 层域不限时：触发不再依赖撤离窗口（无倒计时），也不以冲刷（rush）为前提。
 /// 「每次进站一次」（2026-12-22 重访重武装）：进站时 MetroBlackout.OnVisitBegin 复位 Fired；
 /// 拾物触发冲刺后至少隔 rushGraceSeconds 才允许开始（P0-4 拾物宽限）。
 /// </summary>
@@ -31,8 +32,8 @@ public class MetroLastArrival : MonoBehaviour
     [SerializeField] private float windPeakVolume = 0.9f;
 
     [Header("时机（秒）")]
-    [Tooltip("撤离窗口剩余多少秒时开始")]
-    [SerializeField] private float triggerAtRemaining = 75f;
+    [Tooltip("站内恢复供电并停留多少秒后开始（层域不限时，不再依赖撤离窗口）")]
+    [SerializeField] private float arrivalDelaySeconds = 60f;
     [Tooltip("拾物触发冲刺后至少隔多少秒才允许开始（P0-4 拾物宽限：让玩家来得及走下失效的过轨板）")]
     [SerializeField] private float rushGraceSeconds = 8f;
     [Tooltip("播报到头灯亮起的间隔")]
@@ -63,11 +64,14 @@ public class MetroLastArrival : MonoBehaviour
     public float StartedAt { get; private set; }
     /// <summary>拾物宽限秒数（P0-4，测试读它）。</summary>
     public float RushGraceSeconds { get { return rushGraceSeconds; } }
+    /// <summary>站内复明后的触发延时秒数（测试读它）。</summary>
+    public float ArrivalDelaySeconds { get { return arrivalDelaySeconds; } }
 
     private Light headlight;
     private GameObject glow;
     private MaterialPropertyBlock glowBlock;
     private Coroutine routine;
+    private float restoredAt = float.NegativeInfinity;
 
     private void OnEnable()
     {
@@ -87,6 +91,7 @@ public class MetroLastArrival : MonoBehaviour
     private void HandleVisitBegin()
     {
         if (!Running) Fired = false;
+        restoredAt = float.NegativeInfinity;
     }
 
     private void Update()
@@ -100,11 +105,18 @@ public class MetroLastArrival : MonoBehaviour
             Running = false;
         }
         if (Fired || Running) return;
-        // Q1=A（2026-12-22 总监拍板，XF-revisit §5 B / P1-5）：末班进站「撤离窗口剩 triggerAtRemaining，每次进站一次」，
-        // 不以 rush 为前提——首次进站没拾车厢异常物也会在剩 75 s 来车；重访时 Fired 已随 OnVisitBegin 复位。
-        if (!ExtractionClock.Armed || ExtractionClock.Remaining > triggerAtRemaining) return;
+        // 末班进站「每次进站一次」：站内恢复供电并停留 arrivalDelaySeconds 后开始，
+        // 不以 rush 为前提——首次进站没拾车厢异常物也会来车；重访时 Fired 已随 OnVisitBegin 复位。
+        // 层域不限时，不再读撤离窗口 / 倒计时。
+        if (blackout == null || !blackout.IsRestored || !blackout.PlayerInZone)
+        {
+            restoredAt = float.NegativeInfinity;
+            return;
+        }
+        if (restoredAt < 0f) restoredAt = Time.time;
+        if (Time.time - restoredAt < arrivalDelaySeconds) return;
         // P0-4 拾物宽限：冲刺刚触发时玩家多半正站在车厢前的过轨板上，而演出会把 MetroTrackHazard 切到加倍档——
-        // 拾物那一下就被掀回失效的过轨板再吃 -40 是非设计尖刺。窗口已 ≤ triggerAtRemaining 也要等满宽限。
+        // 拾物那一下就被掀回失效的过轨板再吃 -40 是非设计尖刺。到点也要等满宽限。
         // 未触发过冲刺（TriggeredAt = 负无穷）或未接线 rush 时 Time.time − TriggeredAt 为正无穷，天然放行，不会卡在宽限上。
         if (rush != null && Time.time - rush.TriggeredAt < rushGraceSeconds) return;
         TriggerNow();

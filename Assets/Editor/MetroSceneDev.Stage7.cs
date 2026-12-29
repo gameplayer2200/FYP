@@ -137,7 +137,7 @@ public static partial class MetroSceneDev
 
     /// <summary>
     /// 阶段 7：幂等搭建与接线 Metro 全套升级——
-    /// ① 修复 ExtractionTimer & MetroLightController；② 上层副闸 + 配电误接惩罚音效；
+    /// ① MetroLightController；② 上层副闸 + 配电误接惩罚音效；
     /// ③ 6 处废料(ScrapPickup) + 3 份前人残档(ArchivePickup)；
     /// ④ 归途敲击异常 + 末班车撤离冲刺 + 黑暗畏光潜行存在（10 锚点）。
     /// </summary>
@@ -157,17 +157,9 @@ public static partial class MetroSceneDev
         SetPrivate(mb, "lightController", ctrl);
         sb.AppendLine("MetroLightController wired (" + groupArr.Length + " groups)");
 
-        // 2) 修复 ExtractionTimer.exitDoor（指向 anywhere-door-Metro-A/Cube）
+        // 2) 归途门（供归途敲击异常接线；原 ExtractionTimer 已于 2026-12-29 随撤离窗口移除）
         var doorGo = FindMetroDoor();
         var exitDoor = doorGo != null ? doorGo.GetComponentInChildren<AnywhereDoor>(true) : null;
-        var extTimer = Object.FindObjectOfType<ExtractionTimer>(true);
-        if (extTimer != null && exitDoor != null)
-        {
-            SetPrivate(extTimer, "blackout", mb);
-            SetPrivate(extTimer, "exitDoor", exitDoor);
-            sb.AppendLine("ExtractionTimer FIXED -> " + doorGo.name + "/" + exitDoor.name);
-        }
-        else sb.AppendLine("WARN: ExtractionTimer or exitDoor missing");
 
         // 加载阶段 7 音效
         var clipKnock = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Metro/door_knock.wav");
@@ -348,7 +340,6 @@ public static partial class MetroSceneDev
         alarmSrc.playOnAwake = false; alarmSrc.spatialBlend = 0f; alarmSrc.volume = 0.72f;
         var f2Go = EnsureChild(root, "Items").Find("Specimen_软盘2");
         SetPrivate(rush, "blackout", mb);
-        if (extTimer != null) SetPrivate(rush, "extractionTimer", extTimer);
         if (f2Go != null) SetPrivate(rush, "carriageSpecimen", f2Go.gameObject);
         SetPrivate(rush, "alarmSource", alarmSrc);
         SetPrivate(rush, "alarmClip", clipAlarm);

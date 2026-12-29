@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// 回收点数账本（Core：Content 的回收台写、World 的回收商店读——分层合法，同 ExtractionClock 模式）。
+/// 回收点数账本（Core：Content 的回收台写、World 的回收商店读——分层合法，同 WorldPresence 模式）。
 ///
 /// 「只能拿去回收」的杂物（ScrapPickup）拾取后随身携带，带到收容台兑换成点数；
 /// 点数不是电量、不是货币实体，只是整局的回收收益累计，实验室的回收商店直接消费它。
@@ -28,7 +28,7 @@ public static class SalvageLedger
     }
 
     /// <summary>
-    /// 交差报酬：只增加点数，不计入“回收废料件数”。
+    /// 遗留任务结算奖励：只增加点数，不计入“回收废料件数”。
     /// 这样合同奖励不会污染回收统计，商店消费仍只看 SalvageLedger.Points。
     /// </summary>
     public static void AwardContractPoints(int points)

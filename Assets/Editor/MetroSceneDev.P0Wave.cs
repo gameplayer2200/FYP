@@ -14,9 +14,9 @@ using UnityEngine.SceneManagement;
 ///   ② P0-6 关 4 盏 I≈0.01 立柱废灯的阴影（T1-tech §8「看不出」）
 ///   ③ P0-7 护栏 + 楼梯口牌：护栏沿**胶囊走出测试**定位的坠落口边线（见 P0Wave_WalkOff），3~4 立柱 + 横杆一节的构造沿整条边线重复；
 ///      牌复用 metro_sign.glb，立在斜板① 脚下 (−37.5, 地面, 129.8) 面朝西，柱顶 ≈96.6
-///   ④ P0-1 场景挂 MetroThresholdPullback（新 GO MetroGameplay/异常/门阈回拉，显式拖 blackout / beacon 引用）
 ///   ⑤ Q3=B：MetroBlackout.baseDrain 0.2、darknessMultiplier 3.5
 ///   ⑥ P0-8：《值班记录》b1 挪位后脚下托面复检（挪位本身在 Stage12_Run）
+///   注：原 ④ P0-1 门阈回拉已随层域不限时口径移除。
 /// 坐标全含 Metro 抬高 +93.9。不改 Assets/Material、Assets/Prefab、Assets/Art：材质只引用现有 MC_Hazard / MC_Yellow。
 /// </summary>
 public static partial class MetroSceneDev
@@ -26,7 +26,6 @@ public static partial class MetroSceneDev
     private static readonly Vector3 ChargerPos = new Vector3(-49.2f, 94.22f, 144.5f);   // 充电桩宿主（y = 0.32 + 93.9，与旧位同高）
     private const float ChargerYaw = 90f;
     private static readonly Vector3 StairSignXZ = new Vector3(-37.5f, 0f, 129.8f);     // 楼梯口牌：x/z 按提案，y 由脚下射线定
-    private static readonly Vector3 PullbackPos = new Vector3(-46.24f, 97.9f, 134.6f); // 门阈回拉 GO：挂在归途门信标处（位置无功能意义）
 
     /// <summary>
     /// 护栏立柱落点（x/z；y 由脚下射线定）。**不是**提案猜的「沿 x −8.2」，而是 P0Wave_WalkOff 胶囊走出测试实测的坠落口边线：
@@ -57,7 +56,6 @@ public static partial class MetroSceneDev
         sb.AppendLine("== P0Wave ① 充电桩 ==\n" + P0Wave_Charger());
         sb.AppendLine("== P0Wave ② 废灯阴影 ==\n" + P0Wave_DeadLamps());
         sb.AppendLine("== P0Wave ③ 护栏 + 楼梯口牌 ==\n" + P0Wave_Railing() + "\n" + P0Wave_StairSign());
-        sb.AppendLine("== P0Wave ④ 门阈回拉组件 ==\n" + P0Wave_Pullback());
         sb.AppendLine("== P0Wave ⑤ Q3=B baseDrain/darkness ==\n" + P0Wave_Q3());
         sb.AppendLine("== P0Wave ⑥ b1 托面复检 ==\n" + P0Wave_CheckB1());
         EditorSceneManager.MarkSceneDirty(scene);
@@ -72,7 +70,6 @@ public static partial class MetroSceneDev
         sb.AppendLine("[②] " + P0Wave_DeadLamps(true));
         sb.AppendLine("[③] " + P0Wave_Railing(true));
         sb.AppendLine("[③b] " + P0Wave_StairSign(true));
-        sb.AppendLine("[④] " + P0Wave_Pullback(true));
         sb.AppendLine("[⑤] " + P0Wave_Q3(true));
         sb.AppendLine("[⑥] " + P0Wave_CheckB1());
         return sb.ToString();
@@ -303,49 +300,6 @@ public static partial class MetroSceneDev
         foreach (var r in sign.GetComponentsInChildren<Renderer>(true)) { if (f) { b = r.bounds; f = false; } else b.Encapsulate(r.bounds); }
         Vector3 facing = sign.forward;   // 局部 +Z（板面法线一侧）→ 世界
         sb.Append("楼梯口牌 base " + sign.position.ToString("F2") + "（脚下 " + (g.collider != null ? g.collider.name.Trim('"') + "@" + g.point.y.ToString("F2") : "default FloorY") + "）yaw " + sign.eulerAngles.y.ToString("F0") + " 板面法线侧 → " + facing.ToString("F1") + "（朝西 = −X）| bounds x " + b.min.x.ToString("F2") + ".." + b.max.x.ToString("F2") + " y " + b.min.y.ToString("F2") + ".." + b.max.y.ToString("F2") + " z " + b.min.z.ToString("F2") + ".." + b.max.z.ToString("F2") + "（柱顶 ≈ " + b.max.y.ToString("F2") + "，提案 y 96.6）| collider=" + (sign.Find("MC_牌柱碰撞") != null));
-        return sb.ToString();
-    }
-
-    // ================= ④ P0-1 门阈回拉组件 =================
-
-    /// <summary>新 GO MetroGameplay/异常/门阈回拉 挂 MetroThresholdPullback；显式拖 blackout（渐熄中枢）与 beacon（DoorBeaconLight 的 Light）并写 worldName=Metro（留空也能按名自动找，显式更稳）。</summary>
-    public static string P0Wave_Pullback(bool readOnly = false)
-    {
-        var root = GameRoot();
-        if (root == null) return "MetroGameplay NOT FOUND";
-        var anom = Child(root, "异常");
-        var t = anom.Find("门阈回拉");
-        var sb = new StringBuilder();
-        MetroThresholdPullback tp;
-        if (t == null)
-        {
-            if (readOnly) return "异常/门阈回拉 MISSING（未挂载）";
-            t = new GameObject("门阈回拉").transform;
-            t.SetParent(anom, false);
-            sb.AppendLine("  新建 GO MetroGameplay/异常/门阈回拉");
-        }
-        t.position = PullbackPos;
-        tp = t.GetComponent<MetroThresholdPullback>();
-        if (tp == null)
-        {
-            if (readOnly) return "异常/门阈回拉 存在但未挂 MetroThresholdPullback";
-            tp = t.gameObject.AddComponent<MetroThresholdPullback>();
-            sb.AppendLine("  挂 MetroThresholdPullback");
-        }
-        var blackout = UnityEngine.Object.FindObjectOfType<MetroBlackout>(true);
-        var beaconT = root.Find("DoorBeaconLight");
-        var beacon = beaconT != null ? beaconT.GetComponent<Light>() : null;
-        if (!readOnly)
-        {
-            var so = new SerializedObject(tp);
-            so.FindProperty("blackout").objectReferenceValue = blackout;
-            so.FindProperty("beacon").objectReferenceValue = beacon;
-            so.FindProperty("worldName").stringValue = "Metro";
-            so.ApplyModifiedPropertiesWithoutUndo();
-            EditorUtility.SetDirty(tp);
-        }
-        var rso = new SerializedObject(tp);
-        sb.Append("门阈回拉 @" + t.position.ToString("F2") + " comp=" + (tp != null) + " blackout=" + (rso.FindProperty("blackout").objectReferenceValue != null) + " beacon=" + (rso.FindProperty("beacon").objectReferenceValue != null ? ((Light)rso.FindProperty("beacon").objectReferenceValue).name : "null") + " worldName=" + rso.FindProperty("worldName").stringValue + " duration=" + rso.FindProperty("durationSeconds").floatValue + " hintDelay=" + rso.FindProperty("hintDelaySeconds").floatValue);
         return sb.ToString();
     }
 

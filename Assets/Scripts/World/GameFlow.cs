@@ -684,7 +684,6 @@ public class GameFlow : MonoBehaviour
     {
         placement = null;
         FloodedLoopState.ResetAll();     // 水淹区闭环：进门锁死 → 保险箱 → 钥匙，整局重来
-        ExtractionClock.Reset();         // 撤离窗口：回实验室即复位
         TensionMeter.Reset();
         GlitchState.Clear();             // 用 Clear 不用 Reset：Reset 会把订阅方一并清掉
         EmfStorm.Set(false);

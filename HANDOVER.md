@@ -1,7 +1,8 @@
 # 《门阈行动》交接文档
 
 > ⚠️ 叙事与设定口径以 `design/narrative/canon.md` 为准；本文件部分状态条目落后于最新提交（已按实况补正类怪物异常、瘫倒惩罚、水淹区与商店等口径，其余以代码为准）。
-> 最后更新：2026-12-12 · 存档 / 读档 + 主菜单 + 暂停与设置（未提交）· 电费账单移除；上一版对应提交 `104f838` + 第六轮（工厂昼夜玩法闭环 / 收容台根因修复 / 素材入库）
+> 最后更新：2026-12-29 · 按新口径落地「遗留任务（非委托）+ 层域不限时」：移除委托接单/交差链与撤离窗口，任务提示板只读、难度定价、自动核验（未提交）。
+> 上一版：2026-12-12 · 存档 / 读档 + 主菜单 + 暂停与设置 · 电费账单移除；更早对应提交 `104f838` + 第六轮（工厂昼夜玩法闭环 / 收容台根因修复 / 素材入库）
 > 配套阅读：**AGENTS.md**（对接手册，操作细节最全）→ **GLOSSARY.md**（术语强制）→ **Docs/adr/0001~0005**（设计决策）→ `FYP_Game_Proposal.md`（内容提案）→ `Docs/ASSET-SOURCING.md`（素材许可）
 
 ---
@@ -10,7 +11,7 @@
 
 **《门阈行动 (Operation: Threshold)》**——第一人称心理恐怖游戏（Unity 2022.3.62f3c1，Built-in 管线，旧版 Input）。
 
-核心循环：**实验室接单 → 推门进入层域（异世界）→ 在规则压迫下回收异常物 → 归途门锁死前撤回 → 收容入账 → 休整再出发**。
+核心循环：**实验室整备（看遗留任务）→ 推门进入层域（异世界）→ 在规则压迫下回收异常物与废料 → 不限时、自行择机从归途门撤回 → 收容入账（条件满足自动核验遗留任务）→ 休整再出发**。
 
 - 电量 = 生命值（无血条）；黑暗/技能/受创都在耗电，瘫倒会掉落全部随身物（已入账 / 已收容与机体改装不动，可回头再捡）。
 - 每个层域一条独特规则构成压迫、一个场景谜题作为解法、通关后规则反转为增益。
@@ -26,17 +27,18 @@
 | 交互与背包 | ✅ 完整 | 唯一 E 键中枢；底部道具栏 + 图标；两段式收容台（认领部件已改精确取名，见 §8.9） |
 | **Metro 渐熄闭环** | ✅ 完整 | 渐熄/黑暗加倍/配电室谜题/复明级联/车厢奖励 |
 | Metro 异常 ×4 | ✅ 完整 | 电磁风暴 / 幽灵进站 / 对面的灯 / 粉笔箭头 |
-| 撤离窗口 + 瘫倒惩罚 | ✅ 完整 | 倒计时→锁门；瘫倒掉落全部随身物、可回头再捡（Metro/工厂通用钟） |
+| 瘫倒惩罚 | ✅ 完整 | 掉落全部随身物、可回头再捡；已入账点数 / 图鉴 / 机体改装 / 遗留任务进度不动；旧撤离窗口于 2026-12-29 移除（层域不限时） |
+| 遗留任务（原委托） | ✅ 完整（2026-12-29，待实测） | 任务提示板只读 5 条、不排序、无接单 / 交差；条件满足自动核验，回实验室按难度定价入账（40 / 70 / 110 / 150，合计 440）；`Tab` 展开详情；终局总账文案同步 |
 | 探索道具 | ✅ 部分 | 手电筒、万用表、扫描器（EMF）已做；照相机未做 |
 | 结算反馈层 | ✅ 完整 | 收容图鉴 / 值班播报（CRT 终端风）；电费账单已移除（2026-12-12，纯演出、无玩法依赖） |
 | **存档 / 读档** | ✅ 完整（2026-12-12，待玩家实测） | 只存已落袋进度（点数 / 装备 / 图鉴）；回实验室与退出时自动存；读档 = 整场景重装实验室（规则见 AGENTS §4「存档规则」） |
 | **主菜单 / 暂停 / 设置** | ✅ 完整（2026-12-12，待玩家实测） | `MainMenu` 场景（Build Settings 第 0 项）；Esc 或失焦暂停；灵敏度 / 主音量 / 视野 / 全屏即改即存 |
-| **工厂昼夜玩法** | ✅ 完整（2026-10-22，待玩家实测） | 值班/沉睡轮换 + 排班表谜题 + 锁定奖励 + 深区泵房 + 异常 ×2 + 撤离窗口 |
+| **工厂昼夜玩法** | ✅ 完整（2026-10-22，待玩家实测） | 值班/沉睡轮换 + 排班表谜题 + 锁定奖励 + 深区泵房 + 异常 ×2（原撤离窗口已于 2026-12-29 移除） |
 | **水淹区玩法** | ✅ 完整（待实测） | 进门锁死 + 水位上涨 / 浸水漏电 + 排水泵四步（保险丝→合闸→旁通阀→手轮）+ 保险箱（工具+燃料）取钥匙开门 + 瘫倒水边重生；**2026-12-27 补内容**：异常物 ×2（合影 / 橡皮鸭）、废料 ×6、残档 ×2（flood_b1 / flood_b2，`FloodedArchiveTable`）、环境异常「漏电水域」（`FloodedLiveWire`，合闸后排水前一层水里带电 ~9 点/秒）；水下体验（后处理 / 低通 / 反向水面 / 浮漂物 / 水灯光） |
 | 类怪物异常 / 回收商店 | ✅ 已落地（电子幽灵：美术原型已定，待实现） | 发条更夫「倒班钟」（工厂·夜班）、暗影存在（Metro）、**电子幽灵 · AFTERIMAGE-07**（关键词：观测；美术资产 `production/art/afterimage07/`，规格 `design/art/afterimage07-spec.md`）；回收商店六项（见 `production/system-alignment.md` §5） |
 | 配额递进 / 笔记叙事 | ❌ 未做 | 提案有完整设计（不再作为设定依据） |
 
-**第六轮（工厂昼夜，2026-10-22，提交 `786b773`）已完成明细**：值班/沉睡轮换（排班钟 240s/班，歇班世界死寂）· 排班表谜题（昼 2 风机 + 夜 1 送料机按序启动，错序复位）· 锁定与 60s 改锁奖励 · 深区泵房（工业门 + 程序化围护，昼/夜镜像）· 夜班异常 ×2（自开的生产线 / 巡检灯束，锁夜平息）· 撤离窗口（600s，锁实验室归途门）· 异常物 ×3（没交出去的交接条 / 烧焦的工牌 / 停在 17:59 的考勤卡）与订单目标 5 · HUD 排班行与工厂播报文案 · `FactorySceneDev` 全套工具与 PT 自动化验收（全过，0 报错）。机制细节与数值见 AGENTS.md §8 第六轮条目。
+**第六轮（工厂昼夜，2026-10-22，提交 `786b773`）已完成明细**：值班/沉睡轮换（排班钟 240s/班，歇班世界死寂）· 排班表谜题（昼 2 风机 + 夜 1 送料机按序启动，错序复位）· 锁定与 60s 改锁奖励 · 深区泵房（工业门 + 程序化围护，昼/夜镜像）· 夜班异常 ×2（自开的生产线 / 巡检灯束，锁夜平息）· 撤离窗口（600s，锁实验室归途门）· 异常物 ×3（没交出去的交接条 / 烧焦的工牌 / 停在 17:59 的考勤卡）与订单目标 5 · HUD 排班行与工厂播报文案 · `FactorySceneDev` 全套工具与 PT 自动化验收（全过，0 报错）。机制细节与数值见 AGENTS.md §8 第六轮条目。⚠️ 其中「撤离窗口（600s）」已于 2026-12-29 按新口径移除。
 
 **明确未做（接手从这里挑）**：① 玩家实测工厂闭环（体感/惊吓度/引导是否够）；①′ 玩家实测主菜单 / 暂停 / 存读档（编辑器里按 Esc 的手感、失焦自动暂停是否合意）；② 探索道具照相机；③ ~~水淹区异常物 ×2 与图鉴扩展~~（2026-12-27 已补 2 件 + 图鉴可收）；④ 配额递进 / 笔记叙事（更远）；⑤ 仓库卫生（node_modules/截图策略）。另：工厂音效全部为程序合成占位，配了 fal key 后可换正式素材。
 
@@ -44,9 +46,9 @@
 
 1. Unity Hub 打开仓库根目录（Unity **2022.3.62f3c1**）。
 2. 打开 `Assets/Scenes/MainMenu.unity`（主菜单，Build Settings 第 0 项）再 Play = 完整流程；直接打开 `SpecimenLab.unity` Play = 跳过主菜单从实验室开局（日常调试用这条）。
-3. 主要键位：**WASD** 移动 / **Shift** 冲刺（双击翻滚）/ **Ctrl** 蹲 / **Space** 跳（含蓄力超级跳）/ 鼠标视角 / **E** 交互（唯一交互键）/ **F** 手电筒 / **Tab** 订单板详情 / **G** 调试受创（上线前移除）/ **Esc** 暂停（继续 / 保存进度 / 读取存档 / 设置 / 返回主菜单）。
-4. 推荐验证动线：实验室拿门边手电筒 → Tab 看订单板（整备形态）→ 穿粉色任意门进 Metro（左上值班播报、右上订单+撤离倒计时）→ 90 秒一段熄灯体验压迫 → 死端配电室测线合闸复明 → 车厢拿第二块软盘 → 站厅捡"复读磁带" → 回收容台两段式入账 → Tab 看收容图鉴。
-5. 工厂动线（2026-10-22 新）：实验室另一扇门进工厂·昼（值班播报+订单板排班行）→ 北墙读排班表 → 主厅按序启动 2 台风机（歇班会被拒）→ annex 尽头穿门进工厂·夜（深区门开、异常显形、不掉电）→ 深区泵房启动送料机 → 回排班表锁定昼夜（60s 可改锁）→ 拾交接条 / 工牌 / 考勤卡回收容入账。
+3. 主要键位：**WASD** 移动 / **Shift** 冲刺（双击翻滚）/ **Ctrl** 蹲 / **Space** 跳（含蓄力超级跳）/ 鼠标视角 / **E** 交互（唯一交互键）/ **F** 手电筒 / **Tab** 任务提示板详情（只读遗留任务）/ **Q** 工厂怀表切换昼夜 / **G** 调试受创（上线前移除）/ **Esc** 暂停（继续 / 保存进度 / 读取存档 / 设置 / 返回主菜单）。
+4. 推荐验证动线：实验室拿门边手电筒 → Tab 看任务提示板（5 条遗留任务只读清单，不排序）→ 推开 Metro 门进站（左上值班播报、右上任务清单，无撤离倒计时）→ 90 秒一段熄灯体验压迫 → 死端配电室测线合闸复明 → 车厢拿第二块软盘 → 站厅捡"复读磁带" → 回收容台两段式入账（条件满足自动核验并 +点数）→ Tab 看收容图鉴。
+5. 工厂动线（2026-10-22 新）：实验室另一扇门进工厂·昼（值班播报+任务提示板排班行）→ 北墙读排班表 → 主厅按序启动 2 台风机（歇班会被拒）→ annex 尽头穿门进工厂·夜（深区门开、异常显形、不掉电）→ 深区泵房启动送料机 → 回排班表锁定昼夜（60s 可改锁）→ 拾交接条 / 工牌 / 考勤卡回收容入账。
 6. 开发捷径：**Metro 场景内常驻 `Player(Metro开发)`**、**FactoryDay 内常驻 `Player(工厂开发)`**，直接从对应场景 Play 也能玩（双玩家守卫保证只有一个活；⚠️ 从异世界直接 Play 时 WorldPresence.Home 未初始化属测试伪象，验证真实动线请从 SpecimenLab 起）。从异世界直接 Play 的会话**不会自动写正式存档**（只有从实验室起局的会话才自动存）。
 7. 存档与菜单动线（2026-12-12 新，验收用；**主菜单英文、游戏内中文**，2026-12-16 定）：打开 `MainMenu.unity` → Play → `NEW GAME`（首次无存档直接开局；有存档会先出 `START NEW GAME` 确认框）→ 等加载屏（开局部署，中文）→ 按 Esc → 暂停菜单（继续 / 保存进度 / 读取存档 / 设置 / 返回主菜单）→ 设置（鼠标灵敏度 / 主音量 / 视野 / 全屏 / 恢复默认 / 返回）→ 返回 → 继续 → 回到游戏且鼠标重新锁住 → Esc → 保存进度 → 底部出现「档位 n · 上次保存 …」→ 返回主菜单 → 确认（读取 / 返回主菜单 / 取消）→ 主菜单 `CONTINUE` 副行显示档位与存档时间 → `CONTINUE` → 回到实验室、点数与装备与保存时一致 → Esc → 读取存档 → 选档 → 读取 → 回到实验室。三档存档在 `%USERPROFILE%\AppData\LocalLow\DefaultCompany\1234\save_1.json … save_3.json`，删档走主菜单 `ARCHIVE` 子页。
    - 编辑器注意：指针锁着时按 Esc 是编辑器自己拦截的（它解锁指针），暂停菜单靠「指针锁被拿走」识别，所以第一次按 Esc 会弹出暂停而不是别的；切到别的窗口再切回来也会自动暂停，点「继续」即可。
@@ -73,11 +75,12 @@ SpecimenLab(实验室) ↔ FactoryDay(工厂·昼) ↔ FactoryNight(工厂·夜)
 | 交互 | Interaction/* | 交互物实现 IInteractable 自注册；InteractionLabel 自定义 [E] 文案；HintToast 全玩法反馈出口 |
 | 背包/异常物 | Content/Inventory · SpecimenPickup · SpecimenDeposit | 拾取带档案（name/flavor）→ 随身 → 两段式收容入账 → 图鉴；瘫倒掉落全部随身物（含档案，可回头再捡） |
 | Metro 渐熄 | World/MetroBlackout · LightGroup · PowerCabinet 等 | 5 灯组每 90s 熄一组；黑暗区段 ×1.5（手电照明时免）；谜题=万用表测线合闸；复明广播 OnPowerRestored 级联（车厢/充电桩/车厢灯） |
-| 工厂昼夜 | Core/FactoryShift · World/FactoryShiftController · ShiftScheduleBoard · MachinePowerSwitch · ShiftGate · ShiftClock · FactoryExtractionTimer · GhostProduction · PatrolBeam | 排班钟每 240s 换班，歇班世界死寂（机器停摆/门锁）；按排班表顺序启动 3 台机器（昼 2 夜 1，必然跨昼夜）→ 锁定想要的昼夜（60s 可改锁）；夜班不掉电；锁夜=异常平息 |
-| 撤离窗口 | Core/ExtractionClock · World/ExtractionTimer | 进站武装 600s；归零关门锁 E；回实验室复位解锁 |
+| 工厂昼夜 | Core/FactoryShift · World/FactoryShiftController · ShiftScheduleBoard · MachinePowerSwitch · ShiftGate · ShiftClock · GhostProduction · PatrolBeam | 排班钟每 240s 换班，歇班世界死寂（机器停摆/门锁）；按排班表顺序启动 3 台机器（昼 2 夜 1，必然跨昼夜）→ 锁定想要的昼夜（60s 可改锁）；夜班不掉电；锁夜=异常平息；怀表 Q 可主动切换昼夜 |
+| 遗留任务 | Core/ContractSystem(+Data/Save) · Content/OrderBoard · World/EndingSequence | 5 条静态目录不排序、按难度定档（40/70/110/150）；条件满足自动核验，回实验室入账；提示板只读，`Tab` 详情；旧档 `completedCount` 兼容迁移为 `completedIds` |
+| Metro 末班 | World/MetroLastTrainRush · MetroLastArrival | 末班冲刺=拾车厢异常物触发过载追闪（不锁门）；末班进站=站内复明停留 `arrivalDelaySeconds` 后触发（拾物 8s 宽限）；层域不限时 |
 | Metro 异常 | World/EmfStormAnomaly · GhostArrivalEvent · UnreachableLightAnomaly · ChalkTrail | 风暴=灯乱闪+HUD 乱码（Core/EmfStorm.Scramble）；幽灵进站=有征兆无列车；对面的灯=近灭远亮；粉笔箭头=顺行指路/逆行惊吓 |
 | 探索道具 | Player/Flashlight · World/FlashlightPickup · MultimeterPickup | F 开关；开灯 +0.5 电/s 但免黑暗加倍；灯锥 ForcePixel（灯多场景必须） |
-| HUD | Core/CrtTheme · CrtOverlay；Content/OrderBoard · DutyBriefing | CRT 磷光绿终端风；订单板双形态（整备/订单）+收容档案区；播报进层域触发 |
+| HUD | Core/CrtTheme · CrtOverlay；Content/OrderBoard · DutyBriefing | CRT 磷光绿终端风；任务提示板（只读遗留任务清单 + 收容档案区）+ 值班播报；播报进层域触发 |
 | 玩家 | Prefab/player.prefab · PlayerMovement | 双玩家守卫（Awake 先到先得）；起身动画；蓄力跳 |
 | 存档 | Core/SaveSystem · CoreSaveSections；Content/Inventory.Save · InventorySaveSections；Player/GearComponents | 分节登记；只存已落袋进度；读档后补挂道具组件 |
 | 游戏流程 | World/GameFlow · World/WorldStreamer.Session | 主菜单 ⇄ 实验室的整场景切换；切换前先把装卸器的在途操作排空；回实验室 / 退出自动存档 |
@@ -96,14 +99,14 @@ FYP.Player   FYP.Interaction   FYP.Content（→Core+Interaction）
 FYP.Editor → 全部
 ```
 
-- 跨层通信走 **Core 静态桥**（PlayerGear / WorldPresence / ExtractionClock / EmfStorm / SalvageLedger / CollapsePenalty / GamePause / GameSettings / SaveSystem）。
+- 跨层通信走 **Core 静态桥**（PlayerGear / WorldPresence / ContractSystem / EmfStorm / SalvageLedger / CollapsePenalty / GamePause / GameSettings / SaveSystem）。
 - 新脚本放对目录；搬迁用 `AssetDatabase.MoveAsset` 保 GUID。
 - UI 一律 `CrtTheme`（等宽字/磷光绿/打字机），别自造风格。
 
 ## 7. 开发工具与自动化
 
 - **Unity MCP**（编辑器自动化，**stdio 通道**）：本地包 `Packages/com.coplaydev.unity-mcp`（`file:` 引用，**勿改回 git URL**）。Unity 侧 stdio 桥通过 `%USERPROFILE%\.unity-mcp\unity-mcp-status-<project-hash>.json` 发布实际端口 `unity_port`（端口冲突会自动回退，**禁止把端口写死**），DSH 侧常驻 server `C:\Users\14763\.local\bin\mcp-for-unity.exe --transport stdio`，agent 直接用 `mcp__unity__*` 工具（48 个）。⚠️ **8080 的 HTTP 直连已废弃**（`MCPForUnity.UseHttpTransport` 写 0，插件不回连）；`snippets/mcp.py` 那套 JSON-RPC 调用器只在切回 HTTP 时才有意义。完整安装/排障见 **AGENTS.md §6.0**。
-- **测试驱动模式**：编辑器失焦 Play 不推进——计时类逻辑用 `snippets/` 反射驱动片段；确定性断言**直接调静态方法**（如 `ExtractionClock.Tick(2.6f)`），别指望手调 N 帧 Update 凑时间（Update 里 `Time.deltaTime` 是真实帧长，帧数与秒数不可换算）。
+- **测试驱动模式**：编辑器失焦 Play 不推进——计时类逻辑用 `snippets/` 反射驱动片段；确定性断言**直接调静态方法**（如 `GamePause.Set(true)` / `ContractSystem.Evaluate()`），别指望手调 N 帧 Update 凑时间（Update 里 `Time.deltaTime` 是真实帧长，帧数与秒数不可换算）。
 - **分阶段搭建**：`Assets/Editor/MetroSceneDev.cs` 与 `Assets/Editor/FactorySceneDev.cs`（勘察 Report/Shot + Stage 幂等搭建 + FixPass 视觉修正 + PT_* Play 测试）——新世界照这个模式写。
 - **贴墙物件定位铁律**：目测坐标必埋墙（工厂北墙内面实测 z=36.0、annex 南墙内面 z=−83.4，均与直觉差 0.5m+）——一律 `Physics.Raycast` 探到真实墙面再悬挑 0.1~0.3m。
 - **门配对工具**：`DoorLinkAutoRepair`（一键配对并配齐）/ `DoorPairFixer`（只读量开门方向）。
@@ -118,13 +121,13 @@ FYP.Editor → 全部
 4. SelfTest 玩家站门洞内会假 FAIL（挪开 2m+）；Metro 侧窗镜像判据 dot=−1 属已知表现（自检不补偿 mapYaw180，以实验室窗为准）。
 5. 控制台基线 = 6 条历史 missing-script 警告（第三方资产）；「0 报错」指除此之外无错误。
 6. **场景清理别按"子树含目标脚本删根"**——Flooded 环境容器 "scene" 曾被整树误删（已从 git 恢复）；只删脚本宿主本体。
-7. **从异世界直接 Play = WorldPresence.Home 未初始化**（InHome 恒真 → 播报不触发、订单板显示整备形态、撤离钟会被误复位）——**验证真实动线必须从 SpecimenLab 起 Play**；`Player(Metro开发)` / `Player(工厂开发)` 只用于局部调试。
-8. **ExtractionClock 是全局唯一一口钟**：多层域撤离窗口共存靠两道守卫——复位必须 `WorldPresence.InHome`、锁门必须玩家在本层域 zone（Metro 与工厂的计时器都已照此实现）。**再加新的撤离层域时必须照抄这套守卫**，否则各家计时器会互相复位/锁错门。
-9. **跨场景引用不可序列化（ADR-0002）**：工厂撤离计时器需要引用另一个场景的控制器——解法是运行时按类型查找（每帧重试直到就绪，自愈域重载与加载次序）。新组件要跨场景拿引用一律照此，别走 [SerializeField]。
+7. **从异世界直接 Play = WorldPresence.Home 未初始化**（InHome 恒真 → 播报不触发、任务提示板显示实验室形态）——**验证真实动线必须从 SpecimenLab 起 Play**；`Player(Metro开发)` / `Player(工厂开发)` 只用于局部调试。
+8. **层域不限时（2026-12-29 起）**：旧 `ExtractionClock` / `ExtractionTimer` / `FactoryExtractionTimer` / `MetroThresholdPullback` 及 Metro / 工厂场景的倒计时组件已删除；归途门不再定时锁死（关着时按 E 开门）。水淹区自身入口锁死 / 出口开锁流程保留。写新层域不要重新引入倒计时或任务排序。
+9. **跨场景引用不可序列化（ADR-0002）**：工厂昼夜控制器需要引用另一个场景（夜侧）的组件——解法是运行时按类型查找（每帧重试直到就绪，自愈域重载与加载次序）。新组件要跨场景拿引用一律照此，别走 [SerializeField]。
 10. **夜侧（暗场景）离屏渲染远暗于实机**：异常物/关键道具必须局部补光（ForcePixel）+ 自发光（Metro 软盘、工厂交接本同款先例）；编辑模式截图评审偏暗时先加临时灯再下结论。
 11. **父级非均匀缩放的子物体**：局部 position/scale 都会被父级缩放（工厂控制箱按钮曾因此缩到 3cm 并埋进箱体）——要么按比例补偿局部值，要么给子件独立父级。
 12. **工厂 4 个 `FanBig01Motor01Animated` 的自动播放已被 Stage1 停掉**（playAutomatically=false）——「歇班=死寂」依赖它；若重建/重置工厂场景，重跑 `FactorySceneDev.Stage1_Core` 会自动再停。
-13. **订单 targetCount=5 分散在全部订单板实例**（SpecimenLab×2 / Metro×2 / FactoryDay / FactoryNight），且 `Inventory.specimenCapacity=5` 在 Lab——改订单目标要全量同步，漏一处则「从该场景直接 Play」时显示错数。
+13. **遗留任务目录唯一来源 = `ContractSystem.Data.cs` 静态目录（5 条）**；`OrderBoard.targetCount` 已降为隐藏兼容字段、不再驱动显示。改任务目标 / 难度档 / 奖励只改静态目录；`Inventory.specimenCapacity=5` 仍是收容图鉴容量。
 14. **MCP `execute_code` 传输层对 `\n` 二次反转义**（"Newline in constant"）——字符串拼接用 `"; "` 等代替换行；长代码先落盘 `snippets/` 再执行。
 15. **Git Bash 的 /tmp 与 Windows python 路径不互通**——JSON 参数用单引号内联传给 `snippets/mcp.py`，或把参数文件放进工程目录。
 16. 仓库卫生欠账：`Docs/tools/node_modules`（418 文件已入库）、截图目录跟踪策略待定（当前惯例：验证截图分批入库作证据）。

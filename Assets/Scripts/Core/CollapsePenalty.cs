@@ -7,6 +7,7 @@ using UnityEngine;
 ///
 /// 2026-12-16 第 2 批：照致命公司「死亡掉光随身物」——触发时附带倒地位置 dropPoint，
 /// 背包侧把随身废料 / 异常物全部散落在那里（可回头再捡）。
+/// 遗留任务没有“进行中”状态：瘫倒不掉任务条件、不清已结算状态。
 /// </summary>
 public static class CollapsePenalty
 {
@@ -15,7 +16,6 @@ public static class CollapsePenalty
 
     public static void Notify(bool returnedHome, Vector3 dropPoint)
     {
-        ContractSystem.NotifyCollapse();
         if (OnCollapseRestart != null) OnCollapseRestart(returnedHome, dropPoint);
     }
 }

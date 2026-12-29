@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// 值班播报（文字版语音日志）：进入层域时在屏幕左上打字机式播报当班规则提醒
-/// （Metro=渐熄/撤离窗口/黑暗加倍；其余层域占位文案）。每世界每次会话只播一次。
+/// （Metro=渐熄/黑暗加倍；其余层域占位文案）。每世界每次会话只播一次。
 /// CRT 终端风格；双世界各挂一份时先到者独占渲染。
 /// </summary>
 public class DutyBriefing : MonoBehaviour
@@ -55,7 +55,7 @@ public class DutyBriefing : MonoBehaviour
                 {
                     "值班日志 · Metro 站",
                     "该站照明每 90 秒熄灭一段；黑暗区段耗电 1.5 倍。",
-                    "撤离窗口随进站开启——归途门将按时锁死。",
+                    "层域不限时——归途门常开，自行择机撤离。",
                     "手电筒（F）省命也费电。祝当班顺利。",
                 };
             // 昼夜合并进同一个 Factory 场景：场景名不再区分昼夜，
@@ -102,7 +102,7 @@ public class DutyBriefing : MonoBehaviour
 
         float W = CrtTheme.Px(420f);
         float H = CrtTheme.Px(30f + lines.Length * 20f);
-        // 右上角：与订单板同侧但排在它下方——播报是"过场"内容，压在常驻面板上会互相挡字。
+        // 右上角：与任务提示板同侧但排在它下方——播报是"过场"内容，压在常驻面板上会互相挡字。
         var panel = new Rect(Screen.width - W - CrtTheme.Px(22f), OrderBoard.PanelBottom + CrtTheme.Px(10f), W, H);
         CrtTheme.Panel(panel, "FYP // 值班播报");
 

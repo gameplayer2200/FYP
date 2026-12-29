@@ -94,7 +94,6 @@ public static partial class MetroSceneDev
         if (bs.Length > 0) sb.AppendLine("battery=" + bs[0].Battery.ToString("F1") + " dead=" + bs[0].IsDead);
         foreach (var mb in Object.FindObjectsOfType<MetroBlackout>(true))
             sb.AppendLine("blackout enabled=" + mb.enabled + " inZone=" + mb.PlayerInZone + " killed=" + mb.KilledGroups + " restored=" + mb.IsRestored);
-        sb.AppendLine("extraction armed=" + ExtractionClock.Armed + " rem=" + ExtractionClock.Remaining.ToString("F1"));
         foreach (var lg in Object.FindObjectsOfType<LightGroup>(true))
             sb.AppendLine("  " + lg.name + " on=" + lg.IsOn);
         return sb.ToString();
@@ -149,24 +148,22 @@ public static partial class MetroSceneDev
         var sb = new StringBuilder();
         var mb = Object.FindObjectOfType<MetroBlackout>(true);
         var ctrl = mb != null ? mb.LightController : null;
-        var ext = Object.FindObjectOfType<ExtractionTimer>(true);
+        var arrival = Object.FindObjectOfType<MetroLastArrival>(true);
         var knock = Object.FindObjectOfType<MetroKnockAnomaly>(true);
         var rush = Object.FindObjectOfType<MetroLastTrainRush>(true);
         var stalker = Object.FindObjectOfType<MetroShadowStalker>(true);
 
-        // 1. 验证 ExtractionTimer 自动绑定门并武装
-        var bf = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
-        var doorObj = ext != null ? typeof(ExtractionTimer).GetField("exitDoor", bf).GetValue(ext) : null;
-        sb.AppendLine("1. ExtractionTimer exitDoor=" + (doorObj != null ? ((AnywhereDoor)doorObj).name : "NULL")
-            + " armed=" + ExtractionClock.Armed + " rem=" + ExtractionClock.Remaining.ToString("F1"));
+        // 1. 验证末班冲刺 / 末班进站组件就位（层域不限时：无撤离窗口 / 倒计时）
+        sb.AppendLine("1. LastTrainRush=" + (rush != null) + " LastArrival=" + (arrival != null));
 
         // 2. 验证 MetroLightController 仲裁不串灯（先设第0组逻辑灭，再叠异常亮覆写，清覆写后必须回落灭）
         if (ctrl != null && ctrl.GroupCount > 0)
         {
+            Object owner = rush != null ? (Object)rush : ctrl;
             ctrl.SetBaseState(0, false, false);
-            ctrl.SetOverride(ext, MetroLightController.PriorityAnomaly, 0, true);
+            ctrl.SetOverride(owner, MetroLightController.PriorityAnomaly, 0, true);
             bool duringOv = ctrl.GetGroup(0).IsOn;
-            ctrl.ClearOverrides(ext);
+            ctrl.ClearOverrides(owner);
             bool afterClear = ctrl.GetGroup(0).IsOn;
             ctrl.SetBaseState(0, true, false);
             sb.AppendLine("2. LightArbiter: duringOverride=" + duringOv + " afterClear(expect False)=" + afterClear);
@@ -179,13 +176,11 @@ public static partial class MetroSceneDev
         // 4. 验证副闸 + 误接扣电 + 复明级联
         sb.AppendLine("4. Puzzle: " + PT_SolvePuzzle().Replace("\n", " | "));
 
-        // 5. 验证末班撤离冲刺压缩撤离窗口
+        // 5. 验证末班冲刺触发（层域不限时：不再压缩撤离窗口，也不锁归途门）
         if (rush != null)
         {
-            if (!ExtractionClock.Armed) ExtractionClock.Arm(600f);
-            float before = ExtractionClock.Remaining;
             rush.TriggerNow();
-            sb.AppendLine("5. LastTrainRush: window " + before.ToString("F0") + "s -> " + ExtractionClock.Remaining.ToString("F0") + "s rushing=" + rush.IsRushing);
+            sb.AppendLine("5. LastTrainRush: triggered=" + rush.Triggered + " rushing=" + rush.IsRushing);
         }
 
         // 6. 验证敲击异常与暗影存在就绪
@@ -322,30 +317,14 @@ public static partial class MetroSceneDev
         return s + "specimen activeSelf=" + specimen.activeSelf + " ";
     }
 
-    /// <summary>清理用：撤离窗口复位（玩家在站内时 ExtractionTimer 下一帧按 windowSeconds 重新武装）；测试期间若归零锁了归途门，走私有 Unlock 解开。</summary>
-    private static string RushRestoreWindow()
-    {
-        var ext = Object.FindObjectOfType<ExtractionTimer>(true);
-        if (ext != null)
-        {
-            var unlock = typeof(ExtractionTimer).GetMethod("Unlock",
-                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            if (unlock != null) unlock.Invoke(ext, null);
-        }
-        string before = ExtractionClock.Armed + "@" + ExtractionClock.Remaining.ToString("F0");
-        ExtractionClock.Reset();
-        return "window " + before + " -> reset ";
-    }
-
     /// <summary>
     /// PT_RushChain（Play 模式，两段式，不用 TriggerNow 直驱）：走真实拾取路径验证 P0-0 断链修复 + P0-4 拾物宽限。
     /// 第一段（冲刺未触发且车厢异常物在原位时调用）：车厢 SpecimenPickup.Interact() 真实拾取（与按 E 同一条路径，
-    ///   对象只是 SetActive(false)）→ 反射驱动 rush.Update → 断言冲刺已触发、窗口 ≤150；再把窗口压到 ≤ triggerAtRemaining(75)，
-    ///   驱动 arrival.Update → 断言末班进站仍未开始（拾物后 &lt;8 s）；断言完把窗口放回 150（免得第二段迟迟不来时窗口归零锁门 / 触发门阈回拉）。
-    ///   玩家留在安全岛等。
+    ///   对象只是 SetActive(false)）→ 反射驱动 rush.Update → 断言冲刺已触发；把末班进站的复明计时推到已满
+    ///   （层域不限时，arrivalDelaySeconds 到点）后驱动 arrival.Update → 断言拾物宽限内仍未开始（&lt;8 s）。玩家留在安全岛等。
     /// 第二段（第一段之后 ≥8 秒游戏时间 Time.time 再调；暂停期间 Time.time 不走）：断言末班进站已开始且
-    ///   StartedAt − TriggeredAt ≥ 宽限（未自行开始则把窗口压回 ≤75 后驱动 arrival.Update，输出注明是真实 Update 还是驱动拉起）；
-    ///   然后清理：停演出 / 站钟回位 / 异常物放回 / 窗口复位 / 真实 OnVisitBegin 复位两枚标记。
+    ///   StartedAt − TriggeredAt ≥ 宽限（未自行开始则把复明计时推满再驱动 arrival.Update）；
+    ///   然后清理：停演出 / 站钟回位 / 异常物放回 / 真实 OnVisitBegin 复位两枚标记。
     /// 无跨调用状态：段别由现场状态推出（未触发 + 异常物在原位 = 第一段；已触发 = 第二段）。
     /// </summary>
     public static string PT_RushChain()
@@ -374,16 +353,14 @@ public static partial class MetroSceneDev
             // ---- 第一段：真实拾取 → 冲刺触发 → 宽限内不开始 ----
             Vector3 pos0 = PlayerRef.Root.position;
             sb.AppendLine("phase 1: 玩家原位 " + pos0.ToString("F1") + " inZone=" + mb.PlayerInZone
-                + " restored=" + mb.IsRestored + " armed=" + ExtractionClock.Armed + " rem=" + ExtractionClock.Remaining.ToString("F0")
+                + " restored=" + mb.IsRestored + " arrivalDelay=" + la.ArrivalDelaySeconds.ToString("F0") + "s"
                 + " arrival.enabled=" + la.enabled + " rush.enabled=" + r.enabled);
             if (!mb.IsRestored) mb.RestoreAll();
-            if (!ExtractionClock.Armed) ExtractionClock.Arm(600f);
             // 前置清场：上次测试若留着演出 / 标记，先走一次真实 OnVisitBegin 复位（异常物在原位 → 拾取触发重新武装）
             string preVia;
             RushStopArrival(la);
             int preFired = RushFireVisitBegin(mb, out preVia);
             if (!mb.PlayerInZone) return "PT_RushChain: 进站失败（驱动 blackout.Update 后 PlayerInZone=false）\n" + sb;
-            float before = ExtractionClock.Remaining;
             var pickup = specimen.GetComponent<SpecimenPickup>();
             check(pickup != null && preFired == 1 && !r.Triggered && !la.Fired, "0 车厢异常物 " + specimen.name + " 挂 SpecimenPickup=" + (pickup != null) + " activeSelf=" + specimen.activeSelf
                 + "；前置清场 OnVisitBegin " + preFired + " 次（" + preVia + "）→ rush.Triggered=" + r.Triggered + " arrival.Fired=" + la.Fired + "（expect True/True/1 次/False/False）");
@@ -401,20 +378,16 @@ public static partial class MetroSceneDev
             // 与真实游玩同一条判定：驱动 rush.Update（不用 TriggerNow）
             RushDrive(r);
             check(r.Triggered && r.IsRushing, "2 rush.Update 经 activeSelf 判定触发：triggered=" + r.Triggered + " isRushing=" + r.IsRushing + "（expect True/True）");
-            check(ExtractionClock.Remaining <= 150.01f && ExtractionClock.Remaining <= before + 0.01f, "3 撤离窗口 " + before.ToString("F0") + " → " + ExtractionClock.Remaining.ToString("F0") + "（expect ≤150 且只缩不延）");
 
-            // P0-4：拾物时窗口已 ≤ triggerAtRemaining 也不许下一帧就开始
+            // P0-4：复明计时已到点也不许在拾物宽限内开始（层域不限时，不再压撤离窗口）
             float grace = la.RushGraceSeconds;
-            float trigAt = RushFloat(la, "triggerAtRemaining");
             check(grace >= 8f, "4 拾物宽限 rushGraceSeconds=" + grace + "（expect ≥8）");
-            if (ExtractionClock.Remaining > trigAt - 5f) ExtractionClock.Tick(ExtractionClock.Remaining - (trigAt - 5f));
-            float since = Time.time - r.TriggeredAt;
+            P0Write(la, "restoredAt", Time.time - la.ArrivalDelaySeconds - 1f);
             RushDrive(la);
-            check(!la.Fired && !la.Running, "5 窗口压到 " + ExtractionClock.Remaining.ToString("F0") + " ≤ triggerAtRemaining " + trigAt + " 后驱动 arrival.Update：fired=" + la.Fired + " running=" + la.Running + " 距触发 " + since.ToString("F2") + "s（expect 未开始）");
-            ExtractionClock.Reset();
-            ExtractionClock.Arm(150f);   // 断言完把窗口放回 150：第二段再来压回 ≤75（见函数注释）
+            float since = Time.time - r.TriggeredAt;
+            check(!la.Fired && !la.Running, "5 复明计时到点后驱动 arrival.Update：fired=" + la.Fired + " running=" + la.Running + " 距触发 " + since.ToString("F2") + "s（expect 未开始）");
             sb.Insert(0, "PT_RushChain phase 1: " + pass + " passed, " + fail + " failed\n");
-            sb.AppendLine("=> 第一段完成：玩家留在安全岛 " + RushIslandPoint().ToString("F1") + "（原位 " + pos0.ToString("F1") + "），窗口放回 150；≥" + grace + " s 游戏时间后再调 PT_RushChain() 进第二段（GamePause.Paused 期间 Time.time 不走）");
+            sb.AppendLine("=> 第一段完成：玩家留在安全岛 " + RushIslandPoint().ToString("F1") + "（原位 " + pos0.ToString("F1") + "）；≥" + grace + " s 游戏时间后再调 PT_RushChain() 进第二段（GamePause.Paused 期间 Time.time 不走）");
             return sb.ToString();
         }
 
@@ -426,7 +399,7 @@ public static partial class MetroSceneDev
         float grace2 = la.RushGraceSeconds;
         float since2 = Time.time - r.TriggeredAt;
         sb.AppendLine("phase 2: 距触发 " + since2.ToString("F2") + "s 宽限 " + grace2 + "s paused=" + GamePause.Paused + " time=" + Time.time.ToString("F1")
-            + " fired=" + la.Fired + " running=" + la.Running + " inZone=" + mb.PlayerInZone + " armed=" + ExtractionClock.Armed + " rem=" + ExtractionClock.Remaining.ToString("F0"));
+            + " fired=" + la.Fired + " running=" + la.Running + " inZone=" + mb.PlayerInZone);
         if (since2 < grace2)
         {
             if (!la.Fired) RushDrive(la);   // 仍在宽限内：再驱动一次也不该开始
@@ -440,20 +413,17 @@ public static partial class MetroSceneDev
         {
             if (!mb.IsRestored) mb.RestoreAll();
             if (!r.IsRushing) RushSetZone(mb, true);   // 等待期间玩家可能被挪出站：IsRushing 掉了会挡住 arrival.Update
-            float trigAt = RushFloat(la, "triggerAtRemaining");
-            if (!ExtractionClock.Armed) ExtractionClock.Arm(trigAt - 5f);
-            else if (ExtractionClock.Remaining > trigAt) ExtractionClock.Tick(ExtractionClock.Remaining - (trigAt - 5f));
+            P0Write(la, "restoredAt", Time.time - la.ArrivalDelaySeconds - 1f);
             RushDrive(la);
         }
-        check(la.Fired, "6 宽限后末班进站已开始：fired=" + la.Fired + " running=" + la.Running + " 由" + (byRealUpdate ? "真实 Update 自行拉起" : "驱动 arrival.Update 拉起（窗口压到 " + ExtractionClock.Remaining.ToString("F0") + "）") + "（expect fired=True）");
+        check(la.Fired, "6 宽限后末班进站已开始：fired=" + la.Fired + " running=" + la.Running + " 由" + (byRealUpdate ? "真实 Update 自行拉起" : "驱动 arrival.Update 拉起（复明计时推满）") + "（expect fired=True）");
         float gap = la.StartedAt - r.TriggeredAt;
         check(gap >= grace2 - 0.001f, "7 开始时刻距冲刺触发 " + gap.ToString("F2") + "s（expect ≥" + grace2 + "：P0-4 宽限）");
 
-        // 清理：停演出 → 异常物放回 → 窗口复位 → 真实 OnVisitBegin 复位两枚标记 → 玩家回位
+        // 清理：停演出 → 异常物放回 → 真实 OnVisitBegin 复位两枚标记 → 玩家回位
         string cleanup = "";
         cleanup += RushStopArrival(la);
         cleanup += RushRestoreSpecimen(specimen);
-        cleanup += RushRestoreWindow();
         string via;
         int fired = RushFireVisitBegin(mb, out via);
         check(fired == 1 && !r.Triggered && !r.IsRushing && !la.Fired && !la.Running, "8 清理·OnVisitBegin（" + via + "）" + fired + " 次 → rush.Triggered=" + r.Triggered + " isRushing=" + r.IsRushing + " arrival.Fired=" + la.Fired + " running=" + la.Running + "（expect 1 次 / False×4）");
@@ -498,8 +468,6 @@ public static partial class MetroSceneDev
         {
             if (!mb.IsRestored) mb.RestoreAll();
             if (!RushSetZone(mb, true)) return "PT_RushReset: 进站失败（驱动 blackout.Update 后 PlayerInZone=false）\n" + sb;
-            ExtractionClock.Reset();
-            ExtractionClock.Arm(600f);   // 窗口放回 600（> triggerAtRemaining）：第 6 条驱动 arrival.Update 时只剩「进站复位」这一个变量
             check(r.enabled && la.enabled, "0 组件 enabled：rush=" + r.enabled + " arrival=" + la.enabled + "（订阅在 OnEnable：被禁用的组件收不到 OnVisitBegin）");
 
             // 1 置位（直驱）：两枚「每次进站一次」标记置真，再把演出停掉（Running=false；演出进行中的进站按设计算本次已发生）
@@ -528,7 +496,6 @@ public static partial class MetroSceneDev
 
             // 清理
             if (specimen != null && specActive) specimen.SetActive(true);
-            cleanup += RushRestoreWindow();
             PlayerRef.Teleport(pos0, rot0);
             RushDrive(mb);
             check(mb.PlayerInZone == inZone0, "7 清理·玩家回原位 " + pos0.ToString("F1") + " inZone=" + mb.PlayerInZone + "（expect " + inZone0 + "）");

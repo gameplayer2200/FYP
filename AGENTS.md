@@ -7,8 +7,8 @@
 
 ## 0. 项目速览
 
-- **《门后领域 (THE BEYOND)》**：第一人称心理恐怖游戏。玩家从实验室接单出发，推开一扇门进入异世界（层域），回收异常物，在归途门锁死前撤回实验室。
-- 当前仓库 = MVP 纵向切片 + Metro / 工厂昼夜双世界玩法闭环：**链式六世界**（实验室 ↔ Metro；实验室 ↔ 工厂昼 ↔ 工厂夜 ↔ 水淹区）、完整门系统（实时取景 + 穿行传送 + 开关同步 + 门名自动配对）、WorldStreamer 世界装卸裁决、玩家基础（电量 / 降级 / 瘫倒 / 起身）、交互与背包、CRT 终端风 HUD、接单任务板 / 收容图鉴 / 值班播报（电费账单已于 2026-12-12 移除）、**存档 / 读档 + 主菜单 + 暂停与设置**（2026-12-12，规则见 §4「存档规则」，切换流程见 §3 末条）、**电子幽灵 AFTERIMAGE-07 观测异常**（2026-12-22，规则见 `design/art/afterimage07-spec.md`）。
+- **《门后领域 (THE BEYOND)》**：第一人称心理恐怖游戏。玩家从实验室出发，推开一扇门进入异世界（层域），在不限时的层域里回收异常物与废料，自行择机从归途门撤回实验室。
+- 当前仓库 = MVP 纵向切片 + Metro / 工厂昼夜双世界玩法闭环：**链式六世界**（实验室 ↔ Metro；实验室 ↔ 工厂昼 ↔ 工厂夜 ↔ 水淹区）、完整门系统（实时取景 + 穿行传送 + 开关同步 + 门名自动配对）、WorldStreamer 世界装卸裁决、玩家基础（电量 / 降级 / 瘫倒 / 起身）、交互与背包、CRT 终端风 HUD、任务提示板（旧系统遗留任务只读清单，不排序、按难度定价、自动核验）/ 收容图鉴 / 值班播报（电费账单已于 2026-12-12 移除）、**存档 / 读档 + 主菜单 + 暂停与设置**（2026-12-12，规则见 §4「存档规则」，切换流程见 §3 末条）、**电子幽灵 AFTERIMAGE-07 观测异常**（2026-12-22，规则见 `design/art/afterimage07-spec.md`）。**2026-12-29 口径修正**：不做委托机制（无签发方 / 接单 / 交差 / 排序）、取消撤离窗口（层域不限时、归途门常开仅按 E 开关；水淹区入口锁死与出口开锁属层域自身流程保留）——见 `production/game-flow.md`。
 - 内容方向与扩展规划见 `FYP_Game_Proposal.md`（四支柱：主世界 + 三大世界 + 探索道具 + 异常体道具；单次流程 30~45 分钟）；素材许可规范见 `Docs/ASSET-SOURCING.md`，美术素材盘点（体积 / 引用 / 可回收）见 `Docs/ART-ASSETS.md`。
 
 ## 1. 环境与工具链
@@ -22,7 +22,7 @@
 
 - **AI 上下文策略**：会话上下文窗口已调到 **1M tokens**；用量达到 **42%** 即触发自动压缩（早期消息摘要化）。压缩前把关键约束与未完成事项落到持久文件（本文件 / `HANDOVER*.md`），避免细节丢失。
 
-关键提交（新→旧）：`104f838` 第六轮（sci-fi-train 素材入库 + 收容台 casedeco 根因修复）→ `0c909e0` 新增 HANDOVER.md → `e4e2d03` 第五轮结算反馈层（电费账单/收容图鉴/值班播报）+ 文档补账 → `0f3d68a` 第三/四轮（撤离窗口+手电筒+粉笔箭头+HUD 按世界切换）→ 队友六连（`85a91fb` CRT UI+CC0 素材库 / `345e4ec` 背包交互+收容台两段式 / `e725eae` 图标+验证截图 / `e13c571` autoPair+玩家 prefab 化 / `b3248f1` 起身动画+门配对工具 / `bbd4050` 链式布局落盘）→ `5cf464f` 接单板+电磁风暴/幽灵进站 → `22226b6` Metro 渐熄闭环 → `bca6118` Metro 抬高 +93.9 → `31185c2` 门收尾（判定提前/门同步/出向修正/SelfTest）。
+关键提交（新→旧）：`104f838` 第六轮（sci-fi-train 素材入库 + 收容台 casedeco 根因修复）→ `0c909e0` 新增 HANDOVER.md → `e4e2d03` 第五轮结算反馈层（电费账单/收容图鉴/值班播报）+ 文档补账 → `0f3d68a` 第三/四轮（撤离窗口+手电筒+粉笔箭头+HUD 按世界切换）→ 队友六连（`85a91fb` CRT UI+CC0 素材库 / `345e4ec` 背包交互+收容台两段式 / `e725eae` 图标+验证截图 / `e13c571` autoPair+玩家 prefab 化 / `b3248f1` 起身动画+门配对工具 / `bbd4050` 链式布局落盘）→ `5cf464f` 接单板+电磁风暴/幽灵进站 → `22226b6` Metro 渐熄闭环 → `bca6118` Metro 抬高 +93.9 → `31185c2` 门收尾（判定提前/门同步/出向修正/SelfTest）。（2026-12-29 另有未提交改动：按新口径移除委托机制与撤离窗口。）
 
 
 ## 2. 目录地图
@@ -31,7 +31,7 @@
 
 ```
 Assets/Scripts/     按程序集分层
-  Core/         PlayerRef PlayerGear WorldPresence ExtractionClock EmfStorm
+  Core/         PlayerRef PlayerGear WorldPresence ContractSystem EmfStorm
                 SalvageLedger CollapsePenalty CrtTheme CrtOverlay FactoryShift NoiseBus
                 UiMotion（动效按键/入场进度）UiFx（斜纹/扫光/扫描线/示波/刻度/面板开机）
                 CrtChassis（机体装甲板/铆钉/格栅/铭牌/机械卡爪）
@@ -44,7 +44,7 @@ Assets/Scripts/     按程序集分层
   World/        AnywhereDoor PortalWindow WorldStreamer(+ .Session 整局切换) WorldLightIsolation LoadDiag
                 GameFlow（主菜单 ⇄ 实验室的整场景切换 + 自动存档）
                 PauseMenu（Esc / 失焦暂停，自动常驻）MainMenu（挂在主菜单场景）MenuUi（菜单小件 + 设置页）
-                Metro 玩法（MetroBlackout/LightGroup/ExtractionTimer/Power*/Breaker*）
+                Metro 玩法（MetroBlackout/LightGroup/MetroLastTrainRush/MetroLastArrival/Power*/Breaker*）
                 工厂玩法（FactoryShiftController/ShiftScheduleBoard/MachinePowerSwitch/ShiftGate/*）
                 异常（EmfStorm/GhostArrival/UnreachableLight/ChalkTrail/GhostProduction/PatrolBeam）
                 Afterimage07Director（自动常驻 / 出没与溶解）Afterimage07Ghost（R1–R5 观测行为）
@@ -76,7 +76,7 @@ Assets/Material/     FYP 自制材质
 - **门拓扑为链式**（2026-10-18 队友重构，替代旧的"实验室中庭一排三扇"）：实验室 ↔ Metro、实验室 ↔ 工厂昼、工厂昼 ↔ 工厂夜、工厂夜 ↔ 水淹区。**命名约定 `anywhere-door-X`（出发侧=主门，无后缀）↔ `anywhere-door-X-A`（目标世界侧=副门）**。现役：实验室 `anywhere-door-Metro` / `anywhere-door-Factory`；Metro `anywhere-door-Metro-A`；Factory `anywhere-door-Factory-A` / `anywhere-door-Flooded-Grounds`；Flooded_Grounds `anywhere-door-Flooded-Grounds-A`。
   - **副门的目标世界推不出来**：`anywhere-door-X-A` 只能推出"X"这个名字，不知道主门摆在哪，默认兜底回实验室（`HomeSceneName`）。所以链式世界的副门（工厂夜 / 水淹区）必须靠**运行时跨场景自愈**（`PortalWindow.OnWorldLoaded`：推导场景里找不到，就在其它已装载世界按门名再找，找到后写进 `runtimePartnerScene`）或一键配对写入显式配对。**"某方向传不过去"先按 F9**：`PortalWindow.DumpAll` 会把每扇门的目标世界 / 配对门 / ready / failed 打进控制台。
 - **门配对（`PortalWindow`，2026-12-28 起已无 WorldLink 资产）**：运行时按门名自动推导配对（剥掉 `-A` 后缀匹配），优先级 = 一键配对写入的显式配对（`pairKey/pairPartnerScene/pairPartnerDoor`）＞ 跨场景自愈（`runtimePartnerScene`）＞ 门名推导；`DoorLinkAutoRepair`（Editor）可一键写入显式配对并归一化参数。取景参数（rtHeight/farClip/nearClip/preloadRadius/openingPath/mirrorU）直接序列化在 `PortalWindow` 上。
-- **门 `AnywhereDoor`**（挂在门板 `Cube` 上，八扇如上）：`IInteractable`，E 键开关；`SetOpen(open, scheduleAutoClose)` / `SetRespondToKey(bool)`（撤离锁门用）；动画 = 挥法 `spellWindup` → 旋转 `duration`（smoothstep）→ `spellOutro`。
+- **门 `AnywhereDoor`**（挂在门板 `Cube` 上，八扇如上）：`IInteractable`，E 键开关；`SetOpen(open, scheduleAutoClose)` / `SetRespondToKey(bool)`（水淹区入口锁死等门控用，已无撤离锁门）；动画 = 挥法 `spellWindup` → 旋转 `duration`（smoothstep）→ `spellOutro`。
 - **实时取景 `PortalWindow`**：把本门 `Cube.001` 的材质槽 `backSlot=0` 换成 `Custom/PortalPanelProj` 投影屏；偏心视锥相机渲染对面世界（渲染时隐藏对面门体全部 Renderer，防递归）；关门时换回原材质/暗板。
 - **穿行 `PortalWindow.TryCross()`**（LateUpdate）：
   - 触发：玩家在门平面法线上的带符号距离**跨过提前触发面**即传送；触发面在门根平面往接近侧偏 `crossPlaneLead = 0.25m`（≈面板前 0.2m，修「先穿模再传送」）；
@@ -127,16 +127,16 @@ Assets/Material/     FYP 自制材质
 - **物品栏显示规则（2026-12-09 全局约束，2026-12-10 修订）**：`Inventory` 与 `InventoryUI` 均挂在 `Assets/Prefab/player.prefab` 根对象上（2026-12-27 从 `SpecimenLab` 的 `WorldManager` 迁来），`InventoryUI` 运行时自建 `InventoryCanvas`，因此从任意场景直接 Play 都能看到五格。物品栏**永远只有五格**，不额外生成格子。探索道具占固定格位；空着的格子按顺序显示随身物料（废料 / 灭火器 / 异常物，同类合并 ×N），物料多于空位时最后一格显示“+N”。没拾取时五格全空，拾取后才有图标，丢下后图标消失。**新增拾取物的统一入口（2026-12-19 定式，别再手工改 InventoryUI）**：探索道具只在 `Assets/Scripts/Core/PlayerGear.cs` 的 `gearDefs` 目录登记一条 `GearDef { key, icon, displayName }` + 在拾取物里调用对应 `Acquire*`，`InventoryUI` 自动按 `icon` 去 `Assets/Resources/UI/Icons/<icon>.png` 加载并显示，**禁止再往 `InventoryUI.Build.cs` 手写 `slotIcons[...]`**；废料 / 异常物在拾取时传图标键（`AddScrap(icon,...)` / 固定 `floppy`）。图标文件用菜单 `FYP/UI/烘焙道具图标` 或 `ItemIconBaker` 渲染（新增图标记得同步加进 `BakeAll` 与 `InventoryArt.LoadIcon` 可读的目录）。图标缺失时 `InventoryUI` 会报错并用默认图标兜底，但**拾取后看不到图标 / 额外加格仍是缺陷**。
 - 回收商店（`Assets/Scripts/World/SalvageShop.cs`）：手电筒 / 扫描器 / 任务面板**只从商店购买**，点数来自废料 → 收容台回收（`SalvageLedger`）；实验室内挂 `InteractionLabel` 的 `shop` 物件是唯一入口。
 - **存档规则（2026-12-12 定式）**：
-  - 文件：`persistentDataPath/save_1.json … save_3.json`（三个档位，`SaveSystem.SlotCount = 3`；本机 = `%USERPROFILE%\AppData\LocalLow\DefaultCompany\1234\`）。旧的单档 `save.json` 首次访问时自动改名为 `save_1.json`（仅当 `save_1.json` 不存在）。分节登记：`SaveSystem.Register(ISaveSection)`，现有三节——`"core"`（装备持有 `PlayerGear` + 回收点数 `SalvageLedger`）、`"inventory"`（收容图鉴）、`"player"`（电量）。要存新状态 = 在**它所属的程序集**里写一个分节并在 `SubsystemRegistration` 登记；Core 不反向引用上层状态。设置另存 `settings.json`，与存档互不影响。
+  - 文件：`persistentDataPath/save_1.json … save_3.json`（三个档位，`SaveSystem.SlotCount = 3`；本机 = `%USERPROFILE%\AppData\LocalLow\DefaultCompany\1234\`）。旧的单档 `save.json` 首次访问时自动改名为 `save_1.json`（仅当 `save_1.json` 不存在）。分节登记：`SaveSystem.Register(ISaveSection)`，现有三节——`"core"`（装备持有 `PlayerGear` + 回收点数 `SalvageLedger` + 已结算遗留任务 `ContractSystem`）、`"inventory"`（收容图鉴）、`"player"`（电量）。要存新状态 = 在**它所属的程序集**里写一个分节并在 `SubsystemRegistration` 登记；Core 不反向引用上层状态。设置另存 `settings.json`，与存档互不影响。
   - **档位绑定（`SaveSystem.Slot` / `IsBound`）**：一局只属于一个档位。主菜单 `CONTINUE · SLOT N` 读该档并绑定、`NEW GAME · SLOT N` 清回开局并绑定；编辑器直接从任意场景 Play 是**未绑定**会话（`Slot = 0`），自动存档一律不写盘（曾经把空开局覆盖掉真存档，2026-12-12 实测）。暂停菜单 `SAVE PROGRESS` 走 `GameFlow.SaveNow()`：未绑定时落到档位 1 并从此绑定——手动保存是玩家的明确动作。
-  - **只存已落袋的进度 + 实时处境快照**：回收点数、装备持有、收容图鉴、电量、以及快照 `world` / `position` / `yaw` / `pitch` / `phase` / `playedSeconds`。**不存**：异世界内部状态（谜题 / 门 / 拾取物 / 张力 / 撤离窗口 / 换班钟）、随身未收容的东西（按规则本来就不保留）。读档后异世界按新的一局重新装载，但人放回保存时所在的世界与落点。
+  - **只存已落袋的进度 + 实时处境快照**：回收点数、装备持有、收容图鉴、已结算的遗留任务（`ContractSystem` 的 `completedIds`）、电量、以及快照 `world` / `position` / `yaw` / `pitch` / `phase` / `playedSeconds`。**不存**：异世界内部状态（谜题 / 门 / 拾取物 / 张力 / 换班钟）、随身未收容的东西（按规则本来就不保留）。读档后异世界按新的一局重新装载，但人放回保存时所在的世界与落点。
   - 自动存档：游玩期间每 30 秒（`GameFlow.TickAutoSave`）、回到实验室的上升沿、退出游戏时、`MAIN MENU` 离开前；写的都是**本局绑定的那个档位**（未绑定则 `SaveSystem.Write()` 返回 false，不写盘）。暂停菜单 `SAVE PROGRESS` 是手动档。**只有本局起始世界 = SpecimenLab 的会话才自动存**（`GameFlow.CanAutoSave`）——从异世界直接 Play 做测试不会碰正式存档，手动 `SAVE PROGRESS` 仍会写。
   - 整场景替换后必须调 `WorldLightIsolation.ResetSession()`（在 `GameFlow.OnSceneLoaded`）：否则该静态账本（`applied`/`homeBitsApplied`/`worldBits`）沿用上一局，`Sync()` 跳过 `ApplyHome`，新装的实验室灯带着默认 `cullingMask=-1` 照进异世界——实测读档后工厂夜班不再一片黑。
   - 读档 / 新游戏都先**整场景重装实验室**（玩家与 HUD 都住在起始世界，异世界随之卸掉），读档后 `GearComponents.Sync()` 按持有状态补挂道具组件；读档再由 `GameFlow.TickPlacementRestore()`（落位器）按 `SaveSystem.TakePlacement()` 快照把玩家送回保存时的世界与落点（经 `WorldStreamer.BeginRestore` 优先激活目标世界、`PlayerRef.Teleport` + `PlayerMovement.SetLook` 落位、`WorldStreamer.NotifyCrossed` 更新世界快照，`ResetAllCrossBaselines` 清门基准）。目标世界不可用或 20s 超时则退回实验室出生点。开局部署的黑幕会等落位完成才淡入（`GameFlow.RestorePending`）。已知且有意保留：异世界里的免费测试拾取物会随世界重载重新出现。
   - 删档 = 主菜单 `ARCHIVE` 子页里删对应档位（`SaveSystem.Delete(slot)`）；删空后该行副行显示 `SLOT n · EMPTY` 并变回 `NEW GAME`。删档不动 `settings.json`，也不动其他档位。
 - **暂停**：`GamePause`（Core 静态闸门）冻结 `Time.timeScale`、`AudioListener.pause`；**凡是直接读 `Input` 的脚本都要在开头 `if (GamePause.Paused) return;`**（只把时间归零挡不住按键）。新增输入点时照抄。指针的放出 / 锁回只由暂停菜单和回收商店管。
 - **相机视野（FOV）只有一个写入者**：`GameFlow.Update` **每帧**调 `GameSettings.ApplyFov()` 把设置里的视野写回玩家相机。局部"推镜头"（如 Metro 街机游玩时收窄视野）**不要直接写 `cam.fieldOfView`**（下一帧就被冲回去），改写 `GameSettings.FovScale`（默认 1，`ApplyFov` 会乘进目标值；用完设回 1）。
-- **UI 视觉语言（2026-12-19 重画：机体装甲 + 机器视觉）**：屏幕是机器人自己的视觉系统，所以 UI 画成**它身上的零件**——面板 = 装甲板（`CrtChassis.Plate`：炭钢底 + 上下板厚倒角 + 内嵌暗缝 + 机柜网格 `CrtTheme.Scan` + 四角铆钉 + **双线**切角框 `CrtTheme.Frame`），标题带 = 铭牌（`CrtChassis.Nameplate`：冷青竖标 + 散热格栅 + 状态灯），按钮悬停 = 一对机械卡爪夹上来（`CrtChassis.Clamps`），不是"发光"。配色不变：冷白刻印字 `Ink` / **冷青光学色** `Done` / 烧橙 `Warn` / 锈红 `Danger`（**主色禁用暖黄/琥珀**，橙只作警示）。`CrtTheme.Panel` / `LightPanel` 已按此实现，HUD 面板、订单板、残档窗、播报、暂停与设置、交互标签全部继承。回收商店是全屏机构报表式列表。
+- **UI 视觉语言（2026-12-19 重画：机体装甲 + 机器视觉）**：屏幕是机器人自己的视觉系统，所以 UI 画成**它身上的零件**——面板 = 装甲板（`CrtChassis.Plate`：炭钢底 + 上下板厚倒角 + 内嵌暗缝 + 机柜网格 `CrtTheme.Scan` + 四角铆钉 + **双线**切角框 `CrtTheme.Frame`），标题带 = 铭牌（`CrtChassis.Nameplate`：冷青竖标 + 散热格栅 + 状态灯），按钮悬停 = 一对机械卡爪夹上来（`CrtChassis.Clamps`），不是"发光"。配色不变：冷白刻印字 `Ink` / **冷青光学色** `Done` / 烧橙 `Warn` / 锈红 `Danger`（**主色禁用暖黄/琥珀**，橙只作警示）。`CrtTheme.Panel` / `LightPanel` 已按此实现，HUD 面板、任务提示板、残档窗、播报、暂停与设置、交互标签全部继承。回收商店是全屏机构报表式列表。
   - **动效基础设施（2026-12-19，用户明确"动效满意"，改 UI 别把动效改没了）**：`Core/UiMotion`（按键指数平滑 `To` / 入场进度 `Progress` / 翻转检测 `SetFlag` / 错峰 `Stagger`，全部 unscaled，暂停时照常播；**键名由调用方拼，同一屏内不重名**）+ `Core/UiFx`（斜纹 `Hazard`、扫光 `Sweep`、扫描线 `ScanLine`、示波线 `Wave`、刻度尺 `Ruler`、点阵环 / 扫描臂、浮尘、面板开机 `PanelBoot` / 遮罩 `Veil`）。已接线：按钮悬停平滑 + 进入瞬间扫光 + 按下回弹；主菜单入场（标题逐字打出、按钮错峰滑入、扫描终端主图开机）；暂停菜单 / 主菜单各模态页换页时的面板开机；滑条显示值平滑。**逐帧变化的透明度一律走 `GUI.color`，不要逐帧改颜色去建 `GUIStyle`**（样式按颜色缓存，会被撑爆）。
   - **主菜单主图 = 手持扫描终端**（`MainMenu.DrawScannerArt`）：装甲外壳 + 上下滚动斜纹带 + 镜筒（点阵环 + 切角镜座 + 扫描臂 + 回波点）+ 示波窗 + 刻度游标 + 传感桅杆 / 两侧关节模块 / 底部线缆。**不画门**（主题是《致命公司》那一路的工业终端，不是"门缝透光"）。
   - **机器人第一视角层**（`Core/RobotVisor`）：上下导轨带端板螺栓 + 对走的扫描游标 + 四角 L 形支架 + 左右关节臂 + 左下机体钢印 `noname // 机体`（玩家 = AI 机器人 noname，FYP-07 编号已弃用，见 `design/narrative/canon.md`）；遥测仍只留右下两行（方位 / 速度）。电量块 = 能源舱（装甲底板 + 铆钉 + 电池图标 + 百分比 + 冲刺/跳跃图标 + 蓄力刻度 + 底部状态线左端压状态色），**不画长条**。
@@ -144,8 +144,8 @@ Assets/Material/     FYP 自制材质
   - **字距规则（2026-12-16 第二轮）**：中文 0.4、英文按钮标签 1.2、副行 0.6、小代号 1.8~2.6；**禁止**再出现"每个字都拉开 2.4+ 的全大写英文"（那是最强的 AI 海报感来源）。分隔一律用 `CrtTheme.Rule`（两端渐隐 1px），不用贯穿整行的实线。
   - **实心感 = 粗体 + 深色投影（2026-12-16）**：标题、按钮主标签、面板标题、交互提示一律 bold（`CrtTheme.Style(..., bold:true)`，动态字体由 Unity 合成粗体），并加一层 1~2px 近黑投影（`CrtTheme.Tracked(..., shadow:true)` 或 `CrtTheme.Label(...)`）。参照《致命公司》：先把字"立"在画面上，再谈排版；细体 + 低对比是"AI 稿"的观感来源。
   - 主菜单档位行左侧带 `01/02/03` 序号（打字机字体、暗色），形成不对称起点；右键档位行 = 删档确认框（`MainMenu` 的 `Confirm.Delete`），ARCHIVE 页也走同一个确认，删除只有这一条路径。**开局部署 / 门阈校准装载页 = 纯视觉遮蔽**（`ThresholdLoadScreen`：整屏压黑；正中 60 段光学环——已完成的段随进度点亮、白色扫描头独立绕圈；环下细进度条；**不显示任何文字 / 世界名 / 百分比**，避免破坏代入感；**开局部署至少显示 4.5 秒**（`StartupDeployment.MinBootSeconds`），世界装得快也让启动动画读得出来）。**开局收尾必须走 `ThresholdLoadScreen.Reveal(秒)`**：黑幕保持不透明，再用 2.2 秒 smoothstep 单调节奏亮到游戏画面（**不做任何亮度抖动/闪烁**——8Hz 上电闪烁实测被玩家读成"画面在闪，像出故障"），`Hide()` 直接撤黑幕会把画面硬切，属缺陷。电量 HUD 见上一条（能源舱 = 装甲底板 + 电池图标 + 百分比 + 机能图标 + 蓄力刻度 + 状态线），**不画长条**。
-- **机器人第一视角层 = `Core/RobotVisor`（2026-12-16）**：自动生成、`DefaultExecutionOrder(-100)`（**比所有 HUD 先画**，电量块/准心/提示条/目标框都压在它之上）。只画视窗上下边轨与等分刻度、四角光学角标、开机自检打字机（每次 Play 一次，3 秒淡出）。**遥测只留右下两行**：方位、速度（坐标 / 视场 / 系统标识 / 张力 / 锚定仪表 / 横向扫掠线都已按需求撤掉——重复读数只会糊屏）。版面分区：左上 = 电量块，右上 = 订单板 / 值班播报 / 异常物计数。暂停 / 回收商店 / 装载页接管界面时整体收起。交互物由 `InteractionRunner.DrawTarget` 画成**投影到物体身上的目标框**（四角括号 + 中心十字 + 引线 + `[E] 文案` 与距离读数），出画面才退回中下提示条；**框的锚点取交互物及子物体渲染器的包围盒中心**（门的交互锚点在门根/贴地，直接投影会把框画到门槛上），每 0.25s 复算一次以跟上门板开合。准心受机体供电驱动：`Crosshair.SetSignal(0~1)` 只由 `BatterySystem` 每帧写，供电见底时准心变暗并掉帧闪烁。
-- **UI 文案与排版规则（2026-12-16 定式，方案 = A 终端档案 Terminal Dossier）**：**主菜单全英文**（含从主菜单进入的设置页：`MenuUi.SettingsPage(panel, false)`）；**游戏内全部中文**——HUD、交互提示、回收商店、订单板、值班播报、暂停菜单与暂停里的设置页。字体：正文/标签默认 `CrtTheme.Cjk`（NotoSansMonoCJKsc，中英文都能排）；`pixel:true` = ShareTechMono（只给纯英文小件）；`display:true` = BebasNeue（只给英文标题，**中文会掉字形，禁止**）；`CrtTheme.HasCjk` 按文案内容自动选族（`Panel`/`LightPanel` 标题、`MenuUi` 标签都已这么做）。按钮 = **无边框文字行**（`MenuUi.Button`：常态只有一条随文字收窄的淡分隔细线，悬停铺低透明度柔光 + 线转冰川青 + 文字提亮；点击热区仍是整行；成组按钮先 `MenuUi.FitWidth` 取本组最大宽度再统一传第 5 个参数）；列表项用 `MenuUi.LinkRow`。行高 48 / 行距 18（`MenuUi.RowH/RowGap`），别把按钮贴在一起、也别用方方正正的长条底板。⚠️ ShareTechMono **没有 CJK 与 `→ ✓ ─ 「」《》` 字形**：中文串一律走 Noto（可用全角标点与 `✓ ─ ▓`），纯英文串避开 `→`。
+- **机器人第一视角层 = `Core/RobotVisor`（2026-12-16）**：自动生成、`DefaultExecutionOrder(-100)`（**比所有 HUD 先画**，电量块/准心/提示条/目标框都压在它之上）。只画视窗上下边轨与等分刻度、四角光学角标、开机自检打字机（每次 Play 一次，3 秒淡出）。**遥测只留右下两行**：方位、速度（坐标 / 视场 / 系统标识 / 张力 / 锚定仪表 / 横向扫掠线都已按需求撤掉——重复读数只会糊屏）。版面分区：左上 = 电量块，右上 = 任务提示板 / 值班播报 / 异常物计数。暂停 / 回收商店 / 装载页接管界面时整体收起。交互物由 `InteractionRunner.DrawTarget` 画成**投影到物体身上的目标框**（四角括号 + 中心十字 + 引线 + `[E] 文案` 与距离读数），出画面才退回中下提示条；**框的锚点取交互物及子物体渲染器的包围盒中心**（门的交互锚点在门根/贴地，直接投影会把框画到门槛上），每 0.25s 复算一次以跟上门板开合。准心受机体供电驱动：`Crosshair.SetSignal(0~1)` 只由 `BatterySystem` 每帧写，供电见底时准心变暗并掉帧闪烁。
+- **UI 文案与排版规则（2026-12-16 定式，方案 = A 终端档案 Terminal Dossier）**：**主菜单全英文**（含从主菜单进入的设置页：`MenuUi.SettingsPage(panel, false)`）；**游戏内全部中文**——HUD、交互提示、回收商店、任务提示板、值班播报、暂停菜单与暂停里的设置页。字体：正文/标签默认 `CrtTheme.Cjk`（NotoSansMonoCJKsc，中英文都能排）；`pixel:true` = ShareTechMono（只给纯英文小件）；`display:true` = BebasNeue（只给英文标题，**中文会掉字形，禁止**）；`CrtTheme.HasCjk` 按文案内容自动选族（`Panel`/`LightPanel` 标题、`MenuUi` 标签都已这么做）。按钮 = **无边框文字行**（`MenuUi.Button`：常态只有一条随文字收窄的淡分隔细线，悬停铺低透明度柔光 + 线转冰川青 + 文字提亮；点击热区仍是整行；成组按钮先 `MenuUi.FitWidth` 取本组最大宽度再统一传第 5 个参数）；列表项用 `MenuUi.LinkRow`。行高 48 / 行距 18（`MenuUi.RowH/RowGap`），别把按钮贴在一起、也别用方方正正的长条底板。⚠️ ShareTechMono **没有 CJK 与 `→ ✓ ─ 「」《》` 字形**：中文串一律走 Noto（可用全角标点与 `✓ ─ ▓`），纯英文串避开 `→`。
 
 ## 5. 验收与自检（动传送相关必做）
 
@@ -208,7 +208,7 @@ return ok + " :: " + (string)args[0];
 17. **用 MCP 测菜单点击**：向 Game 视图发合成鼠标事件可行——`Resources.FindObjectsOfTypeAll<EditorWindow>()` 里取类型名 `UnityEditor.GameView` 的窗口；游戏像素 → 窗口坐标 = 私有属性 `targetInParent`（反射读）的 `position + (x, y)`；`gv.SendEvent(new Event { type = MouseDown, button = 0, mousePosition = … })`。⚠️ **相邻事件要隔开约 20 个编辑器帧**（`EditorApplication.update` 里计数），同一帧或逐帧连发会被编辑器丢弃；`MouseDrag` 同理可发。**键盘事件送不进 `Input`**（Esc 之类只能反射调方法，或由人实测）。日志里"发完立刻读状态"读到的是**上一个事件**的结果。
 18. **Unity 在后台时锁指针报 `Failed to confine the cursor - ClipCursor failed: 拒绝访问。`**：引擎自己打的 error，只在编辑器不在前台时出现（MCP 自动化 Play 的常态），前台手动 Play 不会；与脚本无关，`Cursor.lockState` 照样报 Locked。
 19. **Console 开了 Collapse**：内容相同的日志被合并成一条——世界第二次预载时 `[WorldStreamer] 开始预载世界 …` 不再显示。别据此断定"没执行"，要看带时间 / 帧号的日志或直接读状态。
-20. **场景切换类操作别用 `GameFlow` 之外的写法**：直接 `SceneManager.LoadScene` 会留下上一局的装卸记账、`WorldPresence`、张力 / 撤离窗口等静态状态（主菜单里张力导演会继续跑）。一律走 `GameFlow.StartNewGame / LoadSavedGame / GoToMenu`。
+20. **场景切换类操作别用 `GameFlow` 之外的写法**：直接 `SceneManager.LoadScene` 会留下上一局的装卸记账、`WorldPresence`、张力等静态状态（主菜单里张力导演会继续跑）。一律走 `GameFlow.StartNewGame / LoadSavedGame / GoToMenu`。
 21. **用编辑器脚本 `new Material(Standard)` 创建的材质，`_EMISSION` 关键字会被反复剥掉**（2026-12-20 实测；`metro_materials.json` 管线出的 MC_LampCyan 等不受影响）：① `SetTexture` / `SetColor` 之后存盘会被剥；② 每次脚本重编译 / 重导入，内存里也会丢，之后任何一次 `SaveAssets` 就把剥掉的状态写进文件。Metro 末班头灯「黑方块」的根因就是创建时开了关键字、随后 `SetTexture(_EmissionMap)` 又抹了。对策：编辑器脚本改这类材质时**关键字放最后开**、判断用 `shaderKeywords` 列表（`IsKeywordEnabled` 连全局状态一起算，会误判成"已开"）；使用方加运行时 `EnableKeyword` 兜底（`MetroLastArrival` / `MetroClockAnomaly` / `MetroPoweredReveal` / `PowerCabinet`——**兜底只碰 `MC_` 自制材质**，glTFast 导入的 `MetroWire_*` 等是和归途门共用的共享材质，开了关键字门会自发光）；**提交前重新核对一遍文件**。
 22. **改 `Flashlight.cs` 的序列化默认值不会影响实验室里的玩家**：`SpecimenLab.unity` 的 `player` 上有一个**场景级新增**的 Flashlight 组件，序列化着开角 / 强度 / 近身补光的旧值；Metro 场景的玩家没有这个组件、由 `GearComponents.Sync()` 运行时补挂（用类默认值）——两个世界看到的手电会不一样。改默认值后在 SpecimenLab 场景跑菜单 `FYP/Metro/走查修复(2026-12-20)/11 玩家手电参数同步到类默认值`。
 23. **`PlayerInputGate` 是一个全局布尔、没有引用计数——谁 `Set(true)` 冻人，谁关闭时就必须还原**（记下 `hadLockBefore`、关的时候 `Set(hadLockBefore)`）。2026-12-20 实测：残档阅读窗 `ArchiveReader` 按 E 关窗的分支只置空了 `entry`，而它每帧都在 `Set(true)`，关窗后没人解开 → 读任何残档后人物都卡死（用户在南端堆梯旁读「配电纸条」时撞上）。新增任何"打开面板 + 锁输入"的界面，关闭分支一律走带还原的方法，别手写 `xxx = null`。
@@ -218,7 +218,7 @@ return ok + " :: " + (string)args[0];
 
 **待办（按优先级）**
 
-1. 玩家实测主菜单 / 暂停 / 设置 / 存读档（2026-12-12 新，步骤见 HANDOVER §3 第 7 条；重点是编辑器里按 Esc 的手感与失焦自动暂停是否合意），连同 2026-12-16 的 UI 英文化与居中排版一起看：标题 `门后领域 / THE BEYOND`、档位按钮两行居中、商店/订单板/暂停面板文案是否仍有漏翻或方框
+1. 玩家实测主菜单 / 暂停 / 设置 / 存读档（2026-12-12 新，步骤见 HANDOVER §3 第 7 条；重点是编辑器里按 Esc 的手感与失焦自动暂停是否合意），连同 2026-12-16 的 UI 英文化与居中排版一起看：标题 `门后领域 / THE BEYOND`、档位按钮两行居中、商店/任务提示板/暂停面板文案是否仍有漏翻或方框
 2. 玩家实测 Metro + 工厂昼夜闭环 + 三世界门动线
 3. 工厂时空切换关卡（用户 2026-12-12 提出设计）：设计稿在 `production/levels/factory-time-shift/design-manual-shift.md`（主动换班版；同目录 `layout.md` 是强制换班时代的旧稿）——待评审 §13 的六个拍板项，之后按 §11 三步搭建
 4. 水淹区玩法闭环（下一个大项）

@@ -1,11 +1,11 @@
 using UnityEngine;
 
 /// <summary>
-/// 主线全部交差后的终局结算（World，运行时自建常驻）。
+/// 五条旧系统遗留任务全部结算后的终局总账（World，运行时自建常驻）。
 ///
-/// 触发：<see cref="ContractSystem.OnChainCompleted"/>——只在最后一张委托被
-/// <see cref="ContractSystem.TryClaim"/> 交差成功的那一刻触发一次；读档还原已完成进度不会触发
-/// （所以读一个"主线已完成"的旧档不会莫名其妙再弹一次结算）。
+/// 触发：<see cref="ContractSystem.OnChainCompleted"/>——只在最后一条遗留任务被
+/// <see cref="ContractSystem.Evaluate"/> 自动核验入账的那一刻触发一次；读档还原已完成进度不会触发
+/// （所以读一个"已全部结算"的旧档不会莫名其妙再弹一次结算）。
 ///
 /// 交互：全屏终端结算 + 两个出口——「继续探索」（关掉面板、留在层域里继续回收与整理）与
 /// 「返回主菜单」（走 <see cref="GameFlow.GoToMenu"/>，保持整场景切换只有 GameFlow 一个入口）。
@@ -60,7 +60,7 @@ public class EndingSequence : MonoBehaviour
         Close();
     }
 
-    /// <summary>新游戏 / 读回未完成进度后，允许下一次「全部交差」再结算一次。</summary>
+    /// <summary>新游戏 / 读回未完成进度后，允许下一次「全部结算」再结算一次。</summary>
     private void HandleContractChanged()
     {
         if (ContractSystem.CompletedCount < ContractSystem.TotalCount) shownThisRun = false;
@@ -137,7 +137,7 @@ public class EndingSequence : MonoBehaviour
 
     private static string[] StatLabels =
     {
-        "主线委托", "值班时长", "回收废料", "回收点数结余", "机体改装", "应急电芯"
+        "遗留任务", "值班时长", "回收废料", "回收点数结余", "机体改装", "应急电芯"
     };
 
     private static string[] StatValues()
@@ -202,7 +202,7 @@ public class EndingSequence : MonoBehaviour
         // ── 标题 ──
         if (t >= TitleDelay)
         {
-            CrtTheme.Tracked(new Rect(x, y, colW, CrtTheme.Px(44f)), "主线委托全部交差",
+            CrtTheme.Tracked(new Rect(x, y, colW, CrtTheme.Px(44f)), "遗留任务全部结算",
                 CrtTheme.Style(30, CrtTheme.Ink, false, false, TextAnchor.MiddleLeft, false, true), 0.6f, TextAnchor.MiddleLeft, true);
         }
         y += CrtTheme.Px(52f);
@@ -214,7 +214,7 @@ public class EndingSequence : MonoBehaviour
         // ── 正文（逐字打出）──
         if (t >= BodyDelay)
         {
-            const string body = "门阈状态稳定。旧系统已没有下一张委托要派——你可以继续在层域里回收、整理收容档案，或者就此收工。";
+            const string body = "门阈状态稳定。旧系统遗留的任务已全部核销——你可以继续在层域里回收、整理收容档案，或者就此收工。";
             GUI.Label(new Rect(x, y, colW * 0.94f, CrtTheme.Px(56f)),
                 CrtTheme.Reveal(body, t - BodyDelay, 46f),
                 CrtTheme.Style(14, CrtTheme.InkDim, true, false, TextAnchor.UpperLeft));

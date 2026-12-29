@@ -75,7 +75,7 @@
 
 | 道具 | 世界 | 故事钩子 | asset id | 三角面 | 尺寸 (mm) |
 |---|---|---|---|---|---|
-| **逆走挂钟** | Metro | 钟从 1987 年倒着走，但报时是准的——玩家会开始不敢相信撤离倒计时 | `wall_clock` | **3658** | 320.5 × 47.2 × 320.5 |
+| **逆走挂钟** | Metro | 钟从 1987 年倒着走，但报时是准的——玩家会开始不敢相信站钟报时 | `wall_clock` | **3658** | 320.5 × 47.2 × 320.5 |
 | **背影 CRT** | 工厂·昼 | 断电的监视器，屏幕里永远有人背对镜头坐着；你绕到侧面，他也跟着转 | `television_02` | **2310** | 399.8 × 350.2 × 411.4 |
 | **多一人的合影** | 水淹区 | 相框里 7 个人，值班表上这个班组只有 6 人；回头再看会变 | `standing_picture_frame_02` | **2986** | 216.9 × 102.3 × 266.4 |
 | **复读磁带** | 工厂·夜 | 同一句"……你终于来了"，每播一次语气更不耐烦 | `cassette_player` | **4830** | 129.5 × 48.9 × 236.8 |
@@ -172,7 +172,7 @@ z44 #...#..........#..#.
 | **Kenney UI Audio**（50） | https://kenney.nl/assets/ui-audio | CC0 | 未标 | `OrderBoard` Tab 展开、背包切换 |
 | **Kenney Impact Sounds**（130） | https://kenney.nl/assets/impact-sounds | CC0 | 未标 | 关门闷响、金属撞击、脚步底层 |
 | **Kenney Sci-Fi Sounds**（70） | https://kenney.nl/assets/sci-fi-sounds | CC0 | 未标 | 万用表蜂鸣、闸刀、线缆插拔 |
-| **OGA · Door Open, Door Close Set** | https://opengameart.org/content/door-open-door-close-set | CC0 | **3.3 MB** | `AnywhereDoor.SetOpen()` 开/关（对齐 0.8s 动画）、`ExtractionTimer` 锁门 |
+| **OGA · Door Open, Door Close Set** | https://opengameart.org/content/door-open-door-close-set | CC0 | **3.3 MB** | `AnywhereDoor.SetOpen()` 开/关（对齐 0.8s 动画） |
 | **OGA · 87 Clickety Clips** | https://opengameart.org/content/87-clickety-clips | CC0 | **3.8 MB** | 配电室闸刀、手电筒 F 开关、旋钮 |
 | **OGA · Atmospheric Interaction Pack**（43） | https://opengameart.org/content/atmospheric-interaction-sound-pack | CC0 | **8.7 MB** | 报错/确认/警告语义音 |
 | **OGA · Different Steps**（8） | https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud | CC0 | **77.7 KB** | 脚步基础层（石/木/砾石） |
