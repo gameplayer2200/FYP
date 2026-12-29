@@ -33,9 +33,9 @@
 ## 3. 状态机与每帧流程
 
 ```
-Patrol ──怀疑值满 1──> Chase ──丢视线超过 loseSightTime──> Search ──超时──> Patrol
-                          ↑                                    │
-                          └──── 搜索中再次看见（确认更快）──────┘
+Patrol ──怀疑值满 1──> Chase ──丢视线超过 loseSightTime（1 s）──> Patrol
+  ↑                                    │
+  └── Search 超时（听到声音 / 二维相位 / 搜索中再次看见：确认更快 → Chase）
 ```
 
 `Update()` 的执行顺序（**这个顺序是有意义的，别打乱**）：
@@ -43,7 +43,7 @@ Patrol ──怀疑值满 1──> Chase ──丢视线超过 loseSightTime─�
 1. `CanSeePlayer(out point)` —— 只负责「这一帧看不看得见」，**不再直接触发追击**；
    看得见就刷新 `lastSeenAt` / `lastSeenPosition`（视觉记忆，听觉不会覆盖它）。
 2. `TickSuspicion(canSee)` —— 累积/衰减怀疑值，满了才 `EnterChase()`。
-3. 按状态分发：`Chase`（丢视线超时 → `EnterSearch(lastSeenPosition, searchDuration)`）/ `Search` / `Patrol`。
+3. 按状态分发：`Chase`（丢视线超过 `loseSightTime`（1 s）→ `EnterPatrol()`，停止追击、继续巡逻）/ `Search` / `Patrol`。
 4. `TickAnimation()` / `TickFootOffset()` / `TickAudio()`。
 
 三个状态的职责：
@@ -51,7 +51,7 @@ Patrol ──怀疑值满 1──> Chase ──丢视线超过 loseSightTime─�
 | 状态 | 行为 | 速度 |
 |---|---|---|
 | `Patrol` | 漫游（`TickRoam`）或按巡逻点巡回（`TickPatrol`）；到点停下张望 `waypointPause` 秒 | `patrolSpeed` 1.6 |
-| `Search` | 走到「最后看见玩家的位置 / 声音来源」，到了就原地左右扫视（`LookAround`，±55°、90°/s）；`searchDuration` 秒后回巡逻 | `chaseSpeed × searchSpeedScale` ≈ 2.24 |
+| `Search` | 走到「声音来源 / 二维相位时最后看见的位置」，到了就原地左右扫视（`LookAround`，±55°、90°/s）；`searchDurationFromNoise` 秒后回巡逻；搜索中再看见玩家确认速度 ×2.5 | `chaseSpeed × searchSpeedScale` ≈ 2.24 |
 | `Chase` | 每 `repathInterval` 秒重设一次目标（不是每帧 `SetDestination`，防路径抖动）；进 `attackRange` 停下挥击 | `chaseSpeed` 3.2 |
 
 ---
@@ -171,7 +171,7 @@ legacy `Animation`（不是 Animator），四个可用剪辑：`Idle` 3.75 s / `
 | 巡逻 | `patrolSpeed` / `chaseSpeed` | 1.6 / 3.2 | = 玩家走 2 / 跑 4 的 **0.8 倍**（走路的玩家会被追上，奔跑的能甩开） |
 | 感知 | `viewDistance` / `viewAngle` | 35 / 70 | 只发现正前方 ±35° |
 | 感知 | `proximityRadius` | 5 | 圈内不看角度（背后也能发现） |
-| 感知 | `loseSightTime` / `giveUpDistance` | 3 / 50 | 丢视线 3 s 转搜索；距离超 50 m 直接放弃 |
+| 感知 | `loseSightTime` / `giveUpDistance` | 1 / 50 | 丢视线 1 s 停止追击、回巡逻（不进搜索）；距离超 50 m 直接放弃 |
 | 感知 | `detectTimeNear` / `detectTimeFar` | 0.6 / 2.2 | 发现耗时（近 / 远） |
 | 搜索 | `searchDuration` / `searchSpeedScale` | 7 / 0.7 | 搜索时长 / 速度比例 |
 | 听觉 | `hearRange` / `hearMinLoudness` | 18 / 0.25 | 响度 1.0 传 18 m；0.25 以下忽略 |
@@ -198,7 +198,7 @@ legacy `Animation`（不是 Animator），四个可用剪辑：`Idle` 3.75 s / `
 5. **补烘暴走卡顿** —— 见 §5，`PathPartial` 也触发补烘 → 每次追击连烘 3 次；改成只在目标超范围时补烘 + 节流。
 6. **0 帧锁定 / 丢人就原地漫游** —— 加了怀疑值累积、`Search` 状态与「去最后可见点环视」。
 7. **隔墙掉电** —— `AttackHitRoutine` 前摇结束时**复核距离（≤ attackRange×1.3）+ 视线**，跑开或躲掩体后不掉电。
-8. **进房间后追不到（Turn 8 之前）** —— 旧的 `loseSightTime` 一到就 `EnterPatrol`，现在先去最后可见点搜索 7 s。
+8. **进房间后追不到（Turn 8 之前）** —— 2026-12-29 按玩家要求改回：丢视线超过 `loseSightTime`（1 s）直接 `EnterPatrol()`（停止追击、继续巡逻），不再进 `Search` 搜 7 s；`Search` 只由噪音（`searchDurationFromNoise` 5 s）与二维相位（`EnterSearch(..., 1f)`）触发。
 
 ---
 
@@ -231,9 +231,15 @@ legacy `Animation`（不是 Animator），四个可用剪辑：`Idle` 3.75 s / `
 - 编辑器失焦时 Play 不推进，测试要么聚焦窗口，要么反射手动驱动 `Update`。
 
 **已跑过的验证记录**（Flooded_Grounds 场景、两只实例）：
-发现 26 m 处约 1.9 s 锁定 → 追到 6.9 m；丢视线 3 s 转 `Search` 并走到最后可见点、原地环视、7 s 后回 `Patrol`；
+发现 26 m 处约 1.9 s 锁定 → 追到 6.9 m；丢视线 1 s 后停止追击、直接回 `Patrol`；
 `NoiseBus.Emit` 0.6 响度 9.4 m 外 → `Search`（目标点精确等于噪音点），0.2 响度与 30 m 外均被忽略；
 挥击前摇中把玩家瞬移 6 m 外 → 电量 30 掉到 0 之外**没有掉电**（复核拦截生效）；控制台 0 error。
+
+**2026-12-29 水淹区正式投放（3 只）**：`Flooded_Grounds.unity` 摆了三只 `GhoulEnemy` 根对象——
+`Ghoul_East @ (580, 2150.39, 478)`、`Ghoul_West @ (430, 2150.41, 540)`、`Ghoul_South @ (510, 2150.39, 570)`（均 Terrain 开阔地，离入口砖房 98~166 m）。
+`EnemyGhoul` 里没有水位/水的任何逻辑、水面本身无 Collider → **水中照常移动**（实测高水位 2156.2 淹没一层时 patrol 仍 1.6 m/s、Chase 3.2 m/s）。
+运行时 NavMesh 烘焙覆盖 150×150（中心 ≈ 506.7, 529.3，sources 1522）。实测 10 m 内 1.3 s 由 `Patrol` 转 `Chase`，
+贴身每 2.2 s 一次 20 伤（100→80→60→40→20→0 瘫倒），重生到 418.70/2151.72/442.70 后敌人回 `Patrol`；控制台 0 error。
 
 ---
 

@@ -100,7 +100,7 @@ Assets/Material/     FYP 自制材质
   - SpecimenLab：`anywhere-door-Metro` @ (3.78, −1023.98, 5.14)、`anywhere-door-Factory` @ (6.17, −1024, −4.34)（实验室内容根对象 `SpecimenLab` 整体在 y=−1024，门根落地；旧文写的 y≈0 与现值正好差 −1024，是整世界下移前的值）；
   - Metro：`anywhere-door-Metro-A` @ (−46.244, **94.031**, 133.874)，yaw 180（**Metro 世界整体抬高 +93.9**，根对象 `__EA_ART__`/`__EA_SYSTEM__`/`MetroGameplay` 均在 y≈93.9）。⚠️ 旧值 (−47.89, 94.03, 132.69) **不是门**：那是门旁 `MetroGameplay/DoorBeaconLight`（常亮暖黄点光，世界 (−47.9, 97.3, 132.7)）的 x/z，按旧值找门会找到信标灯；
   - Factory：`anywhere-door-Factory-A`（回实验室）、`anywhere-door-Flooded-Grounds`（去水淹区）——坐标未在 2026-12-22 复核，以场景为准；
-  - Flooded_Grounds：`anywhere-door-Flooded-Grounds-A` @ (402, 2147.83, 330)（内容整体抬高 y+2134，地面 ≈2147.81）；
+  - Flooded_Grounds：`anywhere-door-Flooded-Grounds-A` @ (418.70, 2152.85, 440.75)，yaw 180（2026-12-29 从温室挪到西南砖房 `IndBuilding2` 门口；内容整体抬高 y+2134，门口平台 2152.63、门前台阶坡到 2152.4 后接地 2151.63）；同址：锁孔 `Flooded_Keyhole` @ (417.30, 2152.71, 441.00)、瘫倒重生点 `Flooded_RespawnPoint` @ (418.70, 2151.72, 442.70) yaw 180；
   - **门后必须留 ≥4.5m 净空**：取景相机在对门后方 ≈ 玩家到门的距离处，门后贴墙会取景进墙内（门洞一片扁平纯色）。
 - 门洞 ≈ 1.225 × 2.106 m；`Cube.001` 两个材质槽：**槽 0 = 门洞内板（投影屏，必须填 0）**；槽 1 = 门框环（填 1 会「门框消失」）。
 - `PortalWindow` 取景参数默认值（原 WorldLink 兜底值，现直接序列化在门上）：`mapYaw180` 运行时恒推导为 180°、`mirrorU=0`、`rtHeight=720`、`openingPath=Cube.001/Plane`、`preloadRadius=15`（MaxLoadedWorlds=5 兜住总量）。

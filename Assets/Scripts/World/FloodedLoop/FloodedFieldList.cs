@@ -169,14 +169,14 @@ public class FloodedFieldList : MonoBehaviour
         if (!doorLocked)
         {
             targetName = DoorObjectName;
-            return "锁已经开了——推开温室一层的门离开水淹区";
+            return "锁已经开了——推开砖房门口的传送门离开水淹区";
         }
 
         // 一层已经齐膝：先把水位打下去，别让玩家泡在水里硬闯
         if (flooded && !FloodedPumpState.PumpStarted)
         {
-            if (!FloodedPumpState.HasFuse) { targetName = "Flooded_PumpFuse"; return "水漫上一层了——先去二层北露台桌上拿保险丝"; }
-            if (!FloodedPumpState.PowerOn) { targetName = "Flooded_PumpBreaker"; return "去二层北墙的配电箱，装好保险丝再合闸"; }
+            if (!FloodedPumpState.HasFuse) { targetName = "Flooded_PumpFuse"; return "水漫上一层了——先去主楼二层北露台桌上拿保险丝"; }
+            if (!FloodedPumpState.PowerOn) { targetName = "Flooded_PumpBreaker"; return "去主楼二层北墙的配电箱，装好保险丝再合闸"; }
             if (!FloodedPumpState.BypassClosed) { targetName = "Flooded_BypassValve"; return "去二层南卧两床之间，关掉旁通阀"; }
             targetName = "Flooded_DrainValve";
             return "去二层楼梯口，转起排水手轮";
@@ -193,7 +193,7 @@ public class FloodedFieldList : MonoBehaviour
         if (!FloodedLoopState.SafeOpened) { targetName = "Flooded_Safe"; return "回温室一层，用工具和燃料打开保险箱"; }
         if (!FloodedLoopState.HasKey) { targetName = "Flooded_Key"; return "从保险箱里取出钥匙"; }
         targetName = "Flooded_Keyhole";
-        return "把钥匙插进温室一层的锁孔";
+        return "把钥匙插进砖房门口的锁孔";
     }
 
     /// <summary>目标物相对玩家的距离与转向（水淹区「地图有点大」的指引）。</summary>
@@ -225,11 +225,7 @@ public class FloodedFieldList : MonoBehaviour
         if (instance != null && instance != this) return;
         if (!inWorld || gated) return;
 
-        if (!visible)
-        {
-            DrawTabHint();
-            return;
-        }
+        if (!visible) return;
         if (!hasModel) return;
 
         BuildRows();
@@ -270,18 +266,6 @@ public class FloodedFieldList : MonoBehaviour
             "松开 TAB 关闭  ·  继续按住可实时更新", CrtTheme.Style(11, CrtTheme.InkFaint, false));
     }
 
-    private static void DrawTabHint()
-    {
-        GUIStyle st = CrtTheme.Style(12, CrtTheme.Ink, false, false, TextAnchor.MiddleCenter);
-        float w = CrtTheme.Px(230f);
-        float h = CrtTheme.Px(20f);
-        var r = new Rect((Screen.width - w) * 0.5f, CrtTheme.Px(26f), w, h);
-        // 薄暗底 + 投影：白雾 / 亮天空上也读得出来（只在没有面板时出现，不压交互提示）
-        CrtTheme.Fill(new Rect(r.x - CrtTheme.Px(8f), r.y - CrtTheme.Px(2f), r.width + CrtTheme.Px(16f), r.height + CrtTheme.Px(4f)),
-            new Color(0f, 0f, 0f, 0.34f));
-        CrtTheme.Label(r, "按住 TAB 查看现场清单", st, true);
-    }
-
     private void BuildRows()
     {
         left.Clear();
@@ -310,14 +294,14 @@ public class FloodedFieldList : MonoBehaviour
         AddTaskRow(left, "燃料  ·  别墅一层", FloodedLoopState.HasFuel, leftW);
         AddTaskRow(left, "修好保险箱  ·  温室一层", FloodedLoopState.SafeOpened, leftW);
         AddTaskRow(left, "取出钥匙", FloodedLoopState.HasKey, leftW);
-        AddTaskRow(left, "把钥匙插进锁孔  ·  温室一层", !doorLocked, leftW);
+        AddTaskRow(left, "把钥匙插进锁孔  ·  砖房门口", !doorLocked, leftW);
         SetLastGap(left, 9f);
 
         AddRow(left, "可选 · 排水泵（把水位降下去）", section, leftW, 3f);
-        AddTaskRow(left, "保险丝  ·  二层北露台", FloodedPumpState.HasFuse, leftW);
-        AddTaskRow(left, "配电箱合闸  ·  二层北墙", FloodedPumpState.PowerOn, leftW);
-        AddTaskRow(left, "关掉旁通阀  ·  二层南卧", FloodedPumpState.BypassClosed, leftW);
-        AddTaskRow(left, "转起手轮  ·  二层楼梯口", FloodedPumpState.PumpStarted, leftW);
+        AddTaskRow(left, "保险丝  ·  主楼二层北露台", FloodedPumpState.HasFuse, leftW);
+        AddTaskRow(left, "配电箱合闸  ·  主楼二层北墙", FloodedPumpState.PowerOn, leftW);
+        AddTaskRow(left, "关掉旁通阀  ·  主楼二层南卧", FloodedPumpState.BypassClosed, leftW);
+        AddTaskRow(left, "转起手轮  ·  主楼二层楼梯口", FloodedPumpState.PumpStarted, leftW);
 
         // ── 右栏：已收集 + 提示 ──
         GUIStyle itemSt = CrtTheme.Style(12, CrtTheme.InkDim, true);
@@ -330,11 +314,12 @@ public class FloodedFieldList : MonoBehaviour
         AddRow(right, Tint("废料  ", CrtTheme.InkDim) + CollectedLine(ScrapNames, scrapGot), itemSt, rightW, 9f);
 
         AddRow(right, "提示", section, rightW, 3f);
+        AddRow(right, "· 开始 3 分钟后水位开始上涨——提前去中间主楼的二层准备排水阀", tipSt, rightW, 2f);
         AddRow(right, "· 一层全在水下、二层是干的——水位涨不到二楼", tipSt, rightW, 2f);
-        AddRow(right, "· 泡在水里会掉电且走不快；电量掉到 20 就不再掉", tipSt, rightW, 2f);
-        AddRow(right, "· 合闸之后、排水之前，一层水里会漏电——别在水里停", tipSt, rightW, 2f);
+        AddRow(right, "· 泡在水里会掉电且走不快；水里漏电也只扣到 20，不会扣到瘫倒", tipSt, rightW, 2f);
+        AddRow(right, "· 合闸之后、排水之前，一层水里会漏电——扣电更快，别在水里停", tipSt, rightW, 2f);
         AddRow(right, "· 转起手轮，水位就只降不升，不用再跑泵", tipSt, rightW, 2f);
-        AddRow(right, "· 瘫倒后会从二层楼梯口重新醒来", tipSt, rightW, 2f);
+        AddRow(right, "· 瘫倒后会从砖房门口的传送门旁重新醒来", tipSt, rightW, 2f);
     }
 
     // ── 行工具 ──────────────────────────────────────────────
