@@ -196,3 +196,6 @@ Docs/gameplay-map/build/
 # AI 会话临时工作树（create_worktree 产物，曾累积到 3.2 GB）
 /.agents/worktrees/
 /.workbuddy-ai/
+
+# Asset Store 下载缓存（含 .downloading 临时文件，仅本机）
+/resources/

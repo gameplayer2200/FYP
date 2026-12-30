@@ -100,6 +100,16 @@ public class PrisonSlender : MonoBehaviour
     [Tooltip("消散时黑雾淡出的时长（秒）")]
     [SerializeField] private float dispelFadeTime = 1.4f;
 
+    [Header("锁定与雪花屏")]
+    [Tooltip("搜索阶段：它看到玩家（无遮挡、在此距离内）就会锁定玩家，之后才开始雪花屏")]
+    [SerializeField] private float lockOnRange = 45f;
+
+    [Tooltip("雪花屏开始出现的距离：它离玩家超过这么远就不花屏")]
+    [SerializeField] private float snowFarDistance = 28f;
+
+    [Tooltip("雪花屏最严重的距离：再近就封顶")]
+    [SerializeField] private float snowNearDistance = 4f;
+
     private int currentAnchor = -1;
     private float unseenTimer;
     private float moveTimer;
@@ -108,6 +118,7 @@ public class PrisonSlender : MonoBehaviour
     private bool dispelling;
     private float dispelTimer;
     private bool caughtThisRound;
+    private bool locked;
     private PrisonSlenderFog fog;
     private PrisonSlenderSnow snow;
 
@@ -116,6 +127,9 @@ public class PrisonSlender : MonoBehaviour
 
     /// <summary>它此刻是否在场上。</summary>
     public bool IsActive { get; private set; }
+
+    /// <summary>它是否已经锁定玩家（搜索阶段结束、开始花屏）。</summary>
+    public bool IsLocked { get { return locked; } }
 
     /// <summary>被抓时触发。</summary>
     public event Action OnCaught;
@@ -212,7 +226,7 @@ public class PrisonSlender : MonoBehaviour
 
         if (!IsActive)
         {
-            if (snow != null) snow.SetLock(false);
+            if (snow != null) snow.SetStrength(0f);
             if (hideTimer > 0f)
             {
                 hideTimer -= Time.deltaTime;
@@ -228,8 +242,21 @@ public class PrisonSlender : MonoBehaviour
 
         IsObserved = ComputeObserved();
         if (fog != null) fog.SetFrozen(IsObserved);
-        // 锁定但没看到它 → 雪花屏；看见它 → 雪花退去
-        if (snow != null) snow.SetLock(!IsObserved);
+
+        // 搜索阶段：还没锁定玩家 → 不花屏。它看到玩家（无遮挡、在 lockOnRange 内）就锁定。
+        if (!locked && CheckLockOn()) locked = true;
+
+        // 锁定后：没看着它 → 花屏，越近越严重；看着它 → 雪花退去
+        if (snow != null)
+        {
+            float strength = 0f;
+            if (locked && !IsObserved)
+            {
+                float d = Vector3.Distance(Flat(player.position), Flat(transform.position));
+                strength = Mathf.InverseLerp(snowFarDistance, snowNearDistance, d);
+            }
+            snow.SetStrength(strength);
+        }
 
         if (IsObserved)
         {
@@ -432,6 +459,7 @@ public class PrisonSlender : MonoBehaviour
         caughtThisRound = false;
         dispelling = false;
         stareTimer = 0f;
+        locked = false;
         IsActive = true;
         SetVisible(true);
 
@@ -445,6 +473,7 @@ public class PrisonSlender : MonoBehaviour
     {
         dispelling = false;
         stareTimer = 0f;
+        locked = false;
         IsActive = false;
         if (snow != null) snow.Clear();
         SetVisible(false);
@@ -495,6 +524,34 @@ public class PrisonSlender : MonoBehaviour
                 bool self = h == transform || h.IsChildOf(transform);
                 bool selfPlayer = player != null && (h == player || h.IsChildOf(player));
                 if (!self && !selfPlayer) return false;   // 被墙/家具挡住
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// 搜索阶段：它能不能「看到」玩家（无遮挡且距离在 lockOnRange 内）——看到就锁定玩家。
+    /// 从它胸口打到玩家相机的眼睛位置。
+    /// </summary>
+    private bool CheckLockOn()
+    {
+        if (playerCamera == null) return false;
+
+        Vector3 from = transform.position + Vector3.up * chestHeight;
+        Vector3 eye = playerCamera.transform.position;
+        float dist = Vector3.Distance(from, eye);
+        if (dist > lockOnRange) return false;
+
+        RaycastHit hit;
+        if (Physics.Linecast(from, eye, out hit, blockerMask, QueryTriggerInteraction.Ignore))
+        {
+            Transform h = hit.transform;
+            if (h != null)
+            {
+                bool self = h == transform || h.IsChildOf(transform);
+                bool selfPlayer = player != null && (h == player || h.IsChildOf(player));
+                if (!self && !selfPlayer) return false;
             }
         }
 

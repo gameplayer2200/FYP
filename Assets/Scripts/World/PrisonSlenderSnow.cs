@@ -3,9 +3,9 @@ using UnityEngine;
 /// <summary>
 /// 瘦长鬼影「锁定玩家」时的雪花屏：CRT 电视失去信号的白噪声 + 横向撕裂条 + 一条缓慢下滚的亮带。
 ///
-/// <para>出现时机：它在场、而玩家此刻**没看着它**（被锁定了却看不到它）→ 雪花屏升起；
-/// 玩家把视线对准它 → 雪花屏迅速退去（已经看到它了，不再需要提示）。
-/// 它被抓/消散/退场时立刻清空。</para>
+/// <para>出现时机：它已经**锁定玩家**（搜索阶段结束）、而玩家此刻**没看着它** → 雪花屏升起，
+/// 强度由调用方按距离写入（离玩家越近越严重）；玩家把视线对准它 → 雪花屏退去。
+/// 暂停菜单打开时完全不绘制（界面不受影响）；它被抓/消散/退场时立刻清空。</para>
 ///
 /// <para>纯 OnGUI 绘制（与 <see cref="CrtOverlay"/> 同款、不需要 Canvas/材质/着色器），
 /// 随机噪声贴图也是一次性生成的 128×128 灰度图，运行时零外部资源。</para>
@@ -43,10 +43,10 @@ public class PrisonSlenderSnow : MonoBehaviour
         if (noise != null) Destroy(noise);
     }
 
-    /// <summary>是否处于「锁定但看不到它」的雪花状态。</summary>
-    public void SetLock(bool locked)
+    /// <summary>雪花强度（0~1）：由 PrisonSlender 按锁定状态与距离写入。</summary>
+    public void SetStrength(float strength)
     {
-        target = locked ? 1f : 0f;
+        target = Mathf.Clamp01(strength);
     }
 
     /// <summary>立刻清掉雪花（被抓 / 消散 / 退场）。</summary>
@@ -65,6 +65,7 @@ public class PrisonSlenderSnow : MonoBehaviour
     private void OnGUI()
     {
         if (level <= 0.001f || noise == null) return;
+        if (GamePause.Paused) return;   // 暂停菜单（Esc）不受花屏影响
         if (Event.current == null || Event.current.type != EventType.Repaint) return;
 
         float w = Screen.width;
