@@ -100,7 +100,7 @@ public sealed partial class NightTrainArt
                 }
             }
             foreach(float top in new[]{.117f,.72f,1.461f,2.193f}) {
-                Box(1.282f*s,top-.055f,18,.658f,.099f,9.20f,graphite);
+                Box(1.282f*s,top-.052f,18,.658f,.093f,9.20f,graphite);
                 Box(1.281f*s,top-.009f,18,.67f,.018f,9.196f,iron);
                 Box(.953f*s,top-.043f,18,.059f,.075f,9.226f,steel);
                 Box(.919f*s,top-.048f,18,.016f,.039f,9.019f,jade);
@@ -160,7 +160,7 @@ public sealed partial class NightTrainArt
             Solid(1.356f*s,1.079f,27.73f,.58f,2.158f,5.87f);
             for(int i=0;i<4;i++) {
                 float z=25.644f+i*1.393f;
-                Box(1.337f*s,1.11f,z,.518f,2.192f,1.37f,iron);
+                Box(1.334f*s,1.11f,z,.512f,2.192f,1.37f,iron);
                 Box(1.063f*s,1.127f,z,.044f,2.086f,1.273f,blue);
                 Box(1.028f*s,1.482f,z,.031f,.967f,1.118f,graphite);
                 for(int j=0;j<9;j++)
@@ -176,7 +176,7 @@ public sealed partial class NightTrainArt
                         float key=z-.418f+j*.167f;
                         Box(1.003f*s,1.239f,key,.029f,.159f,.107f,steel);
                         Box(.981f*s,1.234f,key,.03f,.104f,.077f,rubber);
-                        Box(.962f*s,1.247f,key,.01f,.025f,.059f,j==i ? red : jade);
+                        Box(.962f*s,1.247f,key,.017f,.025f,.059f,j==i ? red : jade);
                     }
                 }
                 Pipe(new Vector3(1.048f*s,.9f,z+.471f),new Vector3(.943f*s,.9f,z+.471f),.027f,brass);
@@ -214,7 +214,7 @@ public sealed partial class NightTrainArt
             Bar(wiper,tip,.021f,.025f,iron);
             Bar(tip-Y*.219f,tip+Y*.589f-X*(.106f*s),.034f,.022f,rubber);
             // Two banks of indicator keys flank the interactive controls.
-            Box(1.228f*s,1.036f,35.312f,.598f,.11f,.756f,graphite);
+            Box(1.228f*s,1.031f,35.312f,.598f,.12f,.756f,graphite);
             for(int i=0;i<5;i++)
             for(int j=0;j<3;j++) {
                 float x=s*(1.004f+.112f*i),z=35.074f+.162f*j;
@@ -230,13 +230,13 @@ public sealed partial class NightTrainArt
         var n=-s*X;
         Pipe(a,a+.024f*n,.205f,brass,24);
         Pipe(a+.024f*n,a+.047f*n,.179f,rubber,24);
-        var p=a+.052f*n;
+        var p=a+.049f*n;
         for(int i=-6;i<=6;i++) {
             var dir=Y*Mathf.Cos(i*.312f)+Z*Mathf.Sin(i*.312f);
             Bar(p+dir*.122f,p+dir*.157f,.01f,.009f,i>3 ? red : ivory);
         }
-        var needle=p+.008f*n;
+        var needle=p+.015f*n;
         Bar(needle,needle+.134f*(Y*Mathf.Cos(angle)+Z*Mathf.Sin(angle)),.013f,.013f,cyan);
-        Pipe(p-.01f*n,p+.022f*n,.046f,iron);
+        Pipe(p-.01f*n,p+.028f*n,.046f,iron);
     }
 }

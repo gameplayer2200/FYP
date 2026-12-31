@@ -25,7 +25,7 @@ public static partial class MetroSceneDev
     private const string GuideCtrlPath = GuideDir + "/MetroGuide.controller";
     private const string GuideMatDir = "Assets/Material/MetroGuide";
     private const string GuidePrefabPath = "Assets/Prefab/Metro/MetroGuide.prefab";
-    private static readonly Vector3 GuideWorldPos = new Vector3(-48.95f, 94.03f, 136.25f);
+    private static readonly Vector3 GuideWorldPos = new Vector3(-49.15f, 94.034f, 135.9f);
     private static readonly Vector3 GuideWorldEuler = new Vector3(0f, 126f, 0f);
 
     [MenuItem("FYP/Metro/阶段14_导入引导者并落盘")]

@@ -91,6 +91,7 @@ public static class NonameMaterialFix
         int replacedCount = 0;
         foreach (var smr in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
         {
+            if (smr.GetComponentInParent<YFPlayerBody>(true)) continue;
             var arr = smr.sharedMaterials;
             for (int i = 0; i < arr.Length; i++) arr[i] = mat;
             smr.sharedMaterials = arr;
@@ -106,6 +107,7 @@ public static class NonameMaterialFix
         {
             foreach (var smr in scenePlayer.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
+                if (smr.GetComponentInParent<YFPlayerBody>(true)) continue;
                 var arr = smr.sharedMaterials;
                 for (int i = 0; i < arr.Length; i++) arr[i] = mat;
                 smr.sharedMaterials = arr;
@@ -135,6 +137,7 @@ public static class NonameMaterialFix
         // Ensure renderer uses the saved material in the temp instance too
         foreach (var smr in inst.GetComponentsInChildren<SkinnedMeshRenderer>(true))
         {
+            if (smr.GetComponentInParent<YFPlayerBody>(true)) continue;
             var arr = smr.sharedMaterials;
             for (int i = 0; i < arr.Length; i++) arr[i] = mat;
             smr.sharedMaterials = arr;

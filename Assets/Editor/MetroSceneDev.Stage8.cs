@@ -394,20 +394,63 @@ public static partial class MetroSceneDev
     private const string ExitPlateTexPath = "Assets/Art/Props/MetroCustom/metro_exit_plate.png";
     private const string ExitPlateMatPath = "Assets/Material/MetroCustom/MC_ExitPlate.mat";
 
-    /// <summary>无箭头 EXIT 牌面：沿用套件牌面的橄榄绿底（图集采样 #49582D）+ 像素字 EXIT 居中放大，去掉那枚朝左的箭头。</summary>
+    // 以原 119×61 牌面的比例定义四个 21×35 字框，按目标分辨率直接绘制笔画。
+    // 连续的 X 斜笔在远处仍能相接。坐标原点与 Unity 贴图一致，在左下角。
+    private static Color32[] DrawExitPlate(int w, int h)
+    {
+        var bg = Px("49582D"); var bgDark = Px("3C4A25"); var frame = Px("2E3820"); var ink = Px("E9E4DC");
+        var px = new Color32[w * h];
+        var rnd = new System.Random(20261220);
+        const int grainW = 119 * 4, grainH = 61 * 4;
+        var grain = new bool[grainW * grainH];
+        for (int i = 0; i < grain.Length; i++) grain[i] = rnd.NextDouble() < .10;
+
+        for (int y = 0; y < h; y++)
+        {
+            float v = (y + .5f) * 61f / h - 30.5f, ay = Math.Abs(v);
+            for (int x = 0; x < w; x++)
+            {
+                float u = (x + .5f) * 119f / w;
+                int i = y * w + x;
+                if (u < 1f || u > 118f || ay > 29.5f) { px[i] = frame; continue; }
+                var paint = grain[(y * grainH / h) * grainW + x * grainW / w] ? bgDark : bg;
+                int letter = (int)((u - 7f) / 28f);
+                float dx = u - (17.5f + letter * 28f), ax = Math.Abs(dx);
+                float edge = Math.Min(10.5f - ax, 17.5f - ay);
+                if (edge < -.1f) { px[i] = paint; continue; }
+
+                // 到笔画边界的有符号距离，内侧为正。只在边缘留一像素抗锯齿。
+                float stroke;
+                switch (letter)
+                {
+                    case 0: stroke = Math.Max(Math.Max(ay - 10.5f, -3.5f - dx), Math.Min(3.25f - ay, 4.5f - dx)); break; // E
+                    case 1: stroke = 3.5f - Math.Abs(ax - ay * .4f); break; // X
+                    case 2: stroke = Math.Max(ay - 10.5f, 3.5f - ax); break; // I
+                    default: stroke = Math.Max(v - 10.5f, 3.5f - ax); break; // T
+                }
+                float coverage = .5f + Math.Min(edge, stroke) * (w / 119f);
+                px[i] = Color32.Lerp(paint, ink, coverage);
+            }
+        }
+        return px;
+    }
+
     private static Texture2D ExitPlateTexture()
     {
-        const int w = 119, h = 61;   // 与图集里原牌面同尺寸
-        var px = new Color32[w * h];
-        var bg = Px("49582D"); var bgDark = Px("3C4A25"); var frame = Px("2E3820"); var ink = Px("E9E4DC");
-        Fill(px, bg);
-        var rnd = new System.Random(20261220);
-        for (int i = 0; i < px.Length; i++) if (rnd.NextDouble() < 0.10) px[i] = bgDark;   // 套件像素牌那种脏点
-        for (int x = 0; x < w; x++) { px[x] = frame; px[(h - 1) * w + x] = frame; }
-        for (int y = 0; y < h; y++) { px[y * w] = frame; px[y * w + w - 1] = frame; }
-        const int s = 7;   // 3×5 像素字 ×7：EXIT 宽 4×4×7−7 = 105，高 35
-        DrawText(px, w, h, "EXIT", (w - (4 * 4 * s - s)) / 2, (h - 5 * s) / 2, ink, s);
-        return SavePixelTexture(ExitPlateTexPath, px, w, h);
+        const int w = 2048, h = 1024;
+        var png = ImageConversion.EncodeArrayToPNG(DrawExitPlate(w, h),
+            UnityEngine.Experimental.Rendering.GraphicsFormat.R8G8B8A8_UNorm, w, h);
+        System.IO.File.WriteAllBytes(ExitPlateTexPath, png);
+        AssetDatabase.ImportAsset(ExitPlateTexPath);
+        var imp = (TextureImporter)AssetImporter.GetAtPath(ExitPlateTexPath);
+        imp.maxTextureSize = w;
+        imp.filterMode = FilterMode.Trilinear;
+        imp.anisoLevel = 4;
+        imp.wrapMode = TextureWrapMode.Clamp;
+        imp.mipmapEnabled = true;
+        imp.textureCompression = TextureImporterCompression.CompressedHQ;
+        imp.SaveAndReimport();
+        return AssetDatabase.LoadAssetAtPath<Texture2D>(ExitPlateTexPath);
     }
 
     /// <summary>从套件的 MC_ExitG 复制一份，换贴图，并把 _MainTex_ST 从图集子区改回整张（牌面网格 UV 本来就是 0~1）。</summary>

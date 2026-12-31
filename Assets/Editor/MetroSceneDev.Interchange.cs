@@ -54,6 +54,55 @@ public static partial class MetroSceneDev
                 }
             }
         }
+        // Preserve an untouched local-space ring for the short tunnel sections.
+        var stock=AssetDatabase.LoadAssetAtPath<Mesh>(
+            "Assets/Art/Worlds/Metro/Meshes/PAEA01_Arch_Tunel_Roof_Seam_01a.fbx");
+        if (!stock) throw new InvalidDataException("Metro tunnel profile");
+        using (var stream=new BinaryWriter(File.Create(SurfaceCache+"tunnel.raw")))
+        {
+            var vertices=stock.vertices; var normals=stock.normals; var uvs=stock.uv;
+            var indices=stock.triangles;
+            stream.Write(indices.Length);
+            foreach (int j in indices)
+            {
+                var p=vertices[j]; var n=normals[j];
+                stream.Write(p.x); stream.Write(p.y); stream.Write(p.z);
+                stream.Write(n.x); stream.Write(n.y); stream.Write(n.z);
+                stream.Write(uvs[j].x); stream.Write(uvs[j].y);
+            }
+        }
+    }
+
+    // Fit only the rendered skin of the authored modules. Preserve the original
+    // collision shells, both pump openings, and all shared source prefabs.
+    static void BindTunnelReturns(Transform art, Transform hall)
+    {
+        const string seam="PAEA01_Arch_Tunel_Roof_Seam_Exodus_01a";
+        var pool=art.GetComponentsInChildren<MeshFilter>(true);
+        void Assign(string key, params MeshFilter[] filters)
+        {
+            var mesh=ReadSurfaceMesh(key);
+            AssetDatabase.SaveAssetIfDirty(mesh);
+            foreach (var f in filters)
+            {
+                f.sharedMesh=mesh;
+                if (PrefabUtility.IsPartOfPrefabInstance(f))
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(f);
+            }
+        }
+        MeshFilter Run(int index, bool prefab=true)
+        {
+            string name=seam+(prefab?"_PRE":"")+" ("+index+")";
+            return pool.Single(f=>f.name==name && f.gameObject.activeInHierarchy);
+        }
+
+        Assign("TunnelRun9599",Run(12),Run(10),Run(1),Run(14));
+        Assign("TunnelRun9970",Run(4,false),Run(3,false),Run(5,false));
+        Assign("TunnelRun9960",Run(8));
+        Assign("TunnelSouthLanding",Run(6));
+        Assign("TunnelNorthLanding",Run(2,false));
+        for (int i=0;i<2;i++)
+            Assign("TunnelPumpReturn"+i,hall.Find("泵房_原隧道开洞"+i).GetComponent<MeshFilter>());
     }
 
     static Material HallMaterial(bool glass, bool moving=false)
@@ -83,17 +132,22 @@ public static partial class MetroSceneDev
             {
                 var texPath=SurfaceArt+name+".png";
                 var imp=(TextureImporter)AssetImporter.GetAtPath(texPath);
-                if(imp.wrapMode!=TextureWrapMode.Clamp || imp.filterMode!=FilterMode.Point || imp.mipmapEnabled)
+                bool signs=name=="HallTiles";
+                FilterMode filter=signs ? FilterMode.Trilinear : FilterMode.Point;
+                if(imp.wrapMode!=TextureWrapMode.Clamp || imp.filterMode!=filter || imp.mipmapEnabled!=signs)
                 {
                     imp.wrapMode=TextureWrapMode.Clamp;
-                    imp.filterMode=FilterMode.Point;
-                    imp.mipmapEnabled=false;
+                    imp.filterMode=filter;
+                    imp.mipmapEnabled=signs;
                     imp.textureCompression=TextureImporterCompression.CompressedHQ;
                     imp.SaveAndReimport();
                 }
                 mat.SetTexture(name=="HallTiles"?"_MainTex":"_EmissionMap",AssetDatabase.LoadAssetAtPath<Texture2D>(texPath));
             }
             mat.shader = Shader.Find("FYP/Metro/Station tiles");
+            var signsAtlas=AssetDatabase.LoadAssetAtPath<Texture2D>(SurfaceArt+"HallSigns.png");
+            if(!signsAtlas) throw new System.InvalidOperationException("Missing MetroSurface/HallSigns.png");
+            mat.SetTexture("_SignPrint",signsAtlas);
             mat.SetFloat("_Architectural",moving?0:1);
             var pathLit=SurfaceArt+"HallIrradiance.png";
             var importer=(TextureImporter)AssetImporter.GetAtPath(pathLit);
@@ -184,6 +238,7 @@ public static partial class MetroSceneDev
             t.gameObject.AddComponent<MeshCollider>().sharedMesh=m;
             RetireHallObject(shells[i].gameObject);
         }
+        BindTunnelReturns(art.transform,hall);
         var physics=SurfaceChild(hall,"通行碰撞");
         int count=0;
         foreach(var box in data.boxes)

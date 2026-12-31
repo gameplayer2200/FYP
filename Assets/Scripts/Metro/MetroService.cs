@@ -190,7 +190,7 @@ public sealed partial class MetroService : MonoBehaviour
             var track = hall.hall.station.transform.root.GetComponentInChildren<MetroTrackHazard>();
             if (!track || !track.IsLive) { HintToast.Show("接地回路无电 · 先恢复全站供电。"); return; }
             if (track.IsSurging)
-            { HintToast.Show("末班进站期间禁止接地，请留在黄线内。"); return; }
+            { HintToast.Show("进站期间此接口停用。沿黄线内侧走，横穿请走过轨板。"); return; }
             track.RegisterGroundZone(socket.transform.position, 23, 15);
             HintToast.Show("南行信号柱周围 23 米内已接地 · 15 秒后恢复。", 4);
         }

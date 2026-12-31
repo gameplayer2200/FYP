@@ -1,0 +1,532 @@
+《门后领域》  /  METRO  /  表站 03  /  Unity Play 测试
+
+2026-12-31  ·  Assets/Scenes/Metro.unity  ·  Unity 2022.3.62f3c1
+从已保存的 Metro 场景直接进入 Play，使用 Library/SaveTests 隔离，正式存档未绑定。
+范围为站内模型、交互、复电、轨道、登车和报时。没有覆盖主菜单、跨世界穿门或独立包。
+
+往主配电室的旧墙（实例 21）和经过此处的旧牌柱均已停用。东墙 03 柜指向南端。
+四个原穿栏位置均能拦住角色，北梯入口可下行。配电纸条和末班残页可在不抬脚的情况下读取。
+站厅宽板的末班电击已由 100 → 60、被推开，修正为 100 → 100、无击退。
+普通裸轨扣 8，末班进站峰值时裸轨扣 12。报时期间跑得过快另扣 12。常规耗电与特殊事件的其他惩罚各自结算。
+88 条按路标通行的测试通过，共 50076 次 CharacterController 移动采样。
+六处坡口在导出网格上的保守净空均超过 21 毫米。东西两侧旧轨高差 98 毫米。
+
+────────────────────────────────────────────────────────
+01  站厅过轨板电击修正前后
+────────────────────────────────────────────────────────
+同步设置脚点，分别进入普通通电和末班进站状态。每个点从 100 电量开始，重复更新以检查冷却。
+两条裸轨对照点都在绝缘区以外。改动后东侧取 z=128，避开移过位置的站厅板。
+
+修正前
+LIVE
+过轨板N 100 -> 100 pushed=False hits=0 last=-
+门前地垫 100 -> 100 pushed=False hits=0 last=-
+平台东沿 100 -> 100 pushed=False hits=0 last=-
+过轨板_站厅 100 -> 100 pushed=False hits=0 last=-
+过轨板_西走道南段 100 -> 100 pushed=False hits=0 last=-
+过轨板_西走道北段 100 -> 100 pushed=False hits=0 last=-
+Door sill 100 -> 85 pushed=True hits=1 last=rail
+Inside 100 -> 85 pushed=True hits=1 last=rail
+Exposed A 100 -> 85 pushed=True hits=1 last=rail
+Exposed B 100 -> 85 pushed=True hits=1 last=rail
+LAST ARRIVAL
+过轨板N 100 -> 60 pushed=True hits=1 last=surge
+门前地垫 100 -> 60 pushed=True hits=1 last=surge
+平台东沿 100 -> 60 pushed=True hits=1 last=surge
+过轨板_站厅 100 -> 60 pushed=True hits=1 last=surge
+过轨板_西走道南段 100 -> 60 pushed=True hits=1 last=surge
+过轨板_西走道北段 100 -> 60 pushed=True hits=1 last=surge
+Door sill 100 -> 60 pushed=True hits=1 last=surge
+Inside 100 -> 60 pushed=True hits=1 last=surge
+Exposed A 100 -> 60 pushed=True hits=1 last=surge
+Exposed B 100 -> 60 pushed=True hits=1 last=surge
+
+修正后
+LIVE
+过轨板N 100 -> 100 pushed=False hits=0 last=-
+门前地垫 100 -> 100 pushed=False hits=0 last=-
+登车踏步 100 -> 100 pushed=False hits=0 last=-
+尾节车厢 100 -> 100 pushed=False hits=0 last=-
+平台东沿 100 -> 100 pushed=False hits=0 last=-
+过轨板_站厅 100 -> 100 pushed=False hits=0 last=-
+过轨板_西走道南段 100 -> 100 pushed=False hits=0 last=-
+过轨板_西走道北段 100 -> 100 pushed=False hits=0 last=-
+Door sill 100 -> 100 pushed=False hits=0 last=-
+Inside 100 -> 100 pushed=False hits=0 last=-
+Exposed A 100 -> 92 pushed=True hits=1 last=rail
+Exposed B 100 -> 92 pushed=True hits=1 last=rail
+LAST ARRIVAL
+过轨板N 100 -> 100 pushed=False hits=0 last=-
+门前地垫 100 -> 100 pushed=False hits=0 last=-
+登车踏步 100 -> 100 pushed=False hits=0 last=-
+尾节车厢 100 -> 100 pushed=False hits=0 last=-
+平台东沿 100 -> 100 pushed=False hits=0 last=-
+过轨板_站厅 100 -> 100 pushed=False hits=0 last=-
+过轨板_西走道南段 100 -> 100 pushed=False hits=0 last=-
+过轨板_西走道北段 100 -> 100 pushed=False hits=0 last=-
+Door sill 100 -> 100 pushed=False hits=0 last=-
+Inside 100 -> 100 pushed=False hits=0 last=-
+Exposed A 100 -> 88 pushed=True hits=1 last=surge
+Exposed B 100 -> 88 pushed=True hits=1 last=surge
+
+────────────────────────────────────────────────────────
+02  末班进站全程停留
+────────────────────────────────────────────────────────
+按正常复电计时，在站厅板上等待预警、进站与事件结束，未手动调用 TriggerNow。
+只在这一测量中排除环境与手电的持续耗电，记录轨道事件次数及击退状态。
+Player on hall bridge. Natural arrival, delay 60 time=9.325707 fired=False battery=90 hits=0 live=True paused=False
+Fired False Running False (-42.55, 94.56, 130.60) hit=0 onPad=True surge=False thrown=False battery=90 time=13.52649 warnedAt=-Infinity paused=False
+Fired False Running False (-42.55, 94.56, 130.60) hit=0 onPad=True surge=False thrown=False battery=90 time=18.2157 warnedAt=-Infinity paused=False
+Fired False Running False (-42.55, 94.56, 130.60) hit=0 onPad=True surge=False thrown=False battery=90 time=22.58273 warnedAt=-Infinity paused=False
+Fired False Running False (-42.55, 94.56, 130.60) hit=0 onPad=True surge=False thrown=False battery=90 time=27.14471 warnedAt=-Infinity paused=False
+Fired False Running False (-42.55, 94.56, 130.60) hit=0 onPad=True surge=False thrown=False battery=90 time=31.56208 warnedAt=-Infinity paused=False
+Fired False Running False (-42.55, 94.56, 130.60) hit=0 onPad=True surge=False thrown=False battery=90 time=36.12257 warnedAt=-Infinity paused=False
+Fired False Running False (-42.55, 94.56, 130.60) hit=0 onPad=True surge=False thrown=False battery=90 time=40.81182 warnedAt=-Infinity paused=False
+Fired False Running False (-42.55, 94.56, 130.60) hit=0 onPad=True surge=False thrown=False battery=90 time=45.10675 warnedAt=-Infinity paused=False
+Fired False Running False (-42.55, 94.56, 130.60) hit=0 onPad=True surge=False thrown=False battery=90 time=53.01382 warnedAt=-Infinity paused=False
+Fired False Running False (-42.55, 94.56, 130.60) hit=0 onPad=True surge=False thrown=False battery=90 time=57.67877 warnedAt=54.28534 paused=False
+Fired True Running True (-42.55, 94.56, 130.60) hit=0 onPad=True surge=True thrown=False battery=90 time=63.13812 warnedAt=54.28534 paused=False
+Fired True Running True (-42.55, 94.56, 130.60) hit=0 onPad=True surge=True thrown=False battery=90 time=67.80147 warnedAt=54.28534 paused=False
+Fired True Running True (-42.55, 94.56, 130.60) hit=0 onPad=True surge=True thrown=False battery=90 time=72.27235 warnedAt=54.28534 paused=False
+Fired True Running True (-42.55, 94.56, 130.60) hit=0 onPad=True surge=True thrown=False battery=90 time=76.70476 warnedAt=54.28534 paused=False
+Fired True Running True (-42.55, 94.56, 130.60) hit=0 onPad=True surge=True thrown=False battery=90 time=81.05935 warnedAt=54.28534 paused=False
+Fired True Running False (-42.55, 94.56, 130.60) hit=0 onPad=True surge=False thrown=False battery=90 time=85.46162 warnedAt=54.28534 paused=False
+
+────────────────────────────────────────────────────────
+03  板面覆盖、角色通行与主配电室护栏
+────────────────────────────────────────────────────────
+按世界坐标逐顶点检查板面和 8 个绝缘区网格，分别校验复电、末班和报时判定。
+PASS 过轨板N/CrossingRamp points=8794 outside=0
+PASS 门前地垫/CrossingMat points=6443 outside=0
+PASS 过轨板_站厅/CrossingDeck points=5610 outside=0
+PASS 过轨板_西走道南段/CrossingDeck points=5610 outside=0
+PASS 过轨板_西走道北段/CrossingDeck points=5610 outside=0
+PASS 过轨板/CrossingSleeves points=29246 outside=0
+PASS 过轨板N grid=861 unsafe=0
+PASS 门前地垫 grid=861 unsafe=0
+PASS 登车踏步 grid=861 unsafe=0
+PASS 尾节车厢 grid=861 unsafe=0
+PASS 平台东沿 grid=861 unsafe=0
+PASS 过轨板_站厅 grid=861 unsafe=0
+PASS 过轨板_西走道南段 grid=861 unsafe=0
+PASS 过轨板_西走道北段 grid=861 unsafe=0
+total=68201
+
+通行测试使用场景内玩家的 CharacterController.Move，单步水平距离不超过 4.5 厘米。
+每条短路线独立落位，一路检测电击和阻挡。两侧边缘的轨迹距板中心线 1.7 米。
+PASS Main live steps=725 Δ=0 unsafe=0 end=(-47.65, 94.11, 167.92) miss=0.000 y=94.090..94.111
+PASS Hall live steps=152 Δ=0 unsafe=0 end=(-39.65, 94.11, 130.60) miss=0.000 y=94.090..94.565
+PASS HallBack live steps=152 Δ=0 unsafe=0 end=(-46.48, 94.11, 130.60) miss=0.000 y=94.090..94.565
+PASS West55.65 live steps=149 Δ=0 unsafe=0 end=(-55.48, 94.11, 55.65) miss=0.000 y=94.090..94.565
+PASS WestBack55.65 live steps=149 Δ=0 unsafe=0 end=(-48.80, 94.11, 55.65) miss=0.000 y=94.090..94.565
+PASS West160 live steps=149 Δ=0 unsafe=0 end=(-55.48, 94.11, 160.00) miss=0.000 y=94.090..94.565
+PASS WestBack160 live steps=149 Δ=0 unsafe=0 end=(-48.80, 94.11, 160.00) miss=0.000 y=94.090..94.565
+PASS Ramp live steps=102 Δ=0 unsafe=0 end=(-41.58, 94.18, 168.88) miss=0.000 y=94.090..94.565
+PASS Board live steps=163 Δ=0 unsafe=0 end=(-41.50, 94.43, 176.02) miss=0.000 y=94.160..94.430
+PASS Leave live steps=196 Δ=0 unsafe=0 end=(-41.50, 94.18, 168.60) miss=0.000 y=94.170..94.430
+PASS RampBack live steps=103 Δ=0 unsafe=0 end=(-46.16, 94.11, 168.88) miss=0.000 y=94.111..94.564
+PASS Main surge steps=725 Δ=0 unsafe=0 end=(-47.65, 94.11, 167.92) miss=0.000 y=94.090..94.111
+PASS Hall surge steps=152 Δ=0 unsafe=0 end=(-39.65, 94.11, 130.60) miss=0.000 y=94.090..94.565
+PASS HallBack surge steps=152 Δ=0 unsafe=0 end=(-46.48, 94.11, 130.60) miss=0.000 y=94.090..94.565
+PASS West55.65 surge steps=149 Δ=0 unsafe=0 end=(-55.48, 94.11, 55.65) miss=0.000 y=94.090..94.565
+PASS WestBack55.65 surge steps=149 Δ=0 unsafe=0 end=(-48.80, 94.11, 55.65) miss=0.000 y=94.090..94.565
+PASS West160 surge steps=149 Δ=0 unsafe=0 end=(-55.48, 94.11, 160.00) miss=0.000 y=94.090..94.565
+PASS WestBack160 surge steps=149 Δ=0 unsafe=0 end=(-48.80, 94.11, 160.00) miss=0.000 y=94.090..94.565
+PASS Ramp surge steps=102 Δ=0 unsafe=0 end=(-41.58, 94.18, 168.88) miss=0.000 y=94.090..94.565
+PASS Board surge steps=163 Δ=0 unsafe=0 end=(-41.50, 94.43, 176.02) miss=0.000 y=94.160..94.430
+PASS Leave surge steps=196 Δ=0 unsafe=0 end=(-41.50, 94.18, 168.60) miss=0.000 y=94.170..94.430
+PASS RampBack surge steps=103 Δ=0 unsafe=0 end=(-46.16, 94.11, 168.88) miss=0.000 y=94.111..94.564
+Total CC samples=4378
+
+PASS HEdge128.9 live steps=125 Δ=0 unsafe=0 end=(-39.93, 94.11, 128.90) miss=0.005 y=94.090..94.565
+PASS HRet128.9 live steps=125 Δ=0 unsafe=0 end=(-45.55, 94.11, 128.90) miss=0.005 y=94.090..94.565
+PASS WEdge53.95 live steps=123 Δ=0 unsafe=0 end=(-55.18, 94.17, 53.95) miss=0.000 y=94.090..94.565
+PASS WRet53.95 live steps=123 Δ=0 unsafe=0 end=(-49.65, 94.11, 53.95) miss=0.000 y=94.090..94.565
+PASS WEdge158.3 live steps=123 Δ=0 unsafe=0 end=(-55.18, 94.17, 158.30) miss=0.000 y=94.090..94.565
+PASS WRet158.3 live steps=123 Δ=0 unsafe=0 end=(-49.65, 94.11, 158.30) miss=0.000 y=94.090..94.565
+PASS HEdge132.3 live steps=125 Δ=0 unsafe=0 end=(-39.93, 94.11, 132.30) miss=0.005 y=94.090..94.565
+PASS HRet132.3 live steps=125 Δ=0 unsafe=0 end=(-45.55, 94.11, 132.30) miss=0.005 y=94.090..94.565
+PASS WEdge57.35 live steps=123 Δ=0 unsafe=0 end=(-55.18, 94.17, 57.35) miss=0.000 y=94.090..94.565
+PASS WRet57.35 live steps=123 Δ=0 unsafe=0 end=(-49.65, 94.11, 57.35) miss=0.000 y=94.090..94.565
+PASS WEdge161.7 live steps=123 Δ=0 unsafe=0 end=(-55.18, 94.17, 161.70) miss=0.000 y=94.090..94.565
+PASS WRet161.7 live steps=123 Δ=0 unsafe=0 end=(-49.65, 94.11, 161.70) miss=0.000 y=94.090..94.565
+PASS Door diagonal live steps=47 Δ=0 unsafe=0 end=(-41.55, 94.27, 169.33) miss=0.011 y=94.170..94.300
+PASS HEdge128.9 surge steps=125 Δ=0 unsafe=0 end=(-39.93, 94.11, 128.90) miss=0.005 y=94.090..94.565
+PASS HRet128.9 surge steps=125 Δ=0 unsafe=0 end=(-45.55, 94.11, 128.90) miss=0.005 y=94.090..94.565
+PASS WEdge53.95 surge steps=123 Δ=0 unsafe=0 end=(-55.18, 94.17, 53.95) miss=0.000 y=94.090..94.565
+PASS WRet53.95 surge steps=123 Δ=0 unsafe=0 end=(-49.65, 94.11, 53.95) miss=0.000 y=94.090..94.565
+PASS WEdge158.3 surge steps=123 Δ=0 unsafe=0 end=(-55.18, 94.17, 158.30) miss=0.000 y=94.090..94.565
+PASS WRet158.3 surge steps=123 Δ=0 unsafe=0 end=(-49.65, 94.11, 158.30) miss=0.000 y=94.090..94.565
+PASS HEdge132.3 surge steps=125 Δ=0 unsafe=0 end=(-39.93, 94.11, 132.30) miss=0.005 y=94.090..94.565
+PASS HRet132.3 surge steps=125 Δ=0 unsafe=0 end=(-45.55, 94.11, 132.30) miss=0.005 y=94.090..94.565
+PASS WEdge57.35 surge steps=123 Δ=0 unsafe=0 end=(-55.18, 94.17, 57.35) miss=0.000 y=94.090..94.565
+PASS WRet57.35 surge steps=123 Δ=0 unsafe=0 end=(-49.65, 94.11, 57.35) miss=0.000 y=94.090..94.565
+PASS WEdge161.7 surge steps=123 Δ=0 unsafe=0 end=(-55.18, 94.17, 161.70) miss=0.000 y=94.090..94.565
+PASS WRet161.7 surge steps=123 Δ=0 unsafe=0 end=(-49.65, 94.11, 161.70) miss=0.000 y=94.090..94.565
+PASS Door diagonal surge steps=47 Δ=0 unsafe=0 end=(-41.55, 94.27, 169.33) miss=0.011 y=94.170..94.300
+Total CC samples=3062
+
+南北全程
+负例直接走向南端线槽时，会在 z≈47 或 z≈53 被绕行栏挡住。
+原设计参见 Docs/Metro/REVIEW.md。根据双向警示牌绕行，沿中线和两条偏移路线连续移动，途中不传送。
+PASS North live main=-47.65 via=-46.35 travel=137.52 line clearance=1.40 path error=0.00 end=(-47.650, 94.111, 177.900) steps=3057 unsafe=0 drain=0
+PASS South live main=-47.65 via=-46.35 travel=137.52 line clearance=1.40 path error=0.00 end=(-47.650, 94.111, 40.800) steps=3057 unsafe=0 drain=0
+PASS North live main=-48.01 via=-46.71 travel=137.52 line clearance=1.76 path error=0.00 end=(-48.010, 94.111, 177.900) steps=3057 unsafe=0 drain=0
+PASS South live main=-48.01 via=-46.71 travel=137.52 line clearance=1.76 path error=0.00 end=(-48.010, 94.111, 40.800) steps=3057 unsafe=0 drain=0
+PASS North live main=-47.29 via=-45.99 travel=137.52 line clearance=1.04 path error=0.00 end=(-47.290, 94.111, 177.900) steps=3057 unsafe=0 drain=0
+PASS South live main=-47.29 via=-45.99 travel=137.52 line clearance=1.04 path error=0.00 end=(-47.290, 94.111, 40.800) steps=3057 unsafe=0 drain=0
+PASS North surge main=-47.65 via=-46.35 travel=137.52 line clearance=1.40 path error=0.00 end=(-47.650, 94.111, 177.900) steps=3057 unsafe=0 drain=0
+PASS South surge main=-47.65 via=-46.35 travel=137.52 line clearance=1.40 path error=0.00 end=(-47.650, 94.111, 40.800) steps=3057 unsafe=0 drain=0
+PASS North surge main=-48.01 via=-46.71 travel=137.52 line clearance=1.76 path error=0.00 end=(-48.010, 94.111, 177.900) steps=3057 unsafe=0 drain=0
+PASS South surge main=-48.01 via=-46.71 travel=137.52 line clearance=1.76 path error=0.00 end=(-48.010, 94.111, 40.800) steps=3057 unsafe=0 drain=0
+PASS North surge main=-47.29 via=-45.99 travel=137.52 line clearance=1.04 path error=0.00 end=(-47.290, 94.111, 177.900) steps=3057 unsafe=0 drain=0
+PASS South surge main=-47.29 via=-45.99 travel=137.52 line clearance=1.04 path error=0.00 end=(-47.290, 94.111, 40.800) steps=3057 unsafe=0 drain=0
+Total CC samples=36684
+
+PASS ClearedSouth live steps=196 Δ=0 unsafe=0 end=(-46.49, 94.11, 59.20) miss=0.000 y=94.090..94.111
+PASS ClearedNorth live steps=196 Δ=0 unsafe=0 end=(-46.49, 94.11, 68.00) miss=0.000 y=94.090..94.111
+PASS ClearedSouth live steps=196 Δ=0 unsafe=0 end=(-46.00, 94.11, 59.20) miss=0.000 y=94.090..94.111
+PASS ClearedNorth live steps=196 Δ=0 unsafe=0 end=(-46.00, 94.11, 68.00) miss=0.000 y=94.090..94.111
+PASS ClearedSouth live steps=196 Δ=0 unsafe=0 end=(-45.57, 94.11, 59.20) miss=0.000 y=94.090..94.111
+PASS ClearedNorth live steps=196 Δ=0 unsafe=0 end=(-45.57, 94.11, 68.00) miss=0.000 y=94.090..94.111
+PASS NorthExit live steps=288 Δ=0 unsafe=0 end=(-48.18, 94.11, 188.95) miss=0.000 y=94.090..94.111
+PASS NorthReturn live steps=288 Δ=0 unsafe=0 end=(-46.75, 94.11, 176.00) miss=0.000 y=94.090..94.111
+PASS ClearedSouth surge steps=196 Δ=0 unsafe=0 end=(-46.49, 94.11, 59.20) miss=0.000 y=94.090..94.111
+PASS ClearedNorth surge steps=196 Δ=0 unsafe=0 end=(-46.49, 94.11, 68.00) miss=0.000 y=94.090..94.111
+PASS ClearedSouth surge steps=196 Δ=0 unsafe=0 end=(-46.00, 94.11, 59.20) miss=0.000 y=94.090..94.111
+PASS ClearedNorth surge steps=196 Δ=0 unsafe=0 end=(-46.00, 94.11, 68.00) miss=0.000 y=94.090..94.111
+PASS ClearedSouth surge steps=196 Δ=0 unsafe=0 end=(-45.57, 94.11, 59.20) miss=0.000 y=94.090..94.111
+PASS ClearedNorth surge steps=196 Δ=0 unsafe=0 end=(-45.57, 94.11, 68.00) miss=0.000 y=94.090..94.111
+PASS NorthExit surge steps=288 Δ=0 unsafe=0 end=(-48.18, 94.11, 188.95) miss=0.000 y=94.090..94.111
+PASS NorthReturn surge steps=288 Δ=0 unsafe=0 end=(-46.75, 94.11, 176.00) miss=0.000 y=94.090..94.111
+Total CC samples=3504
+
+PASS StairDown live main=-47 via=-46.1 travel=9.18 line clearance=1.15 landing height error=0.03 end=(-47.000, 94.111, 40.995) steps=204 unsafe=0 drain=0
+PASS StairUp live main=-47 via=-46.1 travel=9.18 line clearance=1.15 landing height error=0.00 end=(-46.100, 96.055, 32.030) steps=204 unsafe=0 drain=0
+PASS StairDown live main=-47.075 via=-46.175 travel=9.18 line clearance=1.22 landing height error=0.03 end=(-47.075, 94.111, 40.995) steps=204 unsafe=0 drain=0
+PASS StairUp live main=-47.075 via=-46.175 travel=9.18 line clearance=1.22 landing height error=0.00 end=(-46.175, 96.055, 32.030) steps=204 unsafe=0 drain=0
+PASS StairDown live main=-46.925 via=-46.025 travel=9.18 line clearance=1.07 landing height error=0.03 end=(-46.925, 94.111, 40.995) steps=204 unsafe=0 drain=0
+PASS StairUp live main=-46.925 via=-46.025 travel=9.18 line clearance=1.07 landing height error=0.00 end=(-46.025, 96.055, 32.030) steps=204 unsafe=0 drain=0
+PASS StairDown surge main=-47 via=-46.1 travel=9.18 line clearance=1.15 landing height error=0.03 end=(-47.000, 94.111, 40.995) steps=204 unsafe=0 drain=0
+PASS StairUp surge main=-47 via=-46.1 travel=9.18 line clearance=1.15 landing height error=0.00 end=(-46.100, 96.055, 32.030) steps=204 unsafe=0 drain=0
+PASS StairDown surge main=-47.075 via=-46.175 travel=9.18 line clearance=1.22 landing height error=0.03 end=(-47.075, 94.111, 40.995) steps=204 unsafe=0 drain=0
+PASS StairUp surge main=-47.075 via=-46.175 travel=9.18 line clearance=1.22 landing height error=0.00 end=(-46.175, 96.055, 32.030) steps=204 unsafe=0 drain=0
+PASS StairDown surge main=-46.925 via=-46.025 travel=9.18 line clearance=1.07 landing height error=0.03 end=(-46.925, 94.111, 40.995) steps=204 unsafe=0 drain=0
+PASS StairUp surge main=-46.925 via=-46.025 travel=9.18 line clearance=1.07 landing height error=0.00 end=(-46.025, 96.055, 32.030) steps=204 unsafe=0 drain=0
+Total CC samples=2448
+
+PT_PlatformRoute: 28 passed, 0 failed, 1612 moves
+  ✓ 03 供电柜前的旧坍塌墙未启用
+  ✓ 旧箭头与牌柱碰撞未启用 z=64
+  ✓ 旧箭头与牌柱碰撞未启用 z=108
+  ✓ 配电纸条 不垫高落脚面
+  ✓ 末班残页 不垫高落脚面
+  ✓ 主柜平台护栏 西
+  ✓ 主柜平台护栏 东
+  ✓ 主柜平台护栏 梯口西
+  ✓ 主柜平台护栏 梯口东
+  ✓ 主柜平台护栏 柜后西
+  ✓ 主柜平台护栏 柜后东
+  ✓ 西走道南段过轨板绝缘
+  ✓ 过轨板以北裸轨对照点有危险
+  ✓ 配电室平台东沿绝缘
+  ✓ 往主配电室 目标面 (-46.49, 94.03, 59.20) 实际位置 (-46.490, 94.111, 59.200)
+  ✓ 往主配电室 目标面 (-46.35, 94.03, 54.10) 实际位置 (-46.350, 94.111, 54.117)
+  ✓ 往主配电室 目标面 (-46.35, 94.03, 46.15) 实际位置 (-46.350, 94.111, 46.152)
+  ✓ 往主配电室 目标面 (-47.00, 94.03, 41.00) 实际位置 (-47.000, 94.111, 41.000)
+  ✓ 往主配电室 目标面 (-47.00, 94.92, 37.40) 实际位置 (-47.000, 95.000, 37.400)
+  ✓ 往主配电室 目标面 (-46.10, 94.92, 35.54) 实际位置 (-46.100, 95.000, 35.540)
+  ✓ 往主配电室 目标面 (-46.10, 95.98, 32.02) 实际位置 (-46.100, 96.055, 32.030)
+  ✓ 返回站厅 目标面 (-46.10, 94.92, 35.54) 实际位置 (-46.100, 95.000, 35.540)
+  ✓ 返回站厅 目标面 (-47.00, 94.92, 37.40) 实际位置 (-47.000, 95.000, 37.400)
+  ✓ 返回站厅 目标面 (-47.00, 94.03, 41.00) 实际位置 (-47.000, 94.111, 41.000)
+  ✓ 返回站厅 目标面 (-46.35, 94.03, 46.15) 实际位置 (-46.352, 94.111, 46.134)
+  ✓ 返回站厅 目标面 (-46.35, 94.03, 54.10) 实际位置 (-46.350, 94.111, 54.099)
+  ✓ 返回站厅 目标面 (-46.49, 94.03, 59.20) 实际位置 (-46.490, 94.111, 59.200)
+  ✓ 返回站厅 目标面 (-46.49, 94.03, 68.00) 实际位置 (-46.490, 94.111, 68.000)
+
+平台护栏碰撞实测
+PASSED 表示穿过，HELD 表示被护栏挡住，OPEN 是可以正常下楼的梯口。
+补碰撞前
+top (-45.800, 95.980, 31.500) scale=(1.00, 1.00, 1.00) yaw=(0.00, 0.00, 0.00)
+PASSED (-46.860, 96.055, 31.910) to (-48.030, 95.684, 31.910) travel=1.170m
+PASSED (-44.820, 96.055, 31.910) to (-43.650, 95.755, 31.910) travel=1.170m
+PASSED (-47.070, 96.055, 32.500) to (-47.070, 95.649, 33.670) travel=1.170m
+PASSED (-45.100, 96.216, 32.500) to (-45.100, 95.649, 33.670) travel=1.170m
+OPEN (-46.100, 96.055, 32.500) to (-46.100, 95.884, 33.670) travel=1.170m
+
+补碰撞后
+top (-45.800, 95.980, 31.500) scale=(1.00, 1.00, 1.00) yaw=(0.00, 0.00, 0.00)
+HELD (-46.860, 96.055, 31.910) to (-47.070, 96.055, 31.910) travel=0.210m
+HELD (-44.820, 96.055, 31.910) to (-44.530, 96.055, 31.910) travel=0.290m
+HELD (-47.070, 96.055, 32.500) to (-47.070, 96.055, 32.670) travel=0.170m
+HELD (-45.100, 96.055, 32.500) to (-45.100, 96.055, 32.670) travel=0.170m
+OPEN (-46.100, 96.055, 32.500) to (-46.100, 95.884, 33.670) travel=1.170m
+
+────────────────────────────────────────────────────────
+04  模型、贴图和坡口
+────────────────────────────────────────────────────────
+Metro · 74 个静态网格与 1 个蒙皮网格已装配，检查后保存。
+unique 75 / 75 placements=103, wall=8, bad=0 dirty=True
+模型与位置检查在场景保存前完成，随后只保存了 Metro。
+
+SouthFeeder (-37.940, 94.031, 64.000)
+SupplyRepeater (-38.100, 94.031, 109.680)
+ServiceWay (0.000, 93.900, 0.000)
+SouthTrench (-48.870, 94.034, 50.245)
+NorthEnd (-47.550, 94.031, 189.750)
+SwitchWall (-47.550, 94.031, 29.580)
+BufferStop (-52.533, 94.031, 188.200)
+FuseBay (-57.060, 94.031, 50.300)
+HallServiceSkin (0.000, 93.900, 0.000)
+Clock 3.25 -> 3.25 m/s
+OK landing centre (-46.5500, 94.8400, 36.4700)
+6 platform stops OK
+2 papers clear
+
+Library 99 meshes 830 materials 28 collections 1 scenes
+Objects 127 rig 25 visible 117
+Errors []
+Missing material []
+Loaded True
+Final mounts ['CrossingDeck', 'CrossingDeck.001', 'CrossingDeck.002', 'CrossingMat', 'CrossingRamp', 'CrossingSleeves', 'RunningRails', 'TailBogies', 'TailCarShell', 'TailStep']
+Artist scene intact True
+
+Crown half length 0.96614 m, 10572 approach triangles
+PASS z=130.60 x=-44.333 rises=3 gradient<=0.578 cap clearance>=31.5 mm toe=17.0 mm arrow=3.0 mm
+PASS z=130.60 x=-40.733 rises=3 gradient<=0.578 cap clearance>=24.9 mm toe=17.0 mm arrow=3.0 mm
+PASS z=55.65 x=-54.333 rises=3 gradient<=0.815 cap clearance>=24.3 mm toe=17.0 mm arrow=3.0 mm
+PASS z=55.65 x=-50.733 rises=3 gradient<=0.815 cap clearance>=21.8 mm toe=17.0 mm arrow=3.0 mm
+PASS z=160.00 x=-54.333 rises=3 gradient<=0.815 cap clearance>=24.3 mm toe=17.0 mm arrow=3.0 mm
+PASS z=160.00 x=-50.733 rises=3 gradient<=0.815 cap clearance>=21.8 mm toe=17.0 mm arrow=3.0 mm
+PASS platform feet 75.5 mm clear, door mat clear, carriage rail headroom 20.9 mm
+
+运行 python BlenderSource/MetroSurface/verify_crossings.py 可复核 Blender 导出结果。
+75 个网格、2 份材质与 1 张贴图的 .meta 文件成对且 GUID 唯一。
+
+────────────────────────────────────────────────────────
+05  供电、车门和实际瞄准
+────────────────────────────────────────────────────────
+落点 (-47.55, 94.06, 135.10) bound=False power False pads=8 station=True
+Player (-47.55, 94.06, 135.10) Power=False pause=True / door 端门_铰链 enabled=True blocked=True panel (0.00, 0.00, 0.00) hinge (0.00, 0.00, 0.00) lamp=False tubes=True RGBA(0.000, 0.000, 0.000, 1.000) isolated=True
+
+subBreaker closed=True
+wrongWire test: battery 100.0 -> 90.0 restored=False
+liveWire close -> restored=True
+carriageDoor opened=True
+charger powered=True label=充电桩
+
+Player (-47.57, 94.07, 165.40) Power=True pause=False / door 端门_铰链 enabled=False blocked=False panel (0.00, 100.00, 0.00) hinge (0.00, 0.00, 0.00) lamp=True tubes=True RGBA(1.000, 1.000, 1.000, 1.000) isolated=True
+
+PASS 电闸 / 电闸 BreakerSwitch 1.75m
+PASS 电闸 / 电闸 BreakerSwitch 1.31m
+PASS 残档_配电纸条 / 残档_配电纸条 ArchivePickup 1.10m
+
+PASS MetroGuide / MetroGuide MetroGuideController 2.07m
+PASS 残档_夜班须知 / 残档_夜班须知 ArchivePickup 1.39m
+PASS 残档_值班记录 / 残档_值班记录 ArchivePickup 1.37m
+PASS 残档_末班残页 / 残档_末班残页 ArchivePickup 0.99m
+PASS 街机 / 街机 MetroArcadeSnake 1.72m
+PASS Specimen_复读磁带 / Specimen_复读磁带 SpecimenPickup 1.43m
+PASS Specimen_软盘1 / Specimen_软盘1 SpecimenPickup 1.42m
+PASS Specimen_软盘2 / Specimen_软盘2 SpecimenPickup 1.42m
+PASS 废料_挂钟_隧道A / 废料_挂钟_隧道A ScrapPickup 1.09m
+PASS 废料_探头_上层L2西北 / 废料_探头_上层L2西北 ScrapPickup 1.03m
+PASS 废料_灭火器_上层西 / 废料_灭火器_上层西 ScrapPickup 1.28m
+PASS 废料_喇叭_上层东 / 废料_喇叭_上层东 ScrapPickup 1.57m
+PASS 废料_防毒面具_隧道B / 废料_防毒面具_隧道B ScrapPickup 1.56m
+PASS 废料_绝缘子_隧道B / 废料_绝缘子_隧道B ScrapPickup 1.36m
+PASS 残档_末班记录 / 残档_末班记录 ArchivePickup 1.40m
+PASS 废料_信号灯核心_站厅 / 废料_信号灯核心_站厅 ScrapPickup 1.18m
+PASS 信号柱_中段 / 信号柱_中段 MetroSignalRelay 1.51m
+PASS 信号柱_北段 / 信号柱_北段 MetroSignalRelay 1.94m
+PASS 充电桩_Metro / 充电桩_Metro ChargeStation 1.47m
+
+PASS 配电纸条 selected=True read=True walk=1.333m y=96.0550..96.0550
+PASS 末班残页 selected=True read=True walk=1.333m y=94.1109..94.1109
+
+在配电纸条上东西向行走，在末班残页上沿西走道南北向行走，各 1.333 米。
+沿西走道向东横穿会踏上北段过轨板坡口。下方为不含触发器的地表射线结果。
+-55.9 PAEA01_Arch_Tunel_Roof_Seam_Exodus_01a_PRE (7) 94.0309
+-55.6 PAEA01_Arch_Tunel_Roof_Seam_Exodus_01a_PRE (7) 94.0309
+-55.5 PAEA01_Arch_Tunel_Roof_Seam_Exodus_01a_PRE (7) 94.0309
+-55.34 PAEA01_Arch_Tunel_Roof_Seam_Exodus_01a_PRE (7) 94.0309
+-55.2 PAEA01_Arch_Tunel_Roof_Seam_Exodus_01a_PRE (7) 94.0309
+-55.15 PAEA01_Arch_Tunel_Roof_Seam_Exodus_01a_PRE (7) 94.0309
+-55.04 PAEA01_Arch_Tunel_Roof_Seam_Exodus_01a_PRE (7) 94.0309
+-54.9 CrossingSleeves 94.1210
+-54.9 PAEA01_Arch_Tunel_Roof_Seam_Exodus_01a_PRE (7) 94.0309
+-54.9 MetroCrossingPlate_Body_MC_Hazard 94.0713
+-54.9 MetroCrossingPlate_Body_MC_SteelMid 94.0440
+
+────────────────────────────────────────────────────────
+06  站钟、黄线、风压、接地与末班
+────────────────────────────────────────────────────────
+已结束末班进站的一局不再触发报时。PT_ClockRail 在另一局末班进站前执行。
+PT_ClockRail: 17 passed, 0 failed
+  ✓ 0 前置：(−42.5, 128) 是站厅轨排且无过轨板覆盖（InChimeDanger=True）
+  ✓ 0 前置：(−42.5, 132) 在过轨板_站厅上——峰值内安全（InChimeDanger=False），踩轨用例因此改用 (−42.5, 128)
+  ✓ 0 前置：(−47.5, 132) 安全岛不在判定内
+  ✓ 1 TriggerNow → 钟走轨活峰值开启（started=True active=True IsChimePeak=True）
+  ✓ 1b 同一峰值内重复触发应被拒绝并保持活跃（重复触发=False，峰值=True）
+  ✓ 2 峰值内首次踩站厅轨排：掀退 ev=chimeTeach pushing=True 电量=100.0（expect chimeTeach / true / 100 不扣电）报时仍在=True
+  ✓ 3 教学独立记账：ChimeTaught=True TaughtArrival=False（expect true / false——不吃掉幽灵进站的教学）
+  ✓ 4 同一峰值内站安全岛 (−47.5, 132)：无事 ev=chimeTeach 电量=100.0 峰值仍开=True
+  ✓ 2b 被轨排掀退的位移不算奔跑：宽限期后 ≈4 m/s 但 pushing=True → 不罚（active=True 电量=100.0）
+  ✓ 5 报时结束 → 峰值同步关闭（active=False IsChimePeak=False）
+  ✓ 6 第二次报时开启峰值（started=True）
+  ✓ 7 已教过后峰值内踩站厅轨排：掀退 + 失步惩罚 ev=chime pushing=True 电量 100→88.0（expect −12）报时中止=True 峰值关闭=True
+  ✓ 7b 站厅板上正常步行 3 m/s，报时继续，电量 40→40.0，无电击
+  ✓ 7c 站厅板上奔跑 4 m/s，仅触发报时失步，电量 100→88.0，无电击
+  ✓ 8 电量 80% 静默平息：不补电 recharged=False 电量=80.0（expect 80；阈值 50%）
+  ✓ 9 电量 40% 静默平息：补电 40→55.0（expect 55）
+  ✓ 10 OnVisitBegin → spawnsThisVisit 2→0（expect ≥1→0）
+
+PASS 站钟_南口 normal hour=97.50 min=90.00 ticking=False
+PASS 站钟_南口 reverse hour=97.50 min=90.00 ticking=False
+PASS 站钟_北口 normal hour=97.50 min=90.00 ticking=False
+PASS 站钟_北口 reverse hour=97.50 min=90.00 ticking=False
+
+Grounded in surge=True bare before=True shielded=True protected=True count=0->1 t=4.670785
+
+After ground expiry, live at uninsulated point=True board protected=True count=0 t=9.523805
+
+1 pre-restore on track: 0->100 ev=chime (expect no change)
+2 first peak (teach): 0->100 ev=teach taught=True (expect no drain, ev=teach)
+3 second peak on track: -25->75 ev=arrival (expect -25, ev=arrival)
+4 peak on island: 0->75 ev=arrival (expect no change)
+5 live rail on track: -8->67 ev=rail (expect -8, ev=rail)
+5b immediate re-check under cooldown: 0->67 (expect no further drain)
+6 on crossing plate N: 0->67 ev=rail (expect no change)
+7 on platform east-edge pad: 0->67 (expect no change)
+7b on hall plate: 0->67 ev=rail (expect no change)
+7c on west-south plate: 0->67 ev=rail (expect no change)
+7d on west-north plate: 0->67 ev=rail (expect no change)
+7e live rail B off-plate: -8->59 ev=rail (expect -8, ev=rail)
+PASS surge protected 过轨板N 0->100
+PASS surge protected 门前地垫 0->100
+PASS surge protected 登车踏步 0->100
+PASS surge protected 尾节车厢 0->100
+PASS surge protected 平台东沿 0->100
+PASS surge protected 过轨板_站厅 0->100
+PASS surge protected 过轨板_西走道南段 0->100
+PASS surge protected 过轨板_西走道北段 0->100
+PASS surge exposed -12->88
+9 reveal: before=False after=True restored=True live=True ArchiveLog=12
+10 arrival: fired=True running=True surging=True clocks=True@3.20,True@3.20 (expect fired/running/surging true, ticking 3.20)
+11 stalker ambush: -20->80 (expect -20) flashlightOn=False componentEnabled=False outUntil=True (expect false/false/true)
+12 stalker blocking flag=True (expect true)
+hits=5 errors: see console
+
+fired=True running=False surging=False clocks=False@3.25,False@3.25 headlightLeft=0 flashlightComponent=True stalkerOut=True (expect running=false surging=false clocks false@3.25 headlightLeft=0 flashlightComponent=true)
+
+────────────────────────────────────────────────────────
+07  值班员、显形、归档、拾取与交互
+────────────────────────────────────────────────────────
+从脚本驱动既有交互和五格物品栏，收起飞入动画后验证放回。继电柱冷却通过设置不同剩余秒数核验。
+PASS Guide / 25 rigid sections
+PASS Guide / active renderers 1
+PASS Talk / input lock / pages 3
+PASS Head moved 4.11 deg
+PASS Talk / advance
+PASS Idle / release input
+PASS Clock / 03:12 站钟_南口
+PASS Clock / 03:15 站钟_南口
+PASS Clock / 03:12 站钟_北口
+PASS Clock / 03:15 站钟_北口
+PASS Meter pickup
+PASS Meter dropped / active renderers 1
+PASS Items/Specimen_软盘1 / scanning and pickup
+PASS Items/Specimen_软盘2 / scanning and pickup
+PASS Items/Specimen_复读磁带 / scanning and pickup
+PASS Power wires / 3
+PASS Relays / 2
+PASS Isolated Play, unbound slot
+
+PASS Empty five-slot inventory
+PASS Power off / both parts hidden
+PASS Power on / both parts visible
+PASS 残档_值班记录 / read
+PASS 残档_配电纸条 / read
+PASS 残档_末班残页 / read
+PASS 残档_夜班须知 / read
+PASS 残档_站钟 / read
+PASS 残档_末班记录 / read
+PASS Reader releases controls
+PASS ScrapExtinguisher / LOD 4544 -> 1792
+PASS ScrapHorn / LOD 3236 -> 660
+PASS ScrapCamera / LOD 3040 -> 616
+PASS ScrapClock / LOD 2012 -> 352
+PASS ScrapMask / LOD 7330 -> 3096
+PASS ScrapRadio / LOD 4068 -> 1268
+PASS DutyLedger / LOD 1970 -> 1000
+PASS DutyBoard / LOD 2712 -> 1028
+PASS DutyBoard / LOD 2712 -> 1028
+PASS DutyBoard / LOD 2712 -> 1028
+PASS 废料_灭火器_上层西 / collect, return and collider
+PASS 废料_喇叭_上层东 / collect, return and collider
+PASS 废料_探头_上层L2西北 / collect, return and collider
+PASS 废料_挂钟_隧道A / collect, return and collider
+PASS 废料_防毒面具_隧道B / collect, return and collider
+PASS 废料_收音机_车厢内 / collect, return and collider
+PASS 废料_信号灯核心_站厅 / collect, return and collider
+PASS 废料_绝缘子_隧道B / collect, return and collider
+PASS Specimen_软盘1 / collect and return
+PASS Specimen_软盘2 / collect and return
+PASS Specimen_复读磁带 / collect and return
+PASS No player save bound
+
+Active=True lamp=RGBA(0.478, 1.355, 1.563, 1.000) button=RGBA(0.478, 1.355, 1.563, 1.000) battery delta=8
+信号继电柱（冷却中 17s）
+信号继电柱（冷却中 4s）
+启动轨排临时接地（耗 8 电 · 15 秒安全跨轨）
+
+PT_Snake: 19 passed, 0 failed
+  (已复电，跳过没电分支)
+  ✓ 按 E 进入 METRO-OS 选单 → Menu，移动被冻结
+  ✓ 开玩帧起两帧不读退出键（同一个 E 不会既开又关）
+  ✓ 启动 LINE SNAKE → Countdown
+  ✓ 倒计时结束 → Playing
+  ✓ 吃到食物：score=10
+  ✓ 按回头键无效，蛇继续向右
+  ✓ 按上键转向 → dir=(0,1)
+  ✓ 分数到 80
+  ✓ 撞墙 → Result
+  ✓ 吐出一枚游戏代币（场上 0 → 1）
+  ✓ 代币可拾取：ScrapPickup + InteractionLabel
+  ✓ 标签切到贪吃蛇操作提示
+  ✓ 按 E 退出 → Idle，移动解锁
+  ✓ 退出后 0.25s 内再按 E 不会重开
+  ✓ 屏幕还原为屏保（block 贴图=arcade_terminal_canvas）
+  ✓ 标签变为「本次代币已兑完」
+  ✓ 二次游玩同样达标，但不再吐新币（LastReward 未变=True）
+  ✓ 第三次开玩 → Playing，移动冻结
+  ✓ 人离屏 6m → 自动退出并解锁
+
+PT_ArcadeDual: 9 passed, 0 failed
+  ✓ 按 E 进入终端选单（state=Menu, locked=True）
+  ✓ 启动 BOX SHIFT → LV1
+  ✓ 推箱子 LV1 推箱生效（steps=1）
+  ✓ Z 撤销还原位置与步数
+  ✓ LV3 过关状态成立
+  ✓ 推箱子全 5 关通关应急补电（60 -> 90）
+  ✓ 推箱子总步数跨关累计（TotalSteps=26）
+  ✓ 游戏代币独立图标 iconName=token（不与 scrap 冲突）
+  ✓ 按 E 退出街机并解锁移动
+
+────────────────────────────────────────────────────────
+08  媒体与项目检查
+────────────────────────────────────────────────────────
+Unity Play 的无 HUD 相机取景，图集 80 组，10 个分区，158 个独立图片路径均已读图。
+短片为 25 段运镜，按帧采样动作与端门，H.264 1600×900 / 24 fps / 1325 帧 / 55.208 秒，无声。
+unique 75 / 75 placements=103, wall=8, bad=0 dirty=False
+Scene=Assets/Scenes/Metro.unity Play=False isCompiling=False scriptCompilationFailed=False sceneDirty=False
+MC_HeadlightGlow _EMISSION=False dirty=False
+retired wall/sign/post=9 active=0 handrails=6 papers=2
+
+Unity 控制台在本次 Play 结束前和退出后均未查到错误。
+仍有 EnemyGhoul 寻路网格和 scene/Villa 系列物件的负缩放警告。Metro 已启用的 BoxCollider 未发现负尺寸或负缩放。
+用本机已声明版本的 TextMeshPro 3.0.9 补齐缺失缓存，未改 Packages 配置。
+场景  SHA-256  ACBAD630176D14530BB50D6473FA64195F677E6D67CE09E2B4E0BC6638154348
+源文件 SHA-256  3F86BF478A786E9BB651AD1BFFD725134D60CFD5CA21D226B9BB7136D14B02B4
+短片  SHA-256  D7680CC1D67E7B5DCDC6EE019E1BD28F0CDDB96B410C78A3AECE3C1A4D1874B9

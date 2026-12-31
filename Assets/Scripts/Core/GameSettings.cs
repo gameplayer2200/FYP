@@ -129,6 +129,11 @@ public static class GameSettings
             fovDefault = cam.fieldOfView;
         }
         float target = (data.fov > 0f ? data.fov : fovDefault) * fovScale;
+        // Read only the registered player's transient presentation. Arcade zoom,
+        // saved settings and the camera's original default keep their own values.
+        var root = PlayerRef.Root;
+        if (fovScale == 1f && target < FovMax && root && root.TryGetComponent(out IPlayerFovPulse pulse))
+            target += Mathf.Clamp(pulse.WidenDegrees, 0f, FovMax - target);
         if (!Mathf.Approximately(cam.fieldOfView, target)) cam.fieldOfView = target;
     }
 
@@ -167,4 +172,9 @@ public static class GameSettings
         Load();
         Apply();
     }
+}
+
+public interface IPlayerFovPulse
+{
+    float WidenDegrees { get; }
 }

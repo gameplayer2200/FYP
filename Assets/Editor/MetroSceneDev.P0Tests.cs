@@ -18,9 +18,9 @@ public static partial class MetroSceneDev
     ///   3. 已教过后、下一轮峰值再踩：掀退 + 失步惩罚（电量 −runPenaltyDrain、PenaltiesTriggered+1、报时中止、峰值关闭）；
     ///   4. 电量 80% 静默平息：不补电（铜铃照常凝结）；5. 电量 40%：补电 +calmRechargeBonus；
     ///   6. OnVisitBegin：spawnsThisVisit 复位为 0。
-    /// ⚠️ 站厅轨排脚点用 (−42.5, 128)：任务书写的 (−42.5, 132) 落在过轨板_站厅（x −45~−40.1, z 130~134）上——峰值内过轨板是安全的
+    /// ⚠️ 站厅轨排脚点用 (−42.5, 128)：任务书写的 (−42.5, 132) 落在过轨板_站厅（x −45~−40.1, z 128.6~132.6）上——峰值内过轨板是安全的
     ///    （M1 §9 N1 解法 ②「踩上过轨板」），踩它不该被掀；第 0 步把这个前置也断言出来。
-    /// ⚠️ 若第 1 步 started=False：末班进站 / 撤离冲刺进行中会压制报时（MetroClockAnomaly 既有让位逻辑），等演出结束或重开一局再跑。
+    /// 末班进站触发后，本次进站不再报时。测试应在新一局、末班进站与冲刺触发前运行。
     /// </summary>
     public static string PT_ClockRail()
     {
@@ -75,7 +75,7 @@ public static partial class MetroSceneDev
             mTick.Invoke(ca, null);
         };
 
-        Vector3 hallTrack = new Vector3(-42.5f, 94.03f, 128f);   // 轨排 A 站厅段（z 126~142），过轨板_站厅（z 130~134）之外
+        Vector3 hallTrack = new Vector3(-42.5f, 94.03f, 128f);   // 轨排 A 站厅段（z 126~142），过轨板_站厅（z 128.6~132.6）之外
         Vector3 hallPlate = new Vector3(-42.5f, 94.03f, 132f);   // 过轨板_站厅上（任务书原坐标）
         Vector3 island = new Vector3(-47.5f, 94.03f, 132f);      // 安全岛
         check(hz.OnTrack(hallTrack) && hz.InChimeDanger(hallTrack), "0 前置：(−42.5, 128) 是站厅轨排且无过轨板覆盖（InChimeDanger=True）");
@@ -145,6 +145,34 @@ public static partial class MetroSceneDev
         check(hz.LastEvent == "chime" && pushing7 && hz.Hits == hits1 + 1 && ca.PenaltiesTriggered == pen1 + 1
               && bs.Battery <= 100f - runDrain + 0.01f && !ca.IsActive && !hz.IsChimePeak,
             "7 已教过后峰值内踩站厅轨排：掀退 + 失步惩罚 ev=" + hz.LastEvent + " pushing=" + pushing7 + " 电量 100→" + bat() + "（expect −" + runDrain.ToString("F0") + "）报时中止=" + !ca.IsActive + " 峰值关闭=" + !hz.IsChimePeak);
+
+        // 固定 0.25 秒的测速窗口，避免刚解除暂停时的零帧长跳过测速。
+        // 两段位移始终在同一块绝缘板内，单独检查报时失步，排除轨道电击。
+        {
+            var tickEcho = typeof(MetroClockAnomaly).GetMethod("TickEchoStep", bf);
+            Vector3 p = new Vector3(hallPlate.x - .75f, 94.51f, hallPlate.z);
+            PlayerRef.Teleport(p, Quaternion.identity);
+            setBat(40f);
+            int pen = ca.PenaltiesTriggered, hits = hz.Hits;
+            bool began = ca.TriggerNow();
+            fGrace.SetValue(ca, Time.time - 1f);
+            void MoveOnPlate(float speed)
+            {
+                p.x += speed * .25f;
+                PlayerRef.Teleport(p, Quaternion.identity);
+                step();
+                tickEcho.Invoke(ca, new object[] { .25f });
+            }
+            MoveOnPlate(3f);
+            check(began && hz.OnPad(p) && hz.Hits == hits && ca.IsActive &&
+                  ca.PenaltiesTriggered == pen && Mathf.Approximately(bs.Battery, 40f),
+                "7b 站厅板上正常步行 3 m/s，报时继续，电量 40→" + bat() + "，无电击");
+            setBat(100f);
+            MoveOnPlate(4f);
+            check(hz.OnPad(p) && hz.Hits == hits && !ca.IsActive &&
+                  ca.PenaltiesTriggered == pen + 1 && Mathf.Approximately(bs.Battery, 100f - runDrain),
+                "7c 站厅板上奔跑 4 m/s，仅触发报时失步，电量 100→" + bat() + "，无电击");
+        }
 
         // 4) 电量 ≥ rechargeBelowPercent：静默平息不补电（铜铃照常凝结）
         tele(island.x, island.z);

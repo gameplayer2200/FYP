@@ -4,6 +4,7 @@ Shader "FYP/Metro/Night train"
     {
         _Wear ("03 wear",2D)="gray"{}
         _MainTex ("03 enamel signs",2D)="white"{}
+        [NoScaleOffset] _SignPrint ("Close-up service lettering",2D)="white"{}
         [Enum(Off,0,On,1)] _Depth ("Write depth",Float)=1
         [Enum(UnityEngine.Rendering.BlendMode)] _Src ("Source",Float)=1
         [Enum(UnityEngine.Rendering.BlendMode)] _Dst ("Destination",Float)=0
@@ -20,6 +21,7 @@ Shader "FYP/Metro/Night train"
             #pragma target 3.5
             #include "UnityCG.cginc"
             sampler2D _Wear, _MainTex;
+            #include "../../Shaders/MetroPlateInk.cginc"
             float _R03Lamp;
             struct app { float4 pos:POSITION; float3 n:NORMAL; float4 rgba:COLOR; float2 uv:TEXCOORD0; };
             struct v2f {
@@ -86,6 +88,7 @@ Shader "FYP/Metro/Night train"
             float4 frag(v2f i):SV_Target
             {
                 float3 p=i.p;
+                float2 dx=ddx(i.uv), dy=ddy(i.uv);
                 float dist=max(.001,length(i.eye));
                 float3 v=i.eye/dist;
                 float3 n=normalize(i.n);
@@ -132,8 +135,12 @@ Shader "FYP/Metro/Night train"
                     float span=abs(frac(r.y/3)-.5);
                     float wet=saturate(.41+.94*grit.g-.75*grain.g);
                     float shine=exp2(-reach*8.44)*(1-smoothstep(.378,.52,span));
-                    float2 tile=abs(frac(coord*float2(1.5,.667))-.5);
-                    base*=.58+.42*(1-smoothstep(.493,.498,max(tile.x,tile.y)));
+                    // Integrate the narrow floor joints over the pixel at grazing angles.
+                    float2 tile=coord*float2(1.5,.667);
+                    float2 edge=.5-abs(frac(tile)-.5);
+                    float2 w=max(fwidth(tile),.005);
+                    float2 seam=saturate((.0045-edge)/w+.5)-saturate((-.0045-edge)/w+.5);
+                    base*=1-.42*max(seam.x,seam.y);
                     base+=light*wet*shine*(.175+marks);
                     base+=wet*.013;
                 }
@@ -143,10 +150,19 @@ Shader "FYP/Metro/Night train"
                 }
                 float3 rgb=base*lit*(.813+.24*grit.g+marks);
                 rgb+=light*(highlight*.183+.144*rim+.024)*gloss;
+                UNITY_BRANCH
                 if (tag>=10) {
                     float k=tag-10;
                     float2 tile=float2(fmod(k,8),7-floor(k/8));
-                    rgb=tex2D(_MainTex,(tile+lerp(.009,.991,i.uv))/8).rgb*(lit*.68+.57);
+                    float2 local=lerp(.009,.991,i.uv);
+                    float detail=(k==4 || k>60) ? 0. : SignWeight(dx*.982,dy*.982);
+                    half3 ink=0;
+                    UNITY_BRANCH
+                    if(detail<1.) ink=PlateInk((tile+local)/8,tile/8,float2(.125,.125),
+                                               dx*(.982/8),dy*(.982/8));
+                    UNITY_BRANCH
+                    if(detail>0.) ink=lerp(ink,ServicePrint(k,local,dx*.982,dy*.982),detail);
+                    rgb=ink*(lit*.68+.57);
                 }
                 float3 dir=mul((float3x3)unity_ObjectToWorld,v);
                 float cone=smoothstep(.896,.978,dot(normalize(dir),UNITY_MATRIX_V[2].xyz));

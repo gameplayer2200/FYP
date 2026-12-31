@@ -45,6 +45,7 @@ public partial class PlayerMovement : MonoBehaviour
     private Vector3 horizontalVel;
     private Vector3 knockbackVel;
     private Vector3 baseCamLocalPos; // 编辑器里摆放的相机本地位置（视线高度基准）
+    private YFPlayerBody body;
     private Transform headBone; // 视角跟随的头部骨骼
 
     private bool crouching;
@@ -95,14 +96,19 @@ public partial class PlayerMovement : MonoBehaviour
             // 旧写法 `> 0.3f` 在默认值恰为 0.3 时永远不成立，等于没生效。
             if (worldCam != null && worldCam.nearClipPlane > 0.05f) worldCam.nearClipPlane = 0.05f;
         }
-        // 抓 Head 骨骼（视角位置跟随用）
-        foreach (var s2 in GetComponentsInChildren<SkinnedMeshRenderer>())
-            foreach (var b2 in s2.bones)
-                if (b2 != null && b2.name == "Head") { headBone = b2; break; }
-        // 第一人称渲染完整机体（2026-12-23 定稿 B：不再 ShadowsOnly）。
-        // 相机头骨位置在 Update 里前移 firstPersonForwardOffset 到头壳外，头部不会糊在画面 / UI 上。
-        foreach (var bodyRenderer in GetComponentsInChildren<SkinnedMeshRenderer>(true))
-            bodyRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+        // 先通过双玩家守卫。只安装到真正接收输入的玩家，保留原根和地铁倒影骨架。
+        body = YFPlayerBody.Install(transform);
+        if (body)
+        {
+            headBone = body.head;
+            if (anim) anim.BindVisual(body.Motor);
+        }
+        else
+        {
+            foreach (var skin in GetComponentsInChildren<SkinnedMeshRenderer>())
+                foreach (var bone in skin.bones)
+                    if (bone && bone.name == "Head") { headBone = bone; break; }
+        }
         standHeight = controller.height;
         standCenter = controller.center;
         lastPosForTeleport = transform.position;
@@ -128,6 +134,7 @@ public partial class PlayerMovement : MonoBehaviour
     {
         // 暂停：连视角和"点左键重锁"一起停——鼠标此刻归暂停菜单
         if (GamePause.Paused) return;
+        if (!MovementControllerReady()) { CancelGesture(); return; }
 
         // 模态 UI（回收商店）打开时鼠标归界面：不能旋转视角，也不能"点左键就重锁"
         if (!UiCursorGate.Active)
@@ -143,6 +150,7 @@ public partial class PlayerMovement : MonoBehaviour
             // 灵敏度 = 预制件里的基础手感 × 设置里的倍率（GameSettings）
             float mouseX = Input.GetAxis("Mouse X") * mouseSensitivity * GameSettings.Sensitivity;
             float mouseY = Input.GetAxis("Mouse Y") * mouseSensitivity * GameSettings.Sensitivity;
+            if (IsSliding) mouseX = Mathf.Clamp(mouseX, -110f * Time.deltaTime, 110f * Time.deltaTime);
             transform.Rotate(0f, mouseX, 0f); // Unity 中 yaw 增大 = 向右转
             camPitch = Mathf.Clamp(camPitch - mouseY, pitchMin, pitchMax);
             if (camTransform != null)
@@ -154,6 +162,9 @@ public partial class PlayerMovement : MonoBehaviour
         // 只跳过移动/跳跃/蹲伏，鼠标视角已经在上面处理完了，所以等待时仍能环视。
         if (PlayerInputGate.Locked)
         {
+            CancelSlide();
+            CancelGesture();
+            superJumpPressTime = -1f;
             // 重力照常：冻结时可能正从空中落下，不能让它悬在半空
             if (controller.isGrounded && verticalVelocity < 0f)
                 verticalVelocity = -1f;
@@ -180,43 +191,32 @@ public partial class PlayerMovement : MonoBehaviour
         bool recovering = BatterySystem.Instance != null && BatterySystem.Instance.IsRecovering;
         bool bodyLocked = dead || recovering;
 
-        // 蹲伏（按住 Ctrl，仅地面生效；站起前检测头顶是否有遮挡）；翻滚/起身中禁止切换蹲姿
-        bool wantCrouch = Input.GetKey(KeyCode.LeftControl) && controller.isGrounded && !rolling && !bodyLocked;
-        if (wantCrouch && !crouching)
-            SetCrouch(true);
-        else if (!wantCrouch && crouching && CanStandUp())
-            SetCrouch(false);
-
-        // ── 跳跃（蓄力版）：点按 = 普通跳；按住攒力、松开 = 超级跳(更高更远+耗电) ──
-        // 起步条件：在地面、非蹲、非翻滚、非起身、电量允许。
-        bool canJumpState = controller.isGrounded && !crouching && !rolling && !bodyLocked;
-        bool jumpAllowed = BatterySystem.Instance == null || BatterySystem.Instance.JumpEnabled;
-
-        HandleJump(canJumpState, jumpAllowed);
-
-        // 翻滚：Shift 双击（0.25s 内两次轻点）触发，与按住冲刺不冲突；倒地/起身中不可翻滚
-        HandleRoll(bodyLocked);
-
-        // 视角跟随 Head 骨骼：位置完全同步（含动画摆动），旋转仍由鼠标控制（避免动画晃镜头）
-        // 保险丝：Animator 初始化/重定向的瞬态会把骨骼采样到建模姿势（实测飘出 6m），
-        // 保险丝阈值按新机体身高放宽到 2.2m（站立/行走时头骨约在根上 1.5~1.6m）：
-        // 重定向瞬态仍会明显超过它；过紧的 1.5m 会让相机在跟随与固定机位之间来回跳
-        if (headBone != null && camTransform != null)
+        if (bodyLocked)
         {
-            bool headSane = (headBone.position - transform.position).sqrMagnitude < 2.2f * 2.2f;
-            if (headSane)
-            {
-                // 新机体的 Head.up 是 Tripo 骨骼轴、不是解剖学朝上，不能用它抬镜头；
-                // 沿世界向上补 0.16m，待机时回到设计眼高约 1.68m，蹲伏时仍随头骨下降。
-                // 再沿身体前向放到头壳外（firstPersonForwardOffset）：整具机体渲染时头部/躯干
-                // 不再占满第一人称画面下半与 UI（实测 0 偏移时头胸挡屏，前移 0.28m 后干净）。
-                var eyePos = headBone.position + Vector3.up * 0.16f + transform.forward * firstPersonForwardOffset;
-                camTransform.position = eyePos;
-            }
-            else
-            {
-                camTransform.localPosition = baseCamLocalPos;
-            }
+            rolling = false;
+            lastShiftTapTime = -10f;
+            superJumpPressTime = -1f;
+            superJumpBoostUntil = 0f;
+        }
+        StartSlideIfRequested(bodyLocked);
+        if (!IsSliding)
+        {
+            // 蹲伏（按住 Ctrl，仅地面生效；站起前检测头顶是否有遮挡）；翻滚/起身中禁止切换蹲姿
+            bool wantCrouch = Input.GetKey(KeyCode.LeftControl) && controller.isGrounded && !rolling && !bodyLocked;
+            if (wantCrouch && !crouching)
+                SetCrouch(true);
+            else if (!wantCrouch && crouching && CanStandUp())
+                SetCrouch(false);
+
+            // ── 跳跃（蓄力版）：点按 = 普通跳；按住攒力、松开 = 超级跳(更高更远+耗电) ──
+            // 起步条件：在地面、非蹲、非翻滚、非起身、电量允许。
+            bool canJumpState = controller.isGrounded && !crouching && !rolling && !bodyLocked;
+            bool jumpAllowed = BatterySystem.Instance == null || BatterySystem.Instance.JumpEnabled;
+
+            HandleJump(canJumpState, jumpAllowed);
+
+            // 翻滚：Shift 双击（0.25s 内两次轻点）触发，与按住冲刺不冲突；倒地/起身中不可翻滚
+            HandleRoll(bodyLocked);
         }
 
         // 输入是身体本地方向：W 前 / S 后 / A 左移 / D 右移
@@ -240,7 +240,7 @@ public partial class PlayerMovement : MonoBehaviour
             knockbackVel = Vector3.zero;
             if (anim != null) anim.SetMove(0f, false, false, animGrounded);
         }
-        else if (TrySuperJumpBoost(h, v))
+        else if (TrySlideMotion(bodyLocked) || TrySuperJumpBoost(h, v))
         {
         }
 
@@ -252,7 +252,7 @@ public partial class PlayerMovement : MonoBehaviour
             bool strafe = moving && !backward && Mathf.Abs(h) >= Mathf.Abs(v);
             // 冲刺需电量>50（降级链：≤50 系统关闭冲刺）
             bool sprintAllowed = BatterySystem.Instance == null || BatterySystem.Instance.SprintEnabled;
-            bool running = moving && !backward && !strafe && !crouching && !ShieldRaised && sprintAllowed && Input.GetKey(KeyCode.LeftShift);
+            bool running = moving && !backward && !strafe && !crouching && !ShieldRaised && sprintAllowed && SprintHeld();
 
             // 加速度模型：速度向目标值渐变；冲刺只给前进；蹲走限速
             float targetSpeed = moving ? (crouching ? crouchSpeed : (running ? runSpeed : walkSpeed)) : 0f;
@@ -277,6 +277,7 @@ public partial class PlayerMovement : MonoBehaviour
         Vector3 motion = horizontalVel + knockbackVel;
         motion.y = verticalVelocity;
         controller.Move(motion * Time.deltaTime);
+        TickGesture(bodyLocked);
 
         // ── 脚步噪音上报（敌人经 NoiseBus 听觉感知）─────────────────────
         // 响度约定：蹲行 0.2（多数敌人听不见）/ 走路 0.55 / 奔跑 1.0。
@@ -376,6 +377,8 @@ public partial class PlayerMovement : MonoBehaviour
     {
         direction.y = 0f;
         if (direction.sqrMagnitude < 0.0001f || speed <= 0f) return;
+        CancelGesture();
+        CancelSlide();
         direction.Normalize();
         knockbackVel = direction * speed;
         horizontalVel = Vector3.zero;   // 清掉玩家自身的移动惯性，击退方向更明确
@@ -392,6 +395,9 @@ public partial class PlayerMovement : MonoBehaviour
     /// <summary>外部传送并指定朝向（瘫倒重启回休眠舱等需要面朝固定方向的落点）。</summary>
     public void TeleportTo(Vector3 position, Quaternion rotation)
     {
+        CancelGesture();
+        gestureReleaseWeight = 0f;
+        CancelSlide();
         PlayerRef.Teleport(position, rotation);
         horizontalVel = Vector3.zero;
         knockbackVel = Vector3.zero;
@@ -411,6 +417,9 @@ public partial class PlayerMovement : MonoBehaviour
     /// </summary>
     public void SetLook(float yaw, float pitch)
     {
+        CancelGesture();
+        gestureReleaseWeight = 0f;
+        CancelSlide();
         transform.rotation = Quaternion.Euler(0f, yaw, 0f);
         camPitch = Mathf.Clamp(pitch, pitchMin, pitchMax);
         if (camTransform != null)
@@ -423,14 +432,8 @@ public partial class PlayerMovement : MonoBehaviour
     private void SetCrouch(bool on)
     {
         crouching = on;
-        controller.height = on ? crouchHeight : standHeight;
-        controller.center = new Vector3(standCenter.x, on ? crouchHeight * 0.5f : standCenter.y, standCenter.z);
+        SetSlideHeight(on ? crouchHeight : standHeight);
     }
 
-    private bool CanStandUp()
-    {
-        // 从蹲姿胶囊顶部向上检测站立所需的额外空间
-        Vector3 origin = transform.position + controller.center + Vector3.up * (crouchHeight * 0.5f - 0.05f);
-        return !Physics.Raycast(origin, Vector3.up, standHeight - crouchHeight + 0.1f);
-    }
+    private bool CanStandUp() => SlideHasHeadroom(standHeight);
 }

@@ -1,7 +1,8 @@
 """Blender 5.3.1, background only. From repository root:
 blender -b --factory-startup --python-exit-code 1 -P BlenderSource/MetroReverse/ClaimCabinet.py
 Generate the five shared Unity meshes and the editable 00 case. Pass -- --preview
-to rebuild only the Blender source while the Unity Editor is running. The neck
+to rebuild only the Blender source. Use -- --housing-only and/or --badge-only
+for selective mesh export. All options update the editable .blend. The neck
 bend uses vertex height as in ClaimChassis.shader. The original UVs are retained.
 """
 import sys, re, struct, math
@@ -81,10 +82,12 @@ def label(s,p,w,h,c):
     bpy.data.curves.remove(curve)
 
 layer("Housing")
-box((0,1.2,.366),(1.18,2.376,.068),D)
+# Lap the skins under the top and bottom returns. The case faces world X at
+# -25 km, so a 1 mm depth step can disappear after conversion to float32.
+box((0,1.198,.3605),(1.18,2.276,.057),D)
 for s in (-1,1):
-    box((s*.571,1.2,.017),(.058,2.32,.755),jade)
-    box((s*.57,1.2,-.364),(.056,2.32,.043),E)
+    box((s*.5685,1.198,.017),(.053,2.26,.755),jade)
+    box((s*.568,1.198,-.364),(.060,2.252,.043),E)
     box((s*.529,1.2,-.309),(.031,2.27,.042),ink)
     # Recessed back-panel rails and teeth. Keep a dark outline around the shell.
     box((s*.272,1.2,.31),(.064,2.18,.053),B)
@@ -93,7 +96,7 @@ for s in (-1,1):
         box((s*.463,.26+i*.146,.275),(.026,.072,.014),ink)
     for i in range(3):
         box((s*.525,.49+i*.621,.084),(.026,.039,.474),collar)
-    for y in (.08,2.32):bolt(s*.57,y,-.387,.013)
+    for y in (.098,2.298):bolt(s*.57,y,-.387,.013)
     for x in (.245,.388):
         tube((s*x,.15,.276),(s*x,2.208,.276),.015,collar,8)
     for h in (.398,.954,1.689):
@@ -102,7 +105,7 @@ for s in (-1,1):
         bolt(s*.33,h,.129)
 box((0,.037,0),(1.20,.074,.8),B)
 box((0,2.361,0),(1.20,.078,.8),E)
-box((0,.106,.022),(1.088,.068,.655),collar)
+box((0,.106,.022),(1.064,.068,.655),collar)
 box((0,2.292,.074),(1.065,.047,.499),ink)
 for i in range(13):
     box((-.482+i*.08,.128,.06),(.048,.031,.533),D)
@@ -115,19 +118,23 @@ for s in (-1,1):
         box((x,1.431+i*.048,.205),(.029,.005,.021),ink)
     box((s*.298,2.231,-.019),(.432,.06,.112),B)
     box((s*.298,2.213,-.071),(.384,.031,.041),ice)
-    box((s*.298,2.2,-.024),(.384,.017,.069),paper)
+    box((s*.298,2.2,-.024),(.376,.017,.069),paper)
     for i in range(14):
         box((s*.298-.179+i*.0275,2.21,-.07),(.006,.052,.07),ink)
 # A hanging wire loom, heavy feed cable and return.
 for i,c in enumerate([O,cord,ink]):
-    pipe([(-.461,2.268,.078-i*.023),(-.418,2.196,.056-i*.023),(-.325,2.065-i*.045,.100),
+    pipe([(-.461,2.276,.078-i*.028),(-.418,2.196,.056-i*.028),(-.325,2.065-i*.045,.100-i*.019),
           (-.257,2.032-i*.048,.129),(-.182,2.027-i*.048,.158),(-.120,2.049-i*.048,.19),
           (-.033,2.107-i*.048,.21),(.055,2.146-i*.051,.23),(.166,2.142-i*.059,.202),
-          (.273,2.073-i*.052,.171),(.327,1.938-i*.046,.131),(.369,1.793-i*.022,.146)],.0115,c)
+          (.273-i*.017,2.073-i*.052,.171),(.327-i*.021,1.938-i*.046,.131),(.369-i*.026,1.793-i*.022,.146)],.0115,c)
+# Keep the two leads separate from the back rail into the wrist socket.
 for i,c in enumerate([ink,cord]):
-    pipe([(-.36,1.177,.217),(-.438,1.145,.162),(-.467,1.047,.134),(-.478,.823+i*.031,.081),
-          (-.455,.701+i*.032,.037),(-.398,.653+i*.039,-.007),(-.316,.677+i*.047,-.036),
-          (-.264,.764+i*.044,-.043),(-.256,.909,-.004),(-.277,1.052,.015)],.014,c)
+    pipe([(-.388,1.220-i*.046,.275),(-.399+i*.015,1.190-i*.039,.206),
+          (-.45+i*.032,1.135-i*.029,.168),(-.478+i*.041,1.047-i*.012,.136),
+          (-.482+i*.04,.826+i*.014,.081),(-.462+i*.036,.701+i*.024,.037),
+          (-.398+i*.014,.651+i*.04,-.007),(-.315-i*.015,.677+i*.041,-.036),
+          (-.250-i*.038,.76+i*.028,-.043),(-.244-i*.042,.91,-.004),
+          (-.245-i*.042,1.106,.015)],.014,c)
 # Wrist harness, service tray and retaining clips. The hand itself is a separate mesh.
 x,y,z=cradle
 clip((x,1.273,-.108),.245,.433,.061,.034,steel)
@@ -135,12 +142,12 @@ clip((x,1.273,-.145),.219,.397,.027,.027,ink)
 for i in range(6):
     box((x,1.192+.044*i,-.165),(.187,.019,.016),B)
 for side in (-1,1):
-    box((x+side*.106,1.262,-.206),(.016,.35,.17),collar)
-    box((x+side*.104,1.267,-.293),(.021,.37,.01),steel)
-    bolt(x+side*.104,1.410,-.299,.007)
+    box((x+side*.104,1.262,-.206),(.014,.35,.17),collar)
+    box((x+side*.104,1.267,-.289),(.021,.37,.01),steel)
+    bolt(x+side*.104,1.410,-.295,.007)
 box((x,1.121,-.201),(.241,.046,.219),B)
 box((x,1.149,z),(.139,.014,.107),A)
-box((x,1.114,-.313),(.243,.067,.016),ink)
+box((x,1.114,-.31),(.243,.067,.022),ink)
 label("XR-17",(x,1.114,-.324),.123,.033,paper)
 for s in (-1,1):
     box((x+s*.096,1.114,-.324),(.018,.032,.007),fault)
@@ -161,7 +168,8 @@ label("noname",(x+.006,y+.019,-.248),.151,.033,ink)
 for i in range(28):
     box((x-.068+i*.0055,y-.023,-.247),(.0012+((i*i*11+i)%5)*.0007,.026,.004),ink)
 pipe([(-.021,1.383,-.251),(.001,1.368,-.251),(-.009,1.356,-.251),(.01,1.331,-.251)],.0022,cord,4)
-bolt(x,y+.053,-.242,.007)
+# Keep the dark washer proud of the enamel after the world-X rounding.
+bolt(x,y+.053,-.2455,.007)
 layer("Leaf")
 clip((0,1.2,-.352),1.071,2.228,.048,.012,jade)
 clip((0,1.2,-.379),.996,2.137,.013,.024,E)
@@ -296,8 +304,10 @@ def write_mesh(key,ob):
     (assets/(key+'.asset')).write_text(data,encoding='utf8',newline='\n')
     print(key,len(pos),'vertices',len(t)//6,'triangles',low,high)
 if not preview_only:
+    selected = {key for key in ('Housing', 'Badge') if '--'+key.lower()+'-only' in sys.argv}
     for key,ob in objects.items():
-        write_mesh(key,ob)
+        if not selected or key in selected:
+            write_mesh(key,ob)
 
 # The Unity enamel shader samples the station plates by the vertex alpha byte.
 # Map the same atlas on Blender's preview quads without copying the PNG.

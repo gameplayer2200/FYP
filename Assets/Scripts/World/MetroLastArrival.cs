@@ -8,7 +8,7 @@ using UnityEngine.Rendering;
 /// 北口亮起一团冷白头灯沿轨排 A 扫过来、风压渐强、鬼鸣、轨排跳火花——然后灯灭、声停，
 /// 播报一句「列车已进站」。站台上什么都没有。恐怖感来自缺席，所以本组件**不创建任何列车模型**：
 /// 头灯 = 一盏 SpotLight + 一张始终面朝相机的柔边光斑（让玩家看得见“一团光”在逼近）。
-/// 演出期间把 <see cref="MetroTrackHazard"/> 切到加倍档（轨排 -40、过轨板失效）。
+/// 演出期间 <see cref="MetroTrackHazard"/> 只提高裸轨电击强度，过轨板始终绝缘。
 /// 层域不限时：触发不再依赖撤离窗口（无倒计时），也不以冲刷（rush）为前提。
 /// 「每次进站一次」（2026-12-22 重访重武装）：进站时 MetroBlackout.OnVisitBegin 复位 Fired；
 /// 拾物触发冲刺后至少隔 rushGraceSeconds 才允许开始（P0-4 拾物宽限）。
@@ -34,7 +34,7 @@ public class MetroLastArrival : MonoBehaviour
     [Header("时机（秒）")]
     [Tooltip("站内恢复供电并停留多少秒后开始（层域不限时，不再依赖撤离窗口）")]
     [SerializeField] private float arrivalDelaySeconds = 60f;
-    [Tooltip("拾物触发冲刺后至少隔多少秒才允许开始（P0-4 拾物宽限：让玩家来得及走下失效的过轨板）")]
+    [Tooltip("拾物触发冲刺后至少隔多少秒才允许开始，给玩家留出离开车厢的时间")]
     [SerializeField] private float rushGraceSeconds = 8f;
     [Tooltip("播报到头灯亮起的间隔")]
     [SerializeField] private float headlightDelay = 3f;
@@ -81,6 +81,7 @@ public class MetroLastArrival : MonoBehaviour
 
     private Light headlight;
     private GameObject glow;
+    private Material glowInstance;
     private MaterialPropertyBlock glowBlock;
     private Coroutine routine;
     private float restoredAt = float.NegativeInfinity;
@@ -145,13 +146,12 @@ public class MetroLastArrival : MonoBehaviour
         if (float.IsNegativeInfinity(announcedAt) && dueIn <= 6f)
         {
             announcedAt = Time.time;
-            HintToast.Show("末班车即将通过。退回黄线内，过轨板也会带电！", 5f);
+            HintToast.Show("末班车即将通过。沿黄线内侧行走，过轨板仍然安全。", 5f);
         }
         if (dueIn > 0f) return;
         // 到点时至少留出三秒离开轨排。
         if ((rush == null || !rush.IsRushing) && Time.time - announcedAt < 3f) return;
-        // P0-4 拾物宽限：冲刺刚触发时玩家多半正站在车厢前的过轨板上，而演出会把 MetroTrackHazard 切到加倍档——
-        // 拾物那一下就被掀回失效的过轨板再吃 -40 是非设计尖刺。到点也要等满宽限。
+        // P0-4 拾物后保留宽限，让玩家有时间找到回程的过轨板。
         // 未触发过冲刺（TriggeredAt = 负无穷）或未接线 rush 时 Time.time − TriggeredAt 为正无穷，天然放行，不会卡在宽限上。
         if (rush != null && Time.time - rush.TriggeredAt < rushGraceSeconds) return;
         TriggerNow();
@@ -290,10 +290,11 @@ public class MetroLastArrival : MonoBehaviour
             glow.transform.localPosition = Vector3.zero;
             glow.transform.localScale = Vector3.one * glowSize;
             var r = glow.GetComponent<Renderer>();
-            r.sharedMaterial = glowMaterial;
-            // 走查 2026-12-20 第 3 条：这份 Standard 材质在编辑器里一存盘就会被剥掉 _EMISSION（光斑成黑方块），
-            // 运行时在这里兜底开一次——光环（MetroClockAnomaly）那边同样处理
-            glowMaterial.EnableKeyword("_EMISSION");
+            // The saved Standard material can lose _EMISSION. Restore it only
+            // on this event's light, leaving the source and clock halo alone.
+            glowInstance = new Material(glowMaterial);
+            glowInstance.EnableKeyword("_EMISSION");
+            r.sharedMaterial = glowInstance;
             r.shadowCastingMode = ShadowCastingMode.Off;
             r.receiveShadows = false;
             glow.SetActive(false);
@@ -313,6 +314,7 @@ public class MetroLastArrival : MonoBehaviour
         if (windSource != null) windSource.Stop();
         if (headlight != null) { Destroy(headlight.gameObject); headlight = null; }
         glow = null;
+        if (glowInstance != null) { Destroy(glowInstance); glowInstance = null; }
         if (hazard != null) hazard.SetSurging(false);
         var ctrl = blackout != null ? blackout.LightController : null;
         if (ctrl != null) ctrl.ClearOverrides(this);

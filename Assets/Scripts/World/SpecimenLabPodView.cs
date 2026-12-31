@@ -4,7 +4,7 @@ using UnityEngine;
 /// 仅挂在实验室的重启舱。起身动画为平地设计，头骨会先越过靠背再穿出舱盖。
 /// 保留原动画、输入和电量时序，限制舱内起身期间的眼位。鼠标照常控制朝向。
 /// </summary>
-[DisallowMultipleComponent]
+[DisallowMultipleComponent, DefaultExecutionOrder(20)]
 [RequireComponent(typeof(HibernationPodDoor))]
 public sealed class SpecimenLabPodView : MonoBehaviour
 {
@@ -12,7 +12,9 @@ public sealed class SpecimenLabPodView : MonoBehaviour
     [SerializeField, Min(.1f)] private float recoverySeconds = 1.5f;
 
     private float restartTime = float.NegativeInfinity;
-    private SkinnedMeshRenderer shell;
+    private YFPlayerBody body;
+    private SkinnedMeshRenderer legacyShell;
+    private Renderer hiddenShell;
     private Camera hiddenFor;
     private Animator activeRig;
     private AnimatorCullingMode previousCulling;
@@ -31,6 +33,8 @@ public sealed class SpecimenLabPodView : MonoBehaviour
         Camera.onPostRender -= AfterCamera;
         RestoreShell();
         ReleaseRig();
+        body = null;
+        legacyShell = null;
         restartTime = float.NegativeInfinity;
     }
 
@@ -52,8 +56,17 @@ public sealed class SpecimenLabPodView : MonoBehaviour
         activeRig = null;
     }
 
+    private YFPlayerBody FindBody(Transform actor)
+    {
+        if (body == null || !body.transform.IsChildOf(actor))
+            body = actor.GetComponentInChildren<YFPlayerBody>(true);
+        return body;
+    }
+
     private void LateUpdate()
     {
+        // 若相机在剔除后停用而漏掉回调，只撤销本组件尚未恢复的隐藏。
+        if (!ReferenceEquals(hiddenFor, null)) RestoreShell();
         Transform actor = PlayerRef.Root;
         if (!InCradle(actor))
         {
@@ -61,12 +74,13 @@ public sealed class SpecimenLabPodView : MonoBehaviour
             return;
         }
 
-        // 隐藏网格时 Animator 默认可略过骨骼更新，旧头骨会把相机留在倒地处。
-        // 在舱内继续采样，离舱即恢复玩家原本的剔除策略。
-        if (activeRig == null || !activeRig.transform.IsChildOf(actor))
+        // 根动画器可能仍在驱动地铁替身的旧骨架，优先保持当前机体的头骨更新。
+        var current = FindBody(actor);
+        var motor = current != null ? current.Motor : actor.GetComponentInChildren<Animator>();
+        if (activeRig != motor)
         {
             ReleaseRig();
-            activeRig = actor.GetComponentInChildren<Animator>();
+            activeRig = motor;
             if (activeRig != null)
             {
                 previousCulling = activeRig.cullingMode;
@@ -94,31 +108,40 @@ public sealed class SpecimenLabPodView : MonoBehaviour
         return Vector3.Lerp(new Vector3(0f, height, .26f), tracked, follow);
     }
 
-    // 机体的头和躯干共用一个蒙皮。只在玩家相机绘制舱内视图时略过该网格。
-    // 道具、镜头外的机体、其他世界的渲染层均不改动。
+    private SkinnedMeshRenderer FindLegacyShell(Transform actor)
+    {
+        if (legacyShell != null && legacyShell.transform.IsChildOf(actor)) return legacyShell;
+        foreach (var candidate in actor.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+        {
+            foreach (var bone in candidate.bones)
+            {
+                if (bone == null || bone.name != "Head") continue;
+                legacyShell = candidate;
+                return legacyShell;
+            }
+        }
+        return null;
+    }
+
+    // 只记录本次实际隐藏的渲染器，保留各自原有的隐藏状态和 enabled 设置。
+    private static Renderer HideForView(Renderer part, Transform actor)
+    {
+        if (part == null || part.forceRenderingOff || !part.transform.IsChildOf(actor)) return null;
+        part.forceRenderingOff = true;
+        return part;
+    }
+
     private void BeforeCamera(Camera cam)
     {
         if (cam != PlayerRef.Camera) return;
         RestoreShell();
         var actor = PlayerRef.Root;
         if (!InCradle(actor)) return;
-        if (shell == null || !shell.transform.IsChildOf(actor))
-        {
-            shell = null;
-            foreach (var candidate in actor.GetComponentsInChildren<SkinnedMeshRenderer>(true))
-            {
-                foreach (var bone in candidate.bones)
-                {
-                    if (bone == null || bone.name != "Head") continue;
-                    shell = candidate;
-                    break;
-                }
-                if (shell != null) break;
-            }
-        }
-        if (shell == null || shell.forceRenderingOff) return;
+
+        var current = FindBody(actor);
+        if (current && actor.TryGetComponent(out PlayerMovement mover) && mover.IsGesturing) return;
         hiddenFor = cam;
-        shell.forceRenderingOff = true;
+        hiddenShell = HideForView(current != null ? current.shell : FindLegacyShell(actor), actor);
     }
 
     private void AfterCamera(Camera cam)
@@ -128,7 +151,8 @@ public sealed class SpecimenLabPodView : MonoBehaviour
 
     private void RestoreShell()
     {
-        if (!ReferenceEquals(hiddenFor, null) && shell != null) shell.forceRenderingOff = false;
+        if (hiddenShell != null) hiddenShell.forceRenderingOff = false;
+        hiddenShell = null;
         hiddenFor = null;
     }
 }

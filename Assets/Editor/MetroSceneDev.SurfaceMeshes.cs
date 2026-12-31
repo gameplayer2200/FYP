@@ -25,7 +25,9 @@ public static partial class MetroSceneDev
         return new[] { "废料", "残档" }
             .SelectMany(n => root.Find(n).GetComponentsInChildren<MeshFilter>(true))
             .Where(f => f.sharedMesh && f.sharedMesh.vertexCount > 2500 &&
-                        !f.name.StartsWith("SurfaceLOD_"));
+                        f.gameObject.activeInHierarchy && f.TryGetComponent<MeshRenderer>(out var r) && r.enabled &&
+                        !f.name.StartsWith("SurfaceLOD_") &&
+                        !AssetDatabase.GetAssetPath(f.sharedMesh).StartsWith("Assets/Art/Props/MetroHardware/"));
     }
 
     // 只导出绘制数据。原模型、原材质和碰撞体均保留在近景。

@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>03:15 · 表站现场 | 门后领域</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#15161b;color:#f4ecdb;font:15px/1.55 "Microsoft YaHei UI","PingFang SC",Arial,sans-serif}
+:root{--cream:#f4ecdb;--muted:#aba69d;--accent:#efac72;--rule:#433f40;--steel:#25262c;--red:#a94536}
+header,main,footer{width:min(1510px,94%);margin:auto}header,.row,.left,.right,nav,.foot{display:flex;align-items:center;gap:12px}header{padding:21px 0 18px;justify-content:space-between;border-bottom:1px solid var(--rule)}
+#badge{background:var(--red);display:grid;place-content:center;line-height:1;width:65px;height:54px;border-radius:4px;font-size:36px;font-weight:900;letter-spacing:-2px;box-shadow:inset 0 0 0 3px #8e382f,inset 0 0 0 4px #daa981}
+h1,h2,p{margin:0}h1{font-size:24px;line-height:1.2}p{color:#d9d2c7}small,.mono,.num{color:var(--muted);font:13px/1.5 Consolas,monospace}
+button,a{background:transparent;text-decoration:none;font:inherit;color:inherit;cursor:pointer;border:1px solid transparent;padding:8px 13px;border-radius:4px;white-space:nowrap}
+button:hover,a:hover,button:focus-visible,a:focus-visible{color:white;background:#39373c;outline:none;border-color:#68625f}
+header a{background:#302e30;border-color:#524a48;color:var(--cream)}.film{color:#1e1711;background:var(--accent);font-weight:700}
+nav{padding:13px 0 15px;overflow-x:auto;gap:3px;scrollbar-width:thin}nav button{font-size:14px;color:#c6beb3;padding:7px 11px}
+nav button.sel{background:#372b2a;border-color:#754638;color:#ffd4ae}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(235px,20%);gap:22px}
+.pictures{display:grid;position:relative;background:#0b0c0e;border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+figure{margin:0;position:relative;display:none}figure:first-child{margin:0}
+.pictures[data-mode=after] #after,.pictures[data-mode=before] #before,.pictures[data-mode=both] figure{display:block}
+.pictures[data-mode=both]{grid-template-columns:1fr 1fr;gap:2px;align-items:center}
+img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain}figure img{cursor:zoom-in}
+figcaption{position:absolute;left:15px;top:14px;font-size:13px;background:#14151adb;color:#fff1df;padding:4px 10px;border-radius:3px}
+#after figcaption{background:#752e26e6}.row{justify-content:space-between;flex-wrap:wrap}#bar{padding:14px 0 10px}.right,.left{gap:8px}h2{font-size:24px;letter-spacing:.3px}#number{color:var(--accent);margin-right:4px}
+#tools, #buttons{display:flex;gap:3px}#tools button,#buttons button{border-color:#454449;padding:6px 13px;color:#d2cbc3}#tools button.sel{background:#efdfc9;color:#19181d;border-color:#efdfc9}
+#desc{min-height:3.2em;font-size:16px;max-width:900px}.foot{justify-content:space-between;border-top:1px solid var(--rule);margin-top:16px;padding-top:15px;flex-wrap:wrap}
+aside{background:#1d1d22;border:1px solid var(--rule);border-radius:5px;overflow:hidden}
+#readout{padding:15px 16px 13px;background:#27262b;border-bottom:1px solid var(--rule)}
+#readout strong{display:block;margin:0 0 4px;font-size:17px}
+#readout p{font-size:13px;color:#c6beb3}
+#readout b{color:#ffd09b}.stats{display:grid;grid-template-columns:1fr 1fr 1fr;margin:13px 0 10px;text-align:center;border:1px solid var(--rule);border-radius:4px}
+.stats div{border-right:1px solid var(--rule);padding:8px 0;font-size:12px;color:#c1bbb6}
+.stats div:last-child{border:0}.stats b{display:block;font:700 24px/1.28 Consolas,monospace}.stats div:first-child b{color:#a4d2c1!important}
+#list{display:flex;flex-direction:column;gap:5px;padding:9px;overflow:auto;max-height:53vh;scrollbar-color:#575459 transparent}
+#list button{display:grid;grid-template-columns:76px 1fr;gap:10px;align-items:center;text-align:left;white-space:normal;padding:6px;font-size:14px;line-height:1.43;color:#dbd6ce}
+#list button.sel{background:#3b2b29;border-color:#8b4a39;color:#fff1dc}
+#list img{border-radius:2px}#list span{display:block;color:var(--muted);font:11px/1.5 Consolas,monospace}
+footer{font-size:13px;color:#a7a099;padding:23px 0 30px}footer a{padding:0 4px;color:#e5b488}
+dialog{max-width:98vw;max-height:98vh;border:0;padding:0;background:#101116;color:var(--cream);border-radius:5px;overflow:hidden}dialog::backdrop{background:#07070bf2}
+dialog button{position:absolute;top:10px;right:12px;font-size:24px;background:#000a;color:white;line-height:1.2}video,dialog img{max-width:96vw;max-height:90vh;width:1500px;object-fit:contain}
+[hidden]{display:none!important}
+@media(max-width:1000px){.layout{grid-template-columns:1fr}#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));max-height:none}.foot .mono{display:none}.stats{max-width:370px}header .right a:not(.film){display:none}}
+@media(max-width:650px){h1,h2{font-size:19px}header .mono{display:none}#badge{height:40px;width:46px;font-size:26px}#tools button{font-size:13px;padding:5px 9px}.pictures[data-mode=both]{grid-template-columns:1fr}.foot{margin-top:9px}#list{grid-template-columns:1fr 1fr}#list button{grid-template-columns:1fr;font-size:13px}header{padding:14px 0}.film{font-size:13px;padding:7px 9px}figcaption{top:8px;left:8px;font-size:11px}}
+</style>
+<header>
+<div class="left"><div id="badge">03</div><div><h1>末班车 · 表站</h1><div class="mono">THE BEYOND &nbsp;/&nbsp; METRO &nbsp; 03:15</div></div></div>
+<div class="right"><a href="Checks.txt">实测记录</a><a href="Platform03.mp4" id="watch" class="film">▶　55 秒预览</a></div>
+</header>
+<main>
+<nav id="groups" aria-label="浏览分区"></nav>
+<div class="layout">
+<section>
+<div class="pictures" id="pictures" data-mode="after">
+<figure id="before"><img id="old" alt=""><figcaption id="beforeLabel"></figcaption></figure>
+<figure id="after"><img id="new" alt=""><figcaption>调整后</figcaption></figure>
+</div>
+<div class="row" id="bar">
+<div class="left"><span class="mono" id="number"></span><h2 id="title"></h2></div>
+<div id="tools"><button data-view="before">调整前</button><button data-view="both">并排</button><button data-view="after" class="sel">调整后</button></div>
+</div>
+<p id="desc"></p>
+<div class="foot"><div id="buttons"><button id="prev" aria-label="上一处">←　上一处</button><button id="next" aria-label="下一处">下一处　→</button></div><span class="mono">方向键换图　·　空格切换前后　·　点图放大</span></div>
+</section>
+<aside>
+<div id="readout">
+<strong>过轨安全</strong>
+<p>沿黄线内侧走。横穿时，认准绝缘带上的双箭头。</p>
+<div class="stats"><div><b>0</b>绝缘区</div><div><b>−8</b>复电裸轨</div><div><b>−12</b>末班裸轨</div></div>
+<p>每次电击的电量变化。过轨板、地垫、踏步、车内和检修平台在进站时仍然安全。</p>
+</div>
+<div id="list"></div>
+</aside></div>
+</main>
+<footer>Unity Play 模式取景，隐藏 HUD。主配电室、坡口与通道对照取自本轮分步调整。旧地图、旧模型和断电状态见各图左上角标注。移位物件会随取景位置变化。短片为无声运镜，按帧采样门、时钟和值班员的动作。<a href="Checks.txt">查看验证记录</a></footer>
+<dialog id="screen"><img id="full" alt="" hidden><video controls id="movie" preload="none" src="Platform03.mp4" hidden></video><button id="close" aria-label="关闭">×</button></dialog>
+
+<script>
+const items = [["主配电路线","PowerDebris","往主配电室 · 原黑墙位置","同一视角朝东看。原先横在轨道上的是一块宽约 11.5 米的坍塌墙，连同碰撞已停用。新的供电回路柜贴东墙，03 箭头指向南端。","拆除旧墙前"],
+["主配电路线","Approach03","越过原先的障碍","从安全岛直走，左边可以看到 03 柜，远处的主闸和绕行栏都清晰可见。","拆除旧墙前"],
+["主配电路线","PanelLeft","中段的 03 方向牌","朝主配电室走时，能先看到泵房旁的同款指示柜。原来的牌柱和碰撞一并退出轨道。","拆除旧墙前"],
+["主配电路线","TurnSouth","南行靠左，北返靠右","把挡在路中间的第二块碎墙换成开盖检修的电缆槽。两个方向各有一面绕行牌，通道留在黄线内侧。","拆除旧墙前"],
+["主配电路线","TurnTop","绕行口与西走道过轨板","从上方看，电缆槽只占用安全岛西侧一段，过轨板下坡和左侧通道留空。","拆除旧墙前"],
+["主配电路线","TurnWalk","检修中的电缆槽","靠近后可以看见线缆、护栏和打开的盖板。检修台在对面西走道上。","加装检修台前"],
+["主配电路线","ToolStop","复电后的西走道检修台","绝缘子和末班记录从地面移到检修台上，取走物品后保留托盘、端子与备件。","加装检修台前"],
+["主配电路线","ServiceLit","通往主闸的两段钢梯","旧碎石堆曾经承担中间平台的碰撞。换成独立钢廊，下段四级、上段五级，沿侧栏就能走到主闸。","拆除旧墙前"],
+["主配电路线","BlkMain","踏上转折平台","从第一段楼梯抬头，内收的黄色标线引向第二段。转折处有两侧护栏和四盏低位灯。","拆除旧墙前"],
+["主配电路线","BlkSwitch","转折处的脚下","斜段和两端共用同一平台高度，碰撞围绕每段自身中心旋转。","拆除旧墙前"],
+["主配电路线","SwitchRoom","接线柜与供电间背墙","柜后补齐桥架、瓷柱、三路母线与排风口。两根支腿往内退，脚板与轨道完全错开。","背墙收尾前"],
+["主配电路线","TurnFrame","回望站厅","从主闸回程按右箭头通过检修段，前方的过轨板仍然畅通。","拆除旧墙前"],
+["过轨与通行","Joint","站厅过轨板 · 坡面接缝","红圈位置保留一排双箭头。防滑纹在绝缘带边缘收住，斜板和绝缘带共用同一条折线。","坡口修正前"],
+["过轨与通行","Lip","轨头与坡脚","贴轨观察坡脚，原来突起的一整排台阶已经去掉。六处坡口的模型表面都高于下方钢轨。","坡口修正前"],
+["过轨与通行","Profile","沿轨道侧视","从站台斜侧面看坡口。两个方向都能直接走上板，靠两侧边缘也能通过。","坡口修正前"],
+["过轨与通行","Bridge","站厅过轨板","三块宽过轨板都改成连续坡面，轨头位置用深色绝缘带和两组双箭头标出通行方向。窄黄边收住钢板的两侧。","地图调整前"],
+["过轨与通行","LandingEast","站台与钢板的收口","站台铺装和坡脚之间铺入分段钢条。三块宽板朝站台的一侧都补齐了接缝。","坡口初修后"],
+["过轨与通行","LandingWest","北段过轨板近景","西侧坡脚的碎石和碰撞一起移出通道，板面不再冒黑块。","坡口初修后"],
+["过轨与通行","Rear","西走道落脚点","侧边的木托盘和支撑物退出坡口。地上的末班残页保留在可以弯腰拾取的位置。","坡口初修后"],
+["过轨与通行","TrainFoot","地垫与登车口","撤掉凸出地垫的旧场景杂物，保持绝缘垫、踏步和车门通畅。","坡口初修后"],
+["过轨与通行","Rail","西侧过轨口","两处西侧过轨板的坡度单独适配高出 98 毫米的钢轨。南段避开线槽和绕行栏，北段通往末班残页。","地图调整前"],
+["过轨与通行","Ramp","登车坡道","窄坡、门前地垫、踏步和车厢地板相连。末班进站时仍可原路返回。","地图调整前"],
+["过轨与通行","Ground","安全岛边缘","整段灯带换成分段旧黄线、排水口和触觉铺装。带电警示沿轨道分布，过轨口留出间隔。","地图调整前"],
+["站台动线","Entry","入口留出一条路","停用入口旧木托盘，值班桌靠边。向北能看到站钟、复读磁带、充电桩和候车区。","地图调整前"],
+["站台动线","Gate","回望归途门","用原来的蓝色归途门确认方向。入口通道两侧分开放置交互点，站厅板对着上楼的通道。","地图调整前"],
+["站台动线","PlatformNorth","沿站台往北","左侧是充电和候车设备，右侧是试听机和站钟，中央连续通行。","地图调整前"],
+["站台动线","Concourse","朝南口走","行李架与候车设施相邻，顺导视走向主配电室。","地图调整前"],
+["站台动线","Passage","从北口回程","从充电区回望归途门。档案和街机各自在独立的停留位置。","地图调整前"],
+["站台动线","Clutter1","往北看中段","移走挡在南北通道的整块木托盘，玩家可以沿安全岛直行。","通道清理前"],
+["站台动线","Clutter2","从中段往南","收起散落在主路上的旧木板，保留黄线外的破损布景。","通道清理前"],
+["站台动线","Clutter3","主配电室导向","地面排水口和分段黄线保留，清掉压在必经路线上的成组碎石。","通道清理前"],
+["站台动线","Clutter4","走近登车口","清理沿路凸出铺装的碎块。登车位置和警告标志从远处就能看到。","通道清理前"],
+["站台动线","WestSteps","西侧旧墙与接线箱","取下墙脚前的黑色碎墙，露出原来的接线箱与管夹，保留墙面的蓝色维修标记。","清理西侧前"],
+["站台动线","SouthPost","南段轨旁立柱","给原先暗成一块的柱身装上分段护面。检修盖和承重底座朝向站台。","加装柱套前"],
+["站台动线","NorthPost","北段梯架与柱脚","北段的柱脚和梯架分开。暖色检修带沿墙延伸，梯架留在轨道另一侧。","加装柱套前"],
+["站台动线","PierDoor","02 检修厅入口","靠近东侧过轨板时，柱脚退在坡口外，保留门框上的冷青导视。","加装柱套前"],
+["尾节列车","Train","尾节车厢","车身用旧铁红和米灰腰带，车顶做成分段圆弧。车下补齐转向架、悬挂、轮缘与枕木。","地图调整前"],
+["尾节列车","Nose","司机室端面","补上分体风挡、雨刷、车号、红色尾灯与车钩。车头保留 03:15 末班车标识。","地图调整前"],
+["尾节列车","CabEnd","车头缓冲器与软管","把端部缓冲器、横梁和软管抬到钢轨上方，主车钩和轮对不动。轨面包边与车头下挂件间保留 20.9 毫米。","修正轨头穿插前"],
+["尾节列车","YardFloor","车库止冲端","尾节下方续铺轨床，银轨接到轮底，外侧检修道沿黄线收至库门。","铺设轨床前"],
+["尾节列车","Buffer","车辆段止冲器","西线尽头加装止冲器，底座紧贴两侧钢轨，横梁保留旧红白警示漆。","端部封闭前"],
+["尾节列车","TailSeal","北端封闭检修库","用双卷闸、格栅和旧混凝土修补站台尽头的黑洞，黄线内的返回路线留空。","端部封闭前"],
+["尾节列车","TrainSide","车门一侧的登车点","靠站台的轮对、侧窗与端门。上车前先看门头的车次与信号灯。","地图调整前","Train"],
+["尾节列车","EntryDoor","端门关闭","断电时车门锁住。活动门板沿用原铰链和阻挡碰撞，复电后外开 100°。","地图调整前"],
+["尾节列车","Open","通电后开门","闸门开启时，车内灯管亮起。车内通道保留，乘客座椅和扶手分列两侧。","断电时","EntryDoor","After"],
+["尾节列车","Seat","复电后的车厢","顶灯、抓环、酒红软座、地板接缝与末端的行李箱。中间保留取物通道。","地图调整前"],
+["尾节列车","Approach","从北段看登车口","高压牌标在坡道旁，列车与登车点从安全岛就能看清。","地图调整前"],
+["配电室","Service","南端检修平台","九级踏步、侧栏、检修台与配电柜共用原有高度，给进出和拉闸留出空间。","地图调整前"],
+["配电室","Power","主闸与三路接线","配电柜增加电压表、检修盖和陶瓷绝缘套。保留红黄蓝三路导线、端子指示灯和独立闸杆。","旧模型"],
+["配电室","AuxPanel","上层副闸","副闸表头与主柜来自同一套仪表。保留闸杆转轴和通电指示灯。","旧模型"],
+["配电室","Tester","万用表","防撞橡胶包角、指针表头、量程旋钮和红黑表笔共用一个网格，拿起和放下时整件切换。","旧模型"],
+["上层检修厅","PPE","防护器材柜","面具放上检修柜，柜后的结构柱加上蓝灰护板与百叶。","地图调整前"],
+["上层检修厅","ExtWall","消防支架","灭火器靠检修间门侧摆放，避开通道与托盘。","地图调整前"],
+["上层检修厅","CCTV","监控维修点","旧砖墙、护栏和断线支架标出探头掉落的位置。","地图调整前"],
+["上层检修厅","PA","广播工作台","广播台靠墙朝向走道，喇叭在仪表前。","地图调整前"],
+["上层检修厅","ToolRoom","副闸检修间","沿用副闸和万用表原来的交互范围，保留换乘入口与楼梯。","地图调整前"],
+["车头值班员","Guide","03:15 车头值班员","站台值班员沿用原有待机和对话动作。铁红车头与尾节同色，肩、肘和膝盖都有独立转轴。旧提灯保留冷青色，方便从暗处找到他。","旧模型"],
+["车头值班员","Cab","信号眼与报时钟","一侧是冷青色检修灯，另一侧是红色信号灯。中央时钟、广播下颌和天线跟随原有说话动作。","旧模型"],
+["车头值班员","Landing","从归途门看站台","从归途门出来，值班员和档案在左侧。行李架留在南口，街机与充电桩沿主通道向北。","旧模型"],
+["车头值班员","Wall","对侧墙面","8 处破损墙面改用单独的哑光裁切材质，露出底下的旧墙和护栏，消除原先的紫色亮块。","旧模型"],
+["站台设备","Arcade","双游戏街机","紫红烤漆、米白包边与斜置屏幕。旁边有候车椅和线路图，投币口与屏幕继续驱动原有两款游戏。","旧模型"],
+["站台设备","Clock","南北站钟","保留 11:55 电子屏和机械钟之间的时间差。机械钟从 03:12 走到 03:15，两个站钟的指针方向都已校正。","旧模型"],
+["站台设备","Charge","站台充电桩","旧赭黄护面、圆形插座与供电背架。电量显示、充电交互沿用原控制器。","旧模型"],
+["站台设备","Relay","信号继电柱","中段与北段的按钮有一圈与灯头同步的指示灯。交互点落在面板上，冷却提示按秒更新。","旧模型"],
+["异常物与残档","Tape","复读磁带与设备箱","磁带匣正面露出两个带轮。矮箱换成有卡扣和定位线的器材箱，后面的试听机与原卷轴动作保留。","旧模型"],
+["异常物与残档","Disk","站台软盘","站台软盘从过道木箱移到行李架的定位垫上。滑片、编号和手写提示仍然能看清。","旧模型"],
+["异常物与残档","Deck","尾节车厢软盘","车厢里的行车记录换成红棕色壳体，使用独立的磁带标记和 D+1 标签，方便与站台那张区分。","旧模型"],
+["异常物与残档","Phase","相位干扰核心","原先的软盘外壳换成铜色触点和固定爪。中央发光体仍随相位事件出现。","旧模型"],
+["异常物与残档","Board","夜班须知","夜班须知直立放在 03 值班台，背后是出勤卡槽和手拨销。身旁的值班员负责指路。","旧模型"],
+["异常物与残档","Log","值班记录","灰蓝色打孔纸平放在值班台左侧。第四行空白圈红，和竖放的夜班须知分开识别。","旧模型"],
+["异常物与残档","Leaves","末班残页","撕开的两页记录和一张票根移到过轨板外，纸面不会埋进斜坡。","旧模型"],
+["异常物与残档","Notice","末班记录","末班记录单独放在西走道检修台右手边，复电后显形。","旧模型"],
+["回收废料","Radio","尾节车厢收音机","卧式壳体上增加金属网罩、调频刻度和旋钮。底部重新对齐木箱上盖。","旧模型"],
+["回收废料","Broken","隧道里的挂钟","断裂支架撑起倾斜的表盘，外圈留下磕痕，裂纹延伸到停在 03:15 的指针旁。","旧模型"],
+["回收废料","Lens","上层探头","检修厅西北角断线支架下，护罩、镜片和外露的接线让掉落的探头更容易辨认。","旧模型"],
+["回收废料","Mask","防毒面具","面具放在有防护标志的器材柜上，旁边是替换滤罐，顶面为取放位置腾出空间。","旧模型"],
+["回收废料","Ext","灭火器","灭火器搬上门侧的消防红支架，压力表、压把和喷管保留在同一个拾取物上。","旧模型"],
+["回收废料","Horn","手持喊话器","喇叭放在广播检修柜上，米灰色声筒、橙棕色机身与背后的仪表盘相呼应。","旧模型"],
+["回收废料","Core","信号灯核心","复电后，护笼、提环和亮芯让信号灯从黑暗地面上显出来。","旧模型"],
+["回收废料","Fuse","绝缘子","绝缘子移到西走道检修台左侧，瓷裙、金属端头和安装环都能看到，复电后才能回收。","旧模型"]];
+const $ = id => document.getElementById(id);
+const groups = [...new Set(items.map(item => item[0]))];
+const tools = [...document.querySelectorAll('[data-view]')];
+let currentGroup = '', current = 0;
+const picture = (key, stage='After') => stage + '/' + key + '.jpg';
+const num = n => String(n+1).padStart(2, '0');
+function changeView(mode) {
+  $('pictures').dataset.mode = mode;
+  for (const el of tools) {
+    const active = el.dataset.view === mode;
+    el.classList.toggle('sel', active);
+    el.setAttribute('aria-pressed', String(active));
+  }
+}
+function select(index) {
+  const key = items[(index + items.length) % items.length][1];
+  if (location.hash !== '#' + key) location.hash = key;
+  else show();
+}
+function show() {
+  current = Math.max(0, items.findIndex(t => t[1] === location.hash.slice(1)));
+  const [group,key,title,desc,label,oldKey,folder] = items[current];
+  $('number').textContent = num(current) + ' / ' + items.length;
+  $('title').textContent = title;
+  $('desc').textContent = desc;
+  $('beforeLabel').textContent = label;
+  $('old').src = picture(oldKey || key, folder || 'Before');
+  $('new').src = picture(key);
+  $('old').alt = title + ' · ' + label;
+  $('new').alt = title + ' · 调整后';
+  if (currentGroup !== group) {
+    currentGroup = group;
+    const nav = [...$('groups').children];
+    nav.forEach((b,i) => {
+      b.classList.toggle('sel', groups[i] === group);
+      b.setAttribute('aria-pressed', String(groups[i] === group));
+    });
+    const activeTab = nav[groups.indexOf(group)];
+    $('groups').scrollLeft = activeTab.offsetLeft - $('groups').offsetLeft - 18;
+    $('list').replaceChildren();
+    items.forEach(([g,k,t],i) => {
+      if (g !== group) return;
+      const b = document.createElement('button'), img = document.createElement('img');
+      img.alt = ''; img.loading = 'lazy'; img.src = picture(k);
+      const name = document.createElement('div'), number = document.createElement('span');
+      number.textContent = num(i); name.append(number,t);
+      b.dataset.i = i; b.append(img,name);
+      b.onclick = () => { select(i); if (window.innerWidth < 1001) $('pictures').scrollIntoView({block:'start'}); };
+      $('list').append(b);
+    });
+  }
+  for (const b of $('list').children) {
+    let active = Number(b.dataset.i) === current;
+    b.classList.toggle('sel', active);
+    b.setAttribute('aria-current', String(active));
+    if (active && $('list').scrollHeight > $('list').clientHeight) {
+      $('list').scrollTop += b.getBoundingClientRect().top - $('list').getBoundingClientRect().top - $('list').clientHeight*.32;
+    }
+  }
+  if ($('screen').open && !$('full').hidden) displayZoom($('pictures').dataset.mode === 'before' ? 'old' : 'new');
+}
+for (const g of groups) {
+  const b = document.createElement('button'); b.textContent = g;
+  b.onclick = () => select(items.findIndex(t => t[0] === g));
+  $('groups').append(b);
+}
+for (const b of tools) b.onclick = () => changeView(b.dataset.view);
+$('prev').onclick = () => select(current-1);
+$('next').onclick = () => select(current+1);
+function displayZoom(id) {
+  $('movie').hidden = true;
+  $('full').hidden = false;
+  $('full').src = $(id).src; $('full').alt = $(id).alt;
+  $('full').dataset.source = id;
+  if (!$('screen').open) $('screen').showModal();
+}
+for (const id of ['old','new']) $(id).onclick = () => displayZoom(id);
+$('watch').onclick = e => {
+  e.preventDefault(); $('movie').hidden = false; $('full').hidden = true;
+  $('screen').showModal(); $('movie').play().catch(() => {});
+};
+$('screen').onclose = () => $('movie').pause();
+$('close').onclick = () => $('screen').close();
+$('screen').onclick = e => { if (e.target === $('screen') || e.target === $('full')) $('screen').close(); };
+document.addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey || ($('screen').open && !$('movie').hidden)) return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+    e.preventDefault(); select(current + (e.key === 'ArrowRight' ? 1 : -1));
+  } else if (e.code === 'Space') {
+    e.preventDefault();
+    if ($('screen').open) displayZoom($('full').dataset.source === 'old' ? 'new' : 'old');
+    else changeView($('pictures').dataset.mode === 'after' ? 'before' : 'after');
+  }
+});
+window.addEventListener('hashchange', show);
+changeView('after');
+show();
+</script>
+</html>

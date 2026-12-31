@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>以下犯上 · 实验室巡检机动作审查</title>
+<style>
+:root{color-scheme:dark;--surface:#101618;--line:#334044;--ink:#f3f8f8;--muted:#b0c0c4;--accent:#80e7de;--viewport:#484f57;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--surface);color:var(--ink);font:15px/1.5 system-ui,"Microsoft YaHei UI","Microsoft YaHei",sans-serif}
+button,input,select,a{touch-action:manipulation}
+button,a{font:inherit;color:inherit;border:0;padding:0;background:none;cursor:pointer;text-decoration:none}
+button:not(:disabled):hover,a:hover{color:var(--accent)}
+button:disabled{cursor:default;color:#5d7075}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+main{margin:auto;width:min(94%,1660px);--height:clamp(345px,calc(100vh - 216px),1180px);--height:clamp(345px,calc(100dvh - 216px),1180px)}
+header,.bar,.tabs,.links,.tools,.timeline,.caption,footer,.arrow,.brand,.return{display:flex;align-items:center}
+header,.bar,.caption,footer{justify-content:space-between}
+header{min-height:68px;gap:16px;border-bottom:1px solid var(--line)}
+.brand{gap:12px}
+.mark{width:23px;height:23px;color:var(--accent)}
+h1{font-size:clamp(16px,1.42vw,22px);font-weight:600;line-height:1.3;margin:0}
+h1 small{font-weight:400;color:var(--muted);font-size:.76em;margin-left:10px;white-space:nowrap}
+.links{gap:24px;font-size:13px;color:var(--muted)}
+.file{color:var(--accent);border:1px solid #416765;border-radius:4px;padding:7px 13px}
+.file:hover{background:#193232}
+.bar{padding:10px 0;gap:16px;min-height:64px;flex-wrap:wrap;row-gap:0}
+.tabs{gap:clamp(12px,2.3vw,34px)}
+.tabs button{font-weight:600;color:var(--muted);font-size:clamp(15px,1.28vw,18px);border-bottom:2px solid transparent;padding:8px 2px}
+.tabs button[aria-pressed=true]{color:var(--accent);border-color:currentColor}
+.tabs .catalog{font:600 13px/1.5 system-ui,sans-serif;color:#a9bfc1;align-self:center;padding:7px 2px;white-space:nowrap}
+.tools{gap:14px;font-size:13px;color:var(--muted);margin-left:auto;white-space:nowrap}
+.tools a{padding:8px 0}
+.layout{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "control";row-gap:0}
+.layout.gesture{grid-template-columns:minmax(0,1fr) clamp(246px,34%,544px);grid-template-areas:"stage detail" "control control"}
+.layout.player{grid-template-columns:minmax(0,1fr) clamp(320px,33%,490px);grid-template-areas:"stage panel" "control control"}
+.layout:not(.player) .player-nav{display:none}
+.player-nav{grid-area:panel;position:relative;max-height:var(--height);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#58747a transparent;padding:3px 7px 6px 3px}
+.player-nav h2{font-size:18px;line-height:1.35;margin:0 0 4px;font-weight:600}
+#stateId{color:var(--accent);font:14px var(--mono);margin-left:9px}
+.player-nav p{font-size:13px;color:var(--muted);margin:0 0 8px}
+.player-nav h3{font-size:13px;font-weight:500;color:var(--muted);margin:8px 0 4px}
+.choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.choices a{padding:4px 0;line-height:1.35;text-align:center;background:#192225;border-radius:3px;border:1px solid var(--line);font-size:14px;white-space:nowrap}
+.choices a[aria-current=true]{border-color:var(--accent);color:var(--accent);background:#1a393a}
+.choices a:focus-visible{outline-offset:0}
+.choices .pid{display:block;margin-bottom:2px;font:12px/1.2 var(--mono);color:var(--muted)}
+.choices a[aria-current=true] .pid{color:var(--accent)}
+.shot-label{display:none}
+.player .shot-label{display:inline;font:13px system-ui,sans-serif;white-space:nowrap}
+.stage{position:relative;grid-area:stage;min-width:0;height:var(--height);background:var(--viewport)}
+.stage img,.detail img{display:block;width:100%;height:100%;object-fit:contain;object-position:center;min-width:0;min-height:0;background:var(--viewport)}
+.return{color:var(--accent);padding:8px 0;white-space:nowrap}
+#missing{position:absolute;inset:30% 10%;place-content:center;display:grid;text-align:center;gap:13px}
+#expected{font:13px var(--mono);overflow-wrap:anywhere}
+#missing button{place-self:center;padding:7px 16px;border:1px solid var(--muted);border-radius:4px}
+.detail{grid-area:detail;height:var(--height);display:grid;grid-template:repeat(2,minmax(0,1fr)) / repeat(2,minmax(0,1fr));gap:12px}
+.detail button{min-width:0;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;border-radius:4px;overflow:hidden;border:1px solid var(--line);background:#192225}
+.detail button[aria-pressed=true]{color:var(--accent);border-color:currentColor}
+.detail button:hover{border-color:var(--accent)}
+.caption{font-size:14px;padding:9px 11px;white-space:nowrap}
+.caption svg,.arrow svg{display:block;width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7}
+.timeline{grid-area:control;gap:14px;padding:10px 0}
+.arrow{justify-content:center;width:40px;height:40px;border:1px solid var(--line);border-radius:4px;flex:none}
+.arrow:not(:disabled):hover{background:#203135;border-color:#53777a}
+.counter{display:flex;gap:7px;align-items:center;font:15px var(--mono);color:var(--muted)}
+#number{font:600 17px var(--mono);color:var(--accent);border:1px solid #536c70;border-radius:4px;background:#172225;padding:0 5px;height:40px;cursor:pointer}
+#number option{color:var(--ink);background:#172225}
+.rail{flex:1;min-width:30px;position:relative;height:40px}
+.track,.track::after{position:absolute;display:block;top:19px;left:9px;right:9px;height:2px;background:#71898e;pointer-events:none}
+.track::after{content:"";top:0;left:0;width:var(--position);background:var(--accent)}
+#ticks{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center}
+#ticks i{height:8px;width:2px;background:#6f858a}
+#ticks i.past{background:var(--accent)}
+#seek{appearance:none;-webkit-appearance:none;margin:0;position:absolute;inset:0;width:100%;height:40px;background:none;cursor:ew-resize;touch-action:pan-y}
+#seek::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border:3px solid var(--surface);border-radius:50%;background:var(--accent)}
+#seek::-moz-range-thumb{width:12px;height:12px;border:3px solid var(--surface);border-radius:50%;background:var(--accent)}
+footer{padding:0 0 6px;font-size:12px;line-height:1.5;color:var(--muted);gap:8px}
+footer span:first-child{color:var(--ink)}
+@media(min-width:761px) and (max-aspect-ratio:1/1){
+ .layout.gesture{grid-template-columns:minmax(0,1fr) 24%}
+ .detail{grid-template:repeat(4,minmax(0,1fr)) / 1fr}
+}
+@media(max-width:760px){
+ main{width:100%;padding:0 14px;--height:clamp(270px,calc(100dvh - 318px),110vw)}
+ header{min-height:56px;gap:8px}.brand{gap:8px}.mark{width:18px;height:18px}
+ h1 small{display:none}.links{gap:12px;font-size:12px}.file{padding:6px 9px}
+ .bar{min-height:54px;padding:6px 0;gap:8px}.tabs{gap:clamp(8px,4vw,22px)}.tools{gap:9px;font-size:12px}
+ .layout.gesture{grid-template-areas:"stage" "control" "detail";grid-template-columns:minmax(0,1fr)}
+ .layout:not(.gesture) .stage{height:clamp(270px,calc(100dvh - 218px),126vw)}
+ .layout.player{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "control" "panel"}
+ .layout.player .stage{height:clamp(225px,calc(100dvh - 365px),95vw)}
+ .player-nav{max-height:none;padding:2px 0 10px}
+ .player-nav h3{margin-top:7px}.choices a{padding:8px 0;font-size:13px}
+ .timeline{gap:9px}.counter{gap:4px;font-size:13px}#number{font-size:16px}
+ .detail{height:clamp(100px,19dvh,156px);grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:8px}
+ .caption{font-size:13px;padding:6px 10px}.caption svg{width:15px;height:15px}
+ footer{padding:9px 0 12px;flex-wrap:wrap}.desktop{display:none}
+}
+@media(max-width:500px){
+ main{--height:clamp(225px,calc(100dvh - 430px),95vw)}
+ .detail{height:clamp(186px,28dvh,262px);grid-template:repeat(2,minmax(0,1fr)) / repeat(2,minmax(0,1fr))}
+}
+@media(max-width:530px){
+ .tabs{gap:clamp(7px,2vw,12px)}.tabs .catalog{font-size:12px}.tools{gap:8px}.bar{padding:2px 0}.tools a,.return{padding:6px 0}
+}
+@media(max-width:375px){.mark,.wide{display:none}.tabs{gap:9px}.links{gap:8px}.file{padding:5px 7px}.tabs button{font-size:14px}}
+@media(max-height:520px) and (min-width:600px){
+ main{--height:max(200px,calc(100dvh - 140px))}
+ header,.bar{min-height:38px;padding:0}.tabs button,.tools a,.file{padding-top:4px;padding-bottom:4px}
+ .timeline{padding:4px 0}footer{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0}.layout.gesture{grid-template-columns:minmax(0,1fr) 34%;grid-template-areas:"stage detail" "control control"}
+ .layout.player{grid-template-columns:minmax(0,1fr) min(48%,360px);grid-template-areas:"stage panel" "control control"}
+ .player-nav{max-height:var(--height)}.choices a{font-size:12px;padding:5px 0}
+ .layout:not(.gesture) .stage,.detail{height:var(--height)}.detail{grid-template:repeat(2,minmax(0,1fr)) / repeat(2,minmax(0,1fr));gap:7px}.caption{padding:3px 8px;font-size:12px}.caption svg{display:none}
+}
+@media(pointer:coarse){
+ .arrow,#number{height:44px;min-width:44px}.rail,#seek{height:44px}.track{top:21px}
+}
+@media(forced-colors:active){
+ .track{display:none}#seek{appearance:auto;-webkit-appearance:auto}
+ .tabs button[aria-pressed=true],.detail button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-3px}
+}
+</style>
+<noscript><style>
+.tabs,.timeline,.detail,footer,.bar{display:none}
+.layout.gesture{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "panel"}
+.layout:not(.player) .player-nav{display:block;max-height:none}.player-nav h2{display:none}
+.fallback{display:flex;flex-wrap:wrap;gap:12px 18px;margin:15px 0}
+.fallback a{color:var(--accent);text-decoration:underline;text-underline-offset:4px}
+.shots{border:1px solid var(--line);padding:10px 14px;margin-bottom:12px}
+.shots summary{cursor:pointer;color:var(--ink)}
+.shots nav{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:10px}
+.shots b{font-size:14px;font-weight:500;min-width:6em}
+.shots a{color:var(--accent);border:1px solid var(--line);padding:9px;font:14px var(--mono)}
+.shots a:hover{background:#1a393a}
+</style></noscript>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+      <path d="M2 9V4l2-2h5m6 0h5l2 2v5m0 6v5l-2 2h-5m-6 0H4l-2-2v-5"/><circle cx="12" cy="12" r="5"/><path d="M12 9v6"/>
+    </svg>
+    <h1>实验室巡检机<small>动作审查</small></h1>
+  </div>
+  <nav class="links" aria-label="项目文件">
+    <a href="Player-Mapping.md" target="_blank" rel="noopener">动作映射</a>
+    <a class="file" href="YF%20robot.blend"><span class="wide">打开 </span>Blender<span class="wide"> 文件</span> ↗</a>
+  </nav>
+</header>
+<noscript>
+  <nav class="fallback" aria-label="直接打开本地截图">
+    <a href="screenshots/v6/gesture/7.png">以下犯上</a>
+    <a href="screenshots/v6/first-person.png">第一人称版 · 低头 57°</a>
+    <a href="screenshots/v6/slide/6.png">滑铲</a>
+    <a href="screenshots/v6/slide-detail.png">滑铲近景</a>
+    <a href="screenshots/v6/door/4.png">开门</a>
+    <a href="screenshots/v6/jump/5.png">跳跃</a>
+    <a href="screenshots/v6/jump-strip.png">跳跃分解</a>
+    <a href="screenshots/v6/hand.png">手指近景</a>
+    <a href="screenshots/v6/grip.png">拇指扣点</a>
+    <a href="screenshots/v6/grip-reverse.png">扣点反面</a>
+    <a href="screenshots/v6/three-quarter.png">手臂侧角</a>
+  </nav>
+  <details class="shots">
+    <summary>按序号查看全部 48 张动作截图</summary>
+    <nav aria-label="以下犯上，共 15 张"><b>以下犯上</b>
+      <a href="screenshots/v6/gesture/0.png" aria-label="以下犯上，第 1 张">01</a>
+      <a href="screenshots/v6/gesture/1.png" aria-label="以下犯上，第 2 张">02</a>
+      <a href="screenshots/v6/gesture/2.png" aria-label="以下犯上，第 3 张">03</a>
+      <a href="screenshots/v6/gesture/3.png" aria-label="以下犯上，第 4 张">04</a>
+      <a href="screenshots/v6/gesture/4.png" aria-label="以下犯上，第 5 张">05</a>
+      <a href="screenshots/v6/gesture/5.png" aria-label="以下犯上，第 6 张">06</a>
+      <a href="screenshots/v6/gesture/6.png" aria-label="以下犯上，第 7 张">07</a>
+      <a href="screenshots/v6/gesture/7.png" aria-label="以下犯上，第 8 张">08</a>
+      <a href="screenshots/v6/gesture/8.png" aria-label="以下犯上，第 9 张">09</a>
+      <a href="screenshots/v6/gesture/9.png" aria-label="以下犯上，第 10 张">10</a>
+      <a href="screenshots/v6/gesture/10.png" aria-label="以下犯上，第 11 张">11</a>
+      <a href="screenshots/v6/gesture/11.png" aria-label="以下犯上，第 12 张">12</a>
+      <a href="screenshots/v6/gesture/12.png" aria-label="以下犯上，第 13 张">13</a>
+      <a href="screenshots/v6/gesture/13.png" aria-label="以下犯上，第 14 张">14</a>
+      <a href="screenshots/v6/gesture/14.png" aria-label="以下犯上，第 15 张">15</a>
+    </nav>
+    <nav aria-label="滑铲，共 13 张"><b>滑铲</b>
+      <a href="screenshots/v6/slide/0.png" aria-label="滑铲，第 1 张">01</a>
+      <a href="screenshots/v6/slide/1.png" aria-label="滑铲，第 2 张">02</a>
+      <a href="screenshots/v6/slide/2.png" aria-label="滑铲，第 3 张">03</a>
+      <a href="screenshots/v6/slide/3.png" aria-label="滑铲，第 4 张">04</a>
+      <a href="screenshots/v6/slide/4.png" aria-label="滑铲，第 5 张">05</a>
+      <a href="screenshots/v6/slide/5.png" aria-label="滑铲，第 6 张">06</a>
+      <a href="screenshots/v6/slide/6.png" aria-label="滑铲，第 7 张">07</a>
+      <a href="screenshots/v6/slide/7.png" aria-label="滑铲，第 8 张">08</a>
+      <a href="screenshots/v6/slide/8.png" aria-label="滑铲，第 9 张">09</a>
+      <a href="screenshots/v6/slide/9.png" aria-label="滑铲，第 10 张">10</a>
+      <a href="screenshots/v6/slide/10.png" aria-label="滑铲，第 11 张">11</a>
+      <a href="screenshots/v6/slide/11.png" aria-label="滑铲，第 12 张">12</a>
+      <a href="screenshots/v6/slide/12.png" aria-label="滑铲，第 13 张">13</a>
+    </nav>
+    <nav aria-label="开门，共 9 张"><b>开门</b>
+      <a href="screenshots/v6/door/0.png" aria-label="开门，第 1 张">01</a>
+      <a href="screenshots/v6/door/1.png" aria-label="开门，第 2 张">02</a>
+      <a href="screenshots/v6/door/2.png" aria-label="开门，第 3 张">03</a>
+      <a href="screenshots/v6/door/3.png" aria-label="开门，第 4 张">04</a>
+      <a href="screenshots/v6/door/4.png" aria-label="开门，第 5 张">05</a>
+      <a href="screenshots/v6/door/5.png" aria-label="开门，第 6 张">06</a>
+      <a href="screenshots/v6/door/6.png" aria-label="开门，第 7 张">07</a>
+      <a href="screenshots/v6/door/7.png" aria-label="开门，第 8 张">08</a>
+      <a href="screenshots/v6/door/8.png" aria-label="开门，第 9 张">09</a>
+    </nav>
+    <nav aria-label="跳跃，共 11 张"><b>跳跃</b>
+      <a href="screenshots/v6/jump/0.png" aria-label="跳跃，第 1 张">01</a>
+      <a href="screenshots/v6/jump/1.png" aria-label="跳跃，第 2 张">02</a>
+      <a href="screenshots/v6/jump/2.png" aria-label="跳跃，第 3 张">03</a>
+      <a href="screenshots/v6/jump/3.png" aria-label="跳跃，第 4 张">04</a>
+      <a href="screenshots/v6/jump/4.png" aria-label="跳跃，第 5 张">05</a>
+      <a href="screenshots/v6/jump/5.png" aria-label="跳跃，第 6 张">06</a>
+      <a href="screenshots/v6/jump/6.png" aria-label="跳跃，第 7 张">07</a>
+      <a href="screenshots/v6/jump/7.png" aria-label="跳跃，第 8 张">08</a>
+      <a href="screenshots/v6/jump/8.png" aria-label="跳跃，第 9 张">09</a>
+      <a href="screenshots/v6/jump/9.png" aria-label="跳跃，第 10 张">10</a>
+      <a href="screenshots/v6/jump/10.png" aria-label="跳跃，第 11 张">11</a>
+    </nav>
+  </details>
+</noscript>
+<div class="bar">
+  <div class="tabs" role="group" aria-label="选择动作">
+    <button data-key="gesture" aria-pressed="true">以下犯上</button>
+    <button data-key="slide" aria-pressed="false">滑铲</button>
+    <button data-key="door" aria-pressed="false">开门</button>
+    <button data-key="jump" aria-pressed="false">跳跃</button>
+    <button class="catalog" data-key="player" aria-pressed="false" aria-controls="playerPanel" title="浏览 Player 的 21 个骨架动作">Player · 21</button>
+  </div>
+  <div class="tools">
+    <a id="ownView" href="screenshots/v6/first-person.png" target="_blank" rel="noopener">第一人称版 · 低头 57° ↗</a>
+    <a id="slideMore" hidden href="screenshots/v6/slide-detail.png" target="_blank" rel="noopener">滑铲近景 ↗</a>
+    <a id="jumpMore" hidden href="screenshots/v6/jump-strip.png" target="_blank" rel="noopener">跳跃分解 ↗</a>
+    <button class="return" id="back" hidden aria-keyshortcuts="Escape">← 返回<span class="wide">动作</span></button><a id="original" href="screenshots/v6/gesture/7.png" target="_blank" rel="noopener"><span class="wide">查看</span>原图 ↗</a></div>
+</div>
+<section class="layout gesture" id="viewer" aria-label="动作视口截图">
+  <div class="stage">
+    <img id="photo" src="screenshots/v6/gesture/7.png" alt="以下犯上，一手双指朝上，另一手双指朝下" draggable="false">
+    <div id="missing" hidden><span role="status">未找到本地截图 <code id="expected"></code></span><button id="retry">重新读取</button></div>
+  </div>
+  <div class="timeline" role="group" aria-label="切换动作关键姿势">
+    <button id="prev" class="arrow" aria-controls="photo" aria-keyshortcuts="ArrowLeft" title="上一张（←）" aria-label="上一张"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 3 6 10l7 7"/></svg></button>
+    <div class="rail">
+      <div class="track" id="track" style="--position:50%" aria-hidden="true"><div id="ticks"></div></div>
+      <input id="seek" type="range" min="1" max="15" step="1" value="8" aria-label="浏览关键姿势" aria-controls="photo" aria-describedby="hint">
+    </div>
+    <div class="counter">
+      <span class="shot-label" aria-hidden="true">截图</span>
+      <select id="number" aria-controls="photo" aria-label="按序号选择姿势" title="按序号选择姿势"></select>
+      <span aria-hidden="true">/ <span id="total">15</span></span>
+    </div>
+    <button id="next" class="arrow" aria-controls="photo" aria-keyshortcuts="ArrowRight" title="下一张（→）" aria-label="下一张"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 3 7 7-7 7"/></svg></button>
+  </div>
+  <div id="angles" class="detail" role="group" aria-label="手势细节">
+    <button data-angle="hand" aria-pressed="false" aria-controls="photo" data-desc="一手两指向上，另一手两指向下，完整显示指尖">
+      <img src="screenshots/v6/hand.png" alt="" draggable="false">
+      <span class="caption">手指近景<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 8V2h6M12 2h6v6m0 4v6h-6m-4 0H2v-6"/></svg></span>
+    </button>
+    <button data-angle="grip" aria-pressed="false" aria-controls="photo" data-desc="从正面观察两只拇指交接处">
+      <img src="screenshots/v6/grip.png" alt="" draggable="false">
+      <span class="caption">拇指扣点<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 8V2h6M12 2h6v6m0 4v6h-6m-4 0H2v-6"/></svg></span>
+    </button>
+    <button data-angle="grip-reverse" aria-pressed="false" aria-controls="photo" data-desc="从掌心一侧观察两只拇指和手腕">
+      <img src="screenshots/v6/grip-reverse.png" alt="" draggable="false">
+      <span class="caption">扣点反面<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 8V2h6M12 2h6v6m0 4v6h-6m-4 0H2v-6"/></svg></span>
+    </button>
+    <button data-angle="three-quarter" aria-pressed="false" aria-controls="photo" data-desc="从斜侧观察两边肩、肘、腕的连接姿势">
+      <img src="screenshots/v6/three-quarter.png" alt="" draggable="false">
+      <span class="caption">手臂侧角<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 8V2h6M12 2h6v6m0 4v6h-6m-4 0H2v-6"/></svg></span>
+    </button>
+  </div>
+  <nav id="playerPanel" class="player-nav" aria-label="Player 骨架动作，共 21 项">
+    <h2><span id="stateTitle"></span><span id="stateId"></span></h2>
+    <p>P 编号对应 Blender 骨架动作。截图按类别排列，巡检机尚未接入 Unity。</p>
+    <section>
+      <h3>移动</h3>
+      <div class="choices">
+        <a data-state="Idle" href="screenshots/v6/player/Idle.png" title="P01 · Idle" aria-controls="photo"><span class="pid">P01 </span>待机</a>
+        <a data-state="Walk" href="screenshots/v6/player/Walk.png" title="P02 · Walk" aria-controls="photo"><span class="pid">P02 </span>行走</a>
+        <a data-state="Run" href="screenshots/v6/player/Run.png" title="P03 · Run" aria-controls="photo"><span class="pid">P03 </span>冲刺</a>
+        <a data-state="Backward" href="screenshots/v6/player/Backward.png" title="P04 · Backward" aria-controls="photo"><span class="pid">P04 </span>后退</a>
+        <a data-state="CrouchIdle" href="screenshots/v6/player/CrouchIdle.png" title="P05 · CrouchIdle" aria-controls="photo"><span class="pid">P05 </span>蹲伏</a>
+        <a data-state="CrouchWalk" href="screenshots/v6/player/CrouchWalk.png" title="P06 · CrouchWalk" aria-controls="photo"><span class="pid">P06 </span>蹲行</a>
+        <a data-state="Roll" href="screenshots/v6/player/Roll.png" title="P20 · Roll" aria-controls="photo"><span class="pid">P20 </span>前滚翻</a>
+      </div>
+    </section>
+    <section>
+      <h3>跳跃</h3>
+      <div class="choices">
+        <a data-state="JumpStart" href="screenshots/v6/player/JumpStart.png" title="P07 · JumpStart" aria-controls="photo"><span class="pid">P07 </span>起跳</a>
+        <a data-state="JumpLoop" href="screenshots/v6/player/JumpLoop.png" title="P08 · JumpLoop" aria-controls="photo"><span class="pid">P08 </span>滞空</a>
+        <a data-state="JumpLand" href="screenshots/v6/player/JumpLand.png" title="P09 · JumpLand" aria-controls="photo"><span class="pid">P09 </span>着陆</a>
+      </div>
+    </section>
+    <section>
+      <h3>交互</h3>
+      <div class="choices">
+        <a data-state="SpellEnter" href="screenshots/v6/player/SpellEnter.png" title="P13 · SpellEnter" aria-controls="photo"><span class="pid">P13 </span>开门起势</a>
+        <a data-state="SpellExit" href="screenshots/v6/player/SpellExit.png" title="P14 · SpellExit" aria-controls="photo"><span class="pid">P14 </span>开门收势</a>
+        <a data-state="PickUp" href="screenshots/v6/player/PickUp.png" title="P12 · PickUp" aria-controls="photo"><span class="pid">P12 </span>拾取</a>
+        <a data-state="Interact" href="screenshots/v6/player/Interact.png" title="P17 · Interact" aria-controls="photo"><span class="pid">P17 </span>交互</a>
+        <a data-state="TorchIdle" href="screenshots/v6/player/TorchIdle.png" title="P11 · TorchIdle" aria-controls="photo"><span class="pid">P11 </span>持灯</a>
+      </div>
+    </section>
+    <section>
+      <h3>状态</h3>
+      <div class="choices">
+        <a data-state="Charging" href="screenshots/v6/player/Charging.png" title="P10 · Charging" aria-controls="photo"><span class="pid">P10 </span>充电</a>
+        <a data-state="Hit" href="screenshots/v6/player/Hit.png" title="P15 · Hit" aria-controls="photo"><span class="pid">P15 </span>受击</a>
+        <a data-state="Dead" href="screenshots/v6/player/Dead.png" title="P16 · Dead" aria-controls="photo"><span class="pid">P16 </span>瘫倒</a>
+        <a data-state="GetUp" href="screenshots/v6/player/GetUp.png" title="P21 · GetUp" aria-controls="photo"><span class="pid">P21 </span>重启起身</a>
+        <a data-state="SitIdle" href="screenshots/v6/player/SitIdle.png" title="P18 · SitIdle" aria-controls="photo"><span class="pid">P18 </span>坐姿</a>
+        <a data-state="Dance" href="screenshots/v6/player/Dance.png" title="P19 · Dance" aria-controls="photo"><span class="pid">P19 </span>舞步</a>
+      </div>
+    </section>
+  </nav>
+</section>
+<footer>
+  <span id="status" role="status" aria-live="polite">以下犯上 · 第 8 张，共 15 张</span>
+  <span id="hint">拖动进度条或选择序号<span class="desktop">，按 ← → 切换，Home / End 跳至首尾</span></span>
+</footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const tabs = [...document.querySelectorAll('[data-key]')];
+const angles = [...document.querySelectorAll('[data-angle]')];
+const states = [...document.querySelectorAll('[data-state]')];
+const panel = byId('playerPanel');
+const counts = {gesture:15,slide:13,door:9,jump:11,player:states.length};
+const cursor = {gesture:7,slide:6,door:4,jump:5,player:0};
+const photo = byId('photo'), seek = byId('seek'), ticks = byId('ticks');
+const number = byId('number');
+const two = value => String(value).padStart(2,'0');
+let active = 'gesture', angle = '';
+function draw() {
+  const index = cursor[active], count = counts[active];
+  const tab = tabs.find(el => el.dataset.key === active);
+  const state = active === 'player' ? states[index] : null;
+  const title = state ? state.textContent + ' / ' + state.dataset.state : tab.textContent;
+  const selected = angles.find(el => el.dataset.angle === angle);
+  const caption = title + ' · ' + (selected ? selected.textContent.trim() : '第 ' + (index + 1) + ' 张，共 ' + count + ' 张');
+  const url = state ? state.getAttribute('href') : 'screenshots/v6/' + (selected ? angle : active + '/' + index) + '.png';
+  document.title = title + ' · 实验室巡检机动作审查';
+  for (const btn of tabs) btn.setAttribute('aria-pressed', String(btn === tab));
+  for (const btn of angles) btn.setAttribute('aria-pressed', String(btn === selected));
+  byId('viewer').classList.toggle('gesture', active === 'gesture');
+  byId('angles').hidden = active !== 'gesture';
+  byId('ownView').hidden = active !== 'gesture';
+  byId('slideMore').hidden = active !== 'slide';
+  byId('jumpMore').hidden = active !== 'jump';
+  byId('viewer').classList.toggle('player', Boolean(state));
+  if (state) {
+    byId('stateTitle').textContent = state.textContent;
+    byId('stateId').textContent = state.dataset.state;
+    for (const item of states) item.setAttribute('aria-current', String(item === state));
+    if (panel.scrollHeight > panel.clientHeight) {
+      const y = state.offsetTop, end = y + state.offsetHeight;
+      if (y < panel.scrollTop) panel.scrollTop = Math.max(0, y - 26);
+      else if (end > panel.scrollTop + panel.clientHeight) panel.scrollTop = end - panel.clientHeight + 6;
+    }
+  }
+  byId('back').hidden = !selected;
+  byId('original').href = url;
+  byId('status').textContent = caption;
+  if (number.options.length !== count) {
+    number.replaceChildren(...Array.from({length:count}, (_,i) => new Option(two(i + 1), String(i + 1))));
+  }
+  number.value = String(index + 1);
+  number.setAttribute('aria-label', title + '，按序号选择姿势，共 ' + count + ' 张');
+  byId('total').textContent = two(count);
+  if (document.activeElement === byId('prev') && index === 0 ||
+      document.activeElement === byId('next') && index === count - 1) seek.focus();
+  byId('prev').disabled = index === 0;
+  byId('next').disabled = index === count - 1;
+  seek.max = count;
+  seek.value = index + 1;
+  seek.setAttribute('aria-valuetext', title + '，第 ' + (index + 1) + ' 张，共 ' + count + ' 张');
+  byId('track').style.setProperty('--position', (100 * index / (count - 1)) + '%');
+  if (ticks.children.length !== count) {
+    ticks.replaceChildren(...Array.from({length:count}, () => document.createElement('i')));
+  }
+  [...ticks.children].forEach((tick, i) => tick.classList.toggle('past',i <= index));
+  const description = selected ? selected.dataset.desc : active === 'gesture' && index === 7 ? '一手双指朝上，另一手双指朝下' : '';
+  photo.alt = description ? caption + '，' + description : caption;
+  byId('expected').textContent = url;
+  if (photo.getAttribute('src') !== url) {
+    byId('missing').hidden = true;
+    photo.src = url;
+  }
+  photo.hidden = photo.complete && !photo.naturalWidth;
+  byId('missing').hidden = !photo.hidden;
+}
+function stepTo(index) {
+  angle = '';
+  cursor[active] = Math.max(0, Math.min(counts[active] - 1, index));
+  draw();
+}
+for (const btn of tabs) btn.onclick = () => {
+  active = btn.dataset.key;
+  stepTo(cursor[active]);
+};
+states.forEach((item, i) => {
+  item.onclick = event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    active = 'player';
+    stepTo(i);
+    if (event.detail > 0 && photo.getBoundingClientRect().top < -24) {
+      byId('viewer').scrollIntoView({block:'start'});
+    }
+  };
+});
+for (const btn of angles) btn.onclick = () => {
+  angle = angle === btn.dataset.angle ? '' : btn.dataset.angle;
+  draw();
+};
+byId('back').onclick = () => { stepTo(cursor[active]); seek.focus(); };
+byId('prev').onclick = () => stepTo(cursor[active] - 1);
+byId('next').onclick = () => stepTo(cursor[active] + 1);
+seek.oninput = () => stepTo(Number(seek.value) - 1);
+number.onchange = () => stepTo(Number(number.value) - 1);
+photo.onload = () => { photo.hidden = false; byId('missing').hidden = true; };
+photo.onerror = () => { photo.hidden = true; byId('missing').hidden = false; };
+byId('retry').onclick = () => {
+  const path = photo.getAttribute('src');
+  photo.removeAttribute('src');
+  photo.src = path;
+  seek.focus();
+};
+document.addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented || e.target === number) return;
+  if (e.target === seek && e.key !== 'Escape') return;
+  let next = cursor[active];
+  if (e.key === 'ArrowLeft') next--;
+  else if (e.key === 'ArrowRight') next++;
+  else if (e.key === 'Home') next = 0;
+  else if (e.key === 'End') next = counts[active] - 1;
+  else if (e.key !== 'Escape' || !angle) return;
+  e.preventDefault();
+  stepTo(next);
+  if (e.target === byId('back') || e.target === byId('retry')) seek.focus();
+});
+draw();
+</script>
+</body>
+</html>

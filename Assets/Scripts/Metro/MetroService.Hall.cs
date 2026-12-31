@@ -6,7 +6,8 @@ public sealed partial class MetroService
 {
     // 失物厅全用本地坐标。柜顶和雨幕没有碰撞体，不更改巡检车的通道图。
     static readonly Vector3[] Racks = {
-        new Vector3(3.92f, 2.41f, 10), new Vector3(4.17f, 2.41f, 16.1f)
+        // Top of the locker cap in claims.py, from its centre and half height.
+        new Vector3(3.92f, 2.4015f, 10), new Vector3(4.17f, 2.4015f, 16.1f)
     };
     static readonly Vector3[] Rain = {
         new Vector3(1.36f, 0, 6.88f), new Vector3(-5.47f, 0, 8.1f), new Vector3(1.33f, 0, 15.1f)
@@ -16,7 +17,7 @@ public sealed partial class MetroService
     readonly float[] readyAt = new float[Racks.Length];
     AudioSource sounder;
     Mesh detail;
-    Vector3[] drops;
+    Material previewOptics;
     int ringing = -1;
     float due, echoReady;
     Vector3 echoPoint;
@@ -42,7 +43,8 @@ public sealed partial class MetroService
         display = null;
         sounder = null;
         detail = null;
-        drops = null;
+        if (previewOptics) Destroy(previewOptics);
+        previewOptics = null;
         due = echoReady = 0;
         ringing = -1;
         System.Array.Clear(readyAt, 0, readyAt.Length);
@@ -70,14 +72,22 @@ public sealed partial class MetroService
         {
             var kit = Resources.Load<StabilityInstrument>("StabilityInstrument");
             if (kit) sounder.clip = kit.rain;
-            BuildRain(station.trolley.GetComponent<MeshRenderer>().sharedMaterial);
+            // The editable, pre-hardware scene may not yet have the surveyor's material.
+            station.trolley.TryGetComponent(out HardwareMotion rig);
+            var optics = rig ? rig.optics : null;
+            if (!optics)
+            {
+                var shader = Shader.Find("FYP/Metro/Optical return");
+                if (shader) optics = previewOptics = new Material(shader);
+            }
+            if (optics) BuildRain(optics);
         }
     }
 
     void TickHall(MetroReverse station)
     {
         if (!display) SetupHall(station);
-        if (drops != null) AnimateRain();
+        // Rain is animated by the optical shader.
         if (station.Transiting || station.Hidden) { StopEcho(); return; }
         if (!Live || !PlayerRef.Root) return;
         if (applied == 3) TickCases();
@@ -145,7 +155,7 @@ public sealed partial class MetroService
                 var bag = Display(t, "旅行箱", detail, paint, new Vector3(j * 1.04f, 0, 0));
                 bag.localRotation = Quaternion.Euler(0, j * (i == 0 ? 7 : -5), 0);
             }
-            var top = Display(t, "无人认领", detail, paint, new Vector3(i == 0 ? -.53f : .53f, .696f, 0));
+            var top = Display(t, "无人认领", detail, paint, new Vector3(i == 0 ? -.53f : .53f, .704f, 0));
             top.localScale = Vector3.one * .83f;
             top.localRotation = Quaternion.Euler(0, 9, 0);
         }
@@ -156,7 +166,8 @@ public sealed partial class MetroService
         if (ringing >= 0)
         {
             var wobble = Mathf.Sin(19 * (due - Time.time)) * 1.7f;
-            cases[ringing].localRotation = Quaternion.Euler(0, 0, wobble);
+            // Shake across the shelf without lifting or burying either end of the stack.
+            cases[ringing].localRotation = Quaternion.Euler(0, wobble, 0);
             return;
         }
         var feet = display.InverseTransformPoint(PlayerRef.Root.position);
@@ -191,11 +202,15 @@ public sealed partial class MetroService
     }
 
     const int Strands = 84;
-    void BuildRain(Material paint)
+    void BuildRain(Material optics)
     {
+        // Same three patches, phases, speeds and wet-footstep regions as before.
+        // Draw soft camera-facing streaks. No per-frame mesh uploads or depth writes.
         int n = Strands * Rain.Length;
-        drops = new Vector3[n * 4];
-        var tint = new Color32[drops.Length];
+        var centers = new Vector3[n * 4];
+        var shapes = new List<Vector4>(centers.Length);
+        var corners = new Vector2[centers.Length];
+        var tints = new Color32[centers.Length];
         var indices = new int[n * 6];
         for (int i = 0; i < n; i++)
         {
@@ -204,33 +219,20 @@ public sealed partial class MetroService
             indices[t+1] = a+1;
             indices[t+2] = indices[t+4] = a+2;
             indices[t+5] = a+3;
-            tint[a] = tint[a+3] = new Color32(32, 72, 79, 1);
-            tint[a+1] = tint[a+2] = new Color32(125, 217, 211, 1);
+            var center = Rain[i / Strands] + new Vector3(Mathf.Repeat(i * .633f, 1.82f) - .91f,
+                .026f + Mathf.Repeat(i * 1.481f, 3.84f), Mathf.Repeat(i * .471f, 1.74f) - .87f);
+            var shape = new Vector4(.009f, .04f + (i % 5) * .011f, 3, 1.17f + .09f * (i % 7));
+            for (int j = 0; j < 4; j++)
+            {
+                centers[a+j] = center;
+                shapes.Add(shape);
+                corners[a+j] = new Vector2(j < 2 ? -1 : 1, j == 0 || j == 3 ? -1 : 1);
+                tints[a+j] = new Color32(64, 199, 194, 195);
+            }
         }
-        detail = new Mesh { name = "失物厅 · 逆雨" };
-        detail.MarkDynamic();
-        detail.vertices = drops;
-        detail.colors32 = tint;
-        detail.triangles = indices;
+        detail = new Mesh { name = "失物厅 · 逆雨", vertices = centers, uv = corners, colors32 = tints, triangles = indices };
+        detail.SetUVs(1, shapes);
         detail.bounds = new Bounds(new Vector3(-2, 2, 11), new Vector3(12, 5, 13));
-        Display(display, "逆雨", detail, paint, Vector3.zero);
-    }
-
-    void AnimateRain()
-    {
-        var right = PlayerRef.Camera ? PlayerRef.Camera.transform.right : Vector3.right;
-        for (int i = 0; i < drops.Length / 4; i++)
-        {
-            int k = i * 4;
-            float h = Mathf.Repeat(i * 1.481f + Time.time * (1.17f + .09f * (i % 7)), 3.84f);
-            var p = Rain[i / Strands] + new Vector3(Mathf.Repeat(i * .633f, 1.82f) - .91f,
-                .026f + h, Mathf.Repeat(i * .471f, 1.74f) - .87f);
-            var q = p + Vector3.up * (.08f + (i % 5) * .022f);
-            drops[k] = p - right * .002f;
-            drops[k+1] = q - right * .007f;
-            drops[k+2] = q + right * .007f;
-            drops[k+3] = p + right * .002f;
-        }
-        detail.SetVertices(drops);
+        Display(display, "逆雨", detail, optics, Vector3.zero);
     }
 }

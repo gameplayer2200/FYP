@@ -3,11 +3,11 @@ using UnityEngine;
 using UnityEngine.Rendering;
 
 /// <summary>
-/// Metro「信号频闪与轨排接地继电柱」（World，IInteractable）：
+/// Metro「信号驱影与轨排接地继电柱」（World，IInteractable）：
 /// 沿安全岛布置（中段与北段各一座），耗 8 电触发的双阶段战术机关，让玩家主动用电量换取路线与反制空间：
-///   · 复明前（停电期）→「信号强闪驱影」：8 秒冷青高频爆闪，瞬间逼退 22m 内的轨道暗影（手电没电/被吹灭时的救命解法）；
+///   · 复明前（停电期）→「信号强闪驱影」：8 秒冷青强光，瞬间逼退 22m 内的轨道暗影（手电没电/被吹灭时的救命解法）；
 ///   · 复明后（轨排带电期）→「轨排临时接地」：向 <see cref="MetroTrackHazard"/> 注册 15 秒 / 48m 临时接地短路区，
-///     期间无需绕过轨板即可直接横穿附近轨排（末班进站期间仍无效），代价为电量 -8、短路巨响、灯组短暂骤暗与 40 秒冷却。
+///     期间可直接横穿附近轨排，代价为电量 -8、短路巨响、灯组短暂复明与 40 秒冷却。
 /// </summary>
 public class MetroSignalRelay : MonoBehaviour, IInteractable
 {
@@ -37,13 +37,19 @@ public class MetroSignalRelay : MonoBehaviour, IInteractable
     private MaterialPropertyBlock block;
     private Light strobeLight;
     private float cooldownUntil = -1f;
+    private int displayedCooldown;
     private float activeUntil = -1f;
     private bool groundMode;
     private int activationCount;
     private bool archiveMarked;   // 首次激活（任一模式）即把 metro_b8《信号继电柱操作手册》标为已读——b8 无拾取物，拍柱即读；实例布尔防重复
 
     public float InteractionRange { get { return interactionRange; } }
-    public Transform GetInteractionPoint() { return beaconRenderer != null ? beaconRenderer.transform : transform; }
+    public Transform GetInteractionPoint()
+    {
+        // 交互距离从玩家脚下量起。面板按钮在腰高，灯头在离地 2.26 m 处。
+        if (ledRenderer != null) return ledRenderer.transform;
+        return beaconRenderer != null ? beaconRenderer.transform : transform;
+    }
 
     public bool IsActive { get { return Time.time < activeUntil; } }
     public bool IsOnCooldown { get { return !IsActive && Time.time < cooldownUntil; } }
@@ -119,7 +125,7 @@ public class MetroSignalRelay : MonoBehaviour, IInteractable
             if (clip != null) sfxSource.PlayOneShot(clip, 0.9f);
         }
 
-        StartCoroutine(FlickerRoutine());
+        StartCoroutine(LightNearbyGroup());
 
         if (groundMode)
         {
@@ -149,19 +155,21 @@ public class MetroSignalRelay : MonoBehaviour, IInteractable
         if (GamePause.Paused) return;
 
         bool nowActive = IsActive;
-        bool wasOnCooldown = cooldownUntil > 0f && Time.time < cooldownUntil;
 
         if (nowActive)
         {
             EnsureStrobeLight();
-            // 频闪节奏：复明前高频冷青爆闪；复明后接地稳态蓝白脉冲
+            // 持续压制时灯保持亮起。起落沿缓变，接地与驱影仍使用各自的颜色和范围。
+            float remaining = activeUntil - Time.time;
+            float elapsed = (groundMode ? groundSeconds : strobeSeconds) - remaining;
+            float fade = Mathf.SmoothStep(0f, 1f, Mathf.Min(elapsed / .14f, remaining / .38f));
             float pulse = groundMode
-                ? 0.55f + 0.45f * Mathf.Sin(Time.time * 8f)
-                : (Mathf.Sin(Time.time * 24f) > 0f ? 1f : 0.15f);
+                ? .68f + .16f * Mathf.Cos(elapsed * 3.2f)
+                : .79f + .18f * Mathf.Cos(elapsed * 4.5f);
             if (strobeLight != null)
             {
-                strobeLight.enabled = pulse > 0.25f;
-                strobeLight.intensity = groundMode ? 4.2f * pulse : 7.5f * pulse;
+                strobeLight.enabled = true;
+                strobeLight.intensity = (groundMode ? 4.2f : 7.5f) * fade * pulse;
             }
             ApplyBeacon(groundMode
                 ? Color.Lerp(new Color(0.2f, 0.8f, 1.1f), new Color(0.5f, 1.4f, 1.6f), pulse)
@@ -182,38 +190,37 @@ public class MetroSignalRelay : MonoBehaviour, IInteractable
                 ApplyBeacon(new Color(0.12f, 0.68f, 0.56f) * idlePulse);
         }
 
-        if (wasOnCooldown && Time.time >= cooldownUntil)
+        if (!nowActive && cooldownUntil > 0f)
         {
-            cooldownUntil = -1f;
-            RefreshLabel();
+            int remaining = Mathf.CeilToInt(CooldownRemaining);
+            if (remaining == 0) cooldownUntil = -1f;
+            if (remaining != displayedCooldown) RefreshLabel();
         }
     }
 
     private void RefreshLabel()
     {
+        displayedCooldown = IsOnCooldown ? Mathf.CeilToInt(CooldownRemaining) : 0;
         if (label == null) return;
         if (IsActive)
-            label.Text = groundMode ? "信号继电柱（轨排临时接地中）" : "信号继电柱（频闪驱影运行中）";
+            label.Text = groundMode ? "信号继电柱（轨排临时接地中）" : "信号继电柱（强光驱影运行中）";
         else if (IsOnCooldown)
-            label.Text = "信号继电柱（冷却中 " + Mathf.CeilToInt(CooldownRemaining) + "s）";
+            label.Text = "信号继电柱（冷却中 " + displayedCooldown + "s）";
         else
             label.Text = MetroBlackout.PowerRestored
                 ? "启动轨排临时接地（耗 8 电 · 15 秒安全跨轨）"
                 : "启动信号强闪（耗 8 电 · 逼退 22m 内暗影）";
     }
 
-    private IEnumerator FlickerRoutine()
+    private IEnumerator LightNearbyGroup()
     {
         var ctrl = blackout != null ? blackout.LightController : null;
         if (ctrl == null) yield break;
         int idx = ctrl.FindNearestGroupIndex(transform.position);
-        for (int i = 0; i < 4; i++)
-        {
-            if (idx >= 0) ctrl.SetOverride(this, MetroLightController.PriorityAnomaly, idx, (i % 2) == 1);
-            yield return new WaitForSeconds(0.11f);
-        }
-        if (idx >= 0) ctrl.SetOverride(this, MetroLightController.PriorityAnomaly, idx, true);
-        yield return new WaitForSeconds(1.6f);
+        if (idx < 0) yield break;
+        // 保留原来 2.04 秒的灯组覆盖时长，去掉启动时四次明灭。
+        ctrl.SetOverride(this, MetroLightController.PriorityAnomaly, idx, true);
+        yield return new WaitForSeconds(2.04f);
         ctrl.ClearOverrides(this);
     }
 

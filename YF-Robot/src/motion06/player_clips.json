@@ -1,0 +1,1496 @@
+{
+  "controller": "Assets/Animators/PlayerAnimator.controller",
+  "controller_guid": "a4060175499963b49926566a9c5b2622",
+  "player_prefab": "Assets/Prefab/player.prefab",
+  "layer": "Base Layer",
+  "default_state": "Idle",
+  "apply_root_motion": false,
+  "state_count": 21,
+  "clip_count": 20,
+  "duration_unit": "seconds",
+  "frames_unit": "sample intervals between inclusive endpoints",
+  "states": [
+    {
+      "state": "Idle",
+      "clip": "UAL1_Idle_Loop",
+      "path": "Assets/Art/Animations/UAL/Clips/UAL1_Idle_Loop.anim",
+      "guid": "b6712ffba3e355a45992d329e1b532a7",
+      "take": "Armature|Idle_Loop",
+      "source_fbx": "Assets/Art/Animations/UAL/UAL1/Unity/UAL1_Standard.fbx",
+      "fps": 30.0,
+      "duration": 2.5000002,
+      "frames": 75,
+      "loop": true,
+      "speed": 1.0,
+      "reverse": false,
+      "mirror": false,
+      "clip_mirror": false,
+      "start_time": 0.0,
+      "stop_time": 2.5000002,
+      "cycle_offset": 0.0,
+      "clip_cycle_offset": 0.0,
+      "foot_ik": false,
+      "first_frame": 0.0,
+      "last_frame": 75.0,
+      "has_controller_path_from_default": true
+    },
+    {
+      "state": "Walk",
+      "clip": "UAL1_Walk_Loop",
+      "path": "Assets/Art/Animations/UAL/Clips/UAL1_Walk_Loop.anim",
+      "guid": "7671c3ec27361fd4aad79b5fcf8244a8",
+      "take": "Armature|Walk_Loop",
+      "source_fbx": "Assets/Art/Animations/UAL/UAL1/Unity/UAL1_Standard.fbx",
+      "fps": 30.0,
+      "duration": 1.3333334,
+      "frames": 40,
+      "loop": true,
+      "speed": 1.0,
+      "reverse": false,
+      "mirror": false,
+      "clip_mirror": false,
+      "start_time": 0.0,
+      "stop_time": 1.3333334,
+      "cycle_offset": 0.0,
+      "clip_cycle_offset": 0.0,
+      "foot_ik": false,
+      "first_frame": 0.0,
+      "last_frame": 40.0,
+      "has_controller_path_from_default": true
+    },
+    {
+      "state": "Run",
+      "clip": "UAL1_Sprint_Loop",
+      "path": "Assets/Art/Animations/UAL/Clips/UAL1_Sprint_Loop.anim",
+      "guid": "cb50cda6df8140f4cb6f98088fe46da2",
+      "take": "Armature|Sprint_Loop",
+      "source_fbx": "Assets/Art/Animations/UAL/UAL1/Unity/UAL1_Standard.fbx",
+      "fps": 30.0,
+      "duration": 0.6666667,
+      "frames": 20,
+      "loop": true,
+      "speed": 1.0,
+      "reverse": false,
+      "mirror": false,
+      "clip_mirror": false,
+      "start_time": 0.0,
+      "stop_time": 0.6666667,
+      "cycle_offset": 0.0,
+      "clip_cycle_offset": 0.0,
+      "foot_ik": false,
+      "first_frame": 0.0,
+      "last_frame": 20.0,
+      "has_controller_path_from_default": true
+    },
+    {
+      "state": "Backward",
+      "clip": "UAL1_Walk_Loop",
+      "path": "Assets/Art/Animations/UAL/Clips/UAL1_Walk_Loop.anim",
+      "guid": "7671c3ec27361fd4aad79b5fcf8244a8",
+      "take": "Armature|Walk_Loop",
+      "source_fbx": "Assets/Art/Animations/UAL/UAL1/Unity/UAL1_Standard.fbx",
+      "fps": 30.0,
+      "duration": 1.3333334,
+      "frames": 40,
+      "loop": true,
+      "speed": -1.0,
+      "reverse": true,
+      "mirror": false,
+      "clip_mirror": false,
+      "start_time": 0.0,
+      "stop_time": 1.3333334,
+      "cycle_offset": 0.0,
+      "clip_cycle_offset": 0.0,
+      "foot_ik": false,
+      "first_frame": 0.0,
+      "last_frame": 40.0,
+      "has_controller_path_from_default": true
+    },
+    {
+      "state": "CrouchIdle",
+      "clip": "UAL1_Crouch_Idle_Loop",
+      "path": "Assets/Art/Animations/UAL/Clips/UAL1_Crouch_Idle_Loop.anim",
+      "guid": "f8e835e7c0e682044aa88fce94ea5792",
+      "take": "Armature|Crouch_Idle_Loop",
+      "source_fbx": "Assets/Art/Animations/UAL/UAL1/Unity/UAL1_Standard.fbx",
+      "fps": 30.0,
+      "duration": 2.9333334,
+      "frames": 88,
+      "loop": true,
+      "speed": 1.0,
+      "reverse": false,
+      "mirror": false,
+      "clip_mirror": false,
+      "start_time": 0.0,
+      "stop_time": 2.9333334,
+      "cycle_offset": 0.0,
+      "clip_cycle_offset": 0.0,
+      "foot_ik": false,
+      "first_frame": 0.0,
+      "last_frame": 88.0,
+      "has_controller_path_from_default": true
+    },
+    {
+      "state": "CrouchWalk",
+      "clip": "UAL1_Crouch_Fwd_Loop",
+      "path": "Assets/Art/Animations/UAL/Clips/UAL1_Crouch_Fwd_Loop.anim",
+      "guid": "73d916e2c5476604bac04d76f2df6188",
+      "take": "Armature|Crouch_Fwd_Loop",
+      "source_fbx": "Assets/Art/Animations/UAL/UAL1/Unity/UAL1_Standard.fbx",
+      "fps": 30.0,
+      "duration": 2.0,
+      "frames": 60,
+      "loop": true,
+      "speed": 1.0,
+      "reverse": false,
+      "mirror": false,
+      "clip_mirror": false,
+      "start_time": 0.0,
+      "stop_time": 2.0,
+      "cycle_offset": 0.0,
+      "clip_cycle_offset": 0.0,
+      "foot_ik": false,
+      "first_frame": 0.0,
+      "last_frame": 60.0,
+      "has_controller_path_from_default": true
+    },
+    {
+      "state": "JumpStart",
+      "clip": "UAL1_Jump_Start",
+      "path": "Assets/Art/Animations/UAL/Clips/UAL1_Jump_Start.anim",
+      "guid": "40c3b71d5e875c44b9b7bc850efb191e",
+      "take": "Armature|Jump_Start",
+      "source_fbx": "Assets/Art/Animations/UAL/UAL1/Unity/UAL1_Standard.fbx",
+      "fps": 30.0,
+      "duration": 1.3333334,
+      "frames": 40,
+      "loop": false,
+      "speed": 1.0,
+      "reverse": false,
+      "mirror": false,
+      "clip_mirror": false,
+      "start_time": 0.0,
+      "stop_time": 1.3333334,
+      "cycle_offset": 0.0,
+      "clip_cycle_offset": 0.0,
+      "foot_ik": false,
+      "first_frame": 0.0,
+      "last_frame": 40.0,
+      "has_controller_path_from_default": true
+    },
+    {
+      "state": "JumpLoop",
+      "clip": "UAL1_Jump_Loop",
+      "path": "Assets/Art/Animations/UAL/Clips/UAL1_Jump_Loop.anim",
+      "guid": "a9b1a0e2eb5ae1e468050fb540d174f9",
+      "take": "Armature|Jump_Loop",
+      "source_fbx": "Assets/Art/Animations/UAL/UAL1/Unity/UAL1_Standard.fbx",
+      "fps": 30.0,
+      "duration": 2.5000002,
+      "frames": 75,
+      "loop": true,
+      "speed": 1.0,
+      "reverse": false,
+      "mirror": false,
+      "clip_mirror": false,
+      "start_time": 0.0,
+      "stop_time": 2.5000002,
+      "cycle_offset": 0.0,
+      "clip_cycle_offset": 0.0,
+      "foot_ik": false,
+      "first_frame": 0.0,
+      "last_frame": 75.0,
+      "has_controller_path_from_default": true
+    },
+    {
+      "state": "JumpLand",
+      "clip": "UAL1_Jump_Land",
+      "path": "Assets/Art/Animations/UAL/Clips/UAL1_Jump_Land.anim",
+      "guid": "0b07a7f548780e244afabc40a6a6387c",
+      "take": "Armature|Jump_Land",
+      "source_fbx": "Assets/Art/Animations/UAL/UAL1/Unity/UAL1_Standard.fbx",
+      "fps": 30.0,
+      "duration": 1.2666668,
+      "frames": 38,
+      "loop": false,
+      "speed": 1.0,
+      "reverse": false,
+      "mirror": false,
+      "clip_mirror": false,
+      "start_time": 0.0,
+      "stop_time": 1.2666668,
+      "cycle_offset": 0.0,
+      "clip_cycle_offset": 0.0,
+      "foot_ik": false,
+      "first_frame": 0.0,
+      "last_frame": 38.0,
+      "has_controller_path_from_default": true
+    },
+    {
+      "state": "Charging",
+      "clip": "UAL1_Spell_Simple_Idle_Loop",
+      "path": "Assets/Art/Animations/UAL/Clips/UAL1_Spell_Simple_Idle_Loop.anim",
+      "guid": "d44ea80e831f97441bf11ce55483e90e",
+      "take": "Armature|Spell_Simple_Idle_Loop",
+      "source_fbx": "Assets/Art/Animations/UAL/UAL1/Unity/UAL1_Standard.fbx",
+      "fps": 30.0,
+      "duration": 2.1000001,
+      "frames": 63,
+      "loop": true,
+      "speed": 1.0,
+      "reverse": false,
+      "mirror": false,
+      "clip_mirror": false,
+      "start_time": 0.0,
+      "stop_time": 2.1000001,
+      "cycle_offset": 0.0,
+      "clip_cycle_offset": 0.0,
+      "foot_ik": false,
+      "first_frame": 0.0,
+      "last_frame": 63.0,
+      "has_controller_path_from_default": true
+    },
+    {
+      "state": "TorchIdle",
+      "clip": "UAL1_Idle_Torch_Loop",
+      "path": "Assets/Art/Animations/UAL/Clips/UAL1_Idle_Torch_Loop.anim",
+      "guid": "b857687d001aad645ac957d84ce67c7c",
+      "take": "Armature|Idle_Torch_Loop",
+      "source_fbx": "Assets/Art/Animations/UAL/UAL1/Unity/UAL1_Standard.fbx",
+      "fps": 30.0,
+      "duration": 1.2666668,
+      "frames": 38,
+      "loop": true,
+      "speed": 1.0,
+      "reverse": false,
+      "mirror": false,
+      "clip_mirror": false,
+      "start_time": 0.0,
+      "stop_time": 1.2666668,
+      "cycle_offset": 0.0,
+      "clip_cycle_offset": 0.0,
+      "foot_ik": false,
+      "first_frame": 0.0,
+      "last_frame": 38.0,
+      "has_controller_path_from_default": true
+    },
+    {
+      "state": "PickUp",
+      "clip": "UAL1_PickUp_Table",
+      "path": "Assets/Art/Animations/UAL/Clips/UAL1_PickUp_Table.anim",
+      "guid": "8fd28ae318e0ab54f9a316c5d7a3476c",
+      "take": "Armature|PickUp_Table",
+      "source_fbx": "Assets/Art/Animations/UAL/UAL1/Unity/UAL1_Standard.fbx",
+      "fps": 30.0,
+      "duration": 0.8333334,
+      "frames": 25,
+      "loop": false,
+      "speed": 1.0,
+      "reverse": false,
+      "mirror": false,
+      "clip_mirror": false,
+      "start_time": 0.0,
+      "stop_time": 0.8333334,
+      "cycle_offset": 0.0,
+      "clip_cycle_offset": 0.0,
+      "foot_ik": false,
+      "first_frame": 0.0,
+      "last_frame": 25.0,
+      "has_controller_path_from_default": true
+    },
+    {
+      "state": "SpellEnter",
+      "clip": "UAL1_Spell_Simple_Enter",
+      "path": "Assets/Art/Animations/UAL/Clips/UAL1_Spell_Simple_Enter.anim",
+      "guid": "dbf96ae59b5212349a89eb537da542b5",
+      "take": "Armature|Spell_Simple_Enter",
+      "source_fbx": "Assets/Art/Animations/UAL/UAL1/Unity/UAL1_Standard.fbx",
+      "fps": 30.0,
+      "duration": 0.53333336,
+      "frames": 16,
+      "loop": false,
+      "speed": 1.0,
+      "reverse": false,
+      "mirror": false,
+      "clip_mirror": false,
+      "start_time": 0.0,
+      "stop_time": 0.53333336,
+      "cycle_offset": 0.0,
+      "clip_cycle_offset": 0.0,
+      "foot_ik": false,
+      "first_frame": 0.0,
+      "last_frame": 16.0,
+      "has_controller_path_from_default": true
+    },
+    {
+      "state": "SpellExit",
+      "clip": "UAL1_Spell_Simple_Exit",
+      "path": "Assets/Art/Animations/UAL/Clips/UAL1_Spell_Simple_Exit.anim",
+      "guid": "adcffcbcef3ecbd499f20da518162cc6",
+      "take": "Armature|Spell_Simple_Exit",
+      "source_fbx": "Assets/Art/Animations/UAL/UAL1/Unity/UAL1_Standard.fbx",
+      "fps": 30.0,
+      "duration": 0.43333337,
+      "frames": 13,
+      "loop": false,
+      "speed": 1.0,
+      "reverse": false,
+      "mirror": false,
+      "clip_mirror": false,
+      "start_time": 0.0,
+      "stop_time": 0.43333337,
+      "cycle_offset": 0.0,
+      "clip_cycle_offset": 0.0,
+      "foot_ik": false,
+      "first_frame": 0.0,
+      "last_frame": 13.0,
+      "has_controller_path_from_default": true
+    },
+    {
+      "state": "Hit",
+      "clip": "UAL1_Hit_Chest",
+      "path": "Assets/Art/Animations/UAL/Clips/UAL1_Hit_Chest.anim",
+      "guid": "42fc0b6a58fbfb945be04cd9f7d711cc",
+      "take": "Armature|Hit_Chest",
+      "source_fbx": "Assets/Art/Animations/UAL/UAL1/Unity/UAL1_Standard.fbx",
+      "fps": 30.0,
+      "duration": 0.33333334,
+      "frames": 10,
+      "loop": false,
+      "speed": 1.0,
+      "reverse": false,
+      "mirror": false,
+      "clip_mirror": false,
+      "start_time": 0.0,
+      "stop_time": 0.33333334,
+      "cycle_offset": 0.0,
+      "clip_cycle_offset": 0.0,
+      "foot_ik": false,
+      "first_frame": 0.0,
+      "last_frame": 10.0,
+      "has_controller_path_from_default": true
+    },
+    {
+      "state": "Dead",
+      "clip": "UAL1_Death01",
+      "path": "Assets/Art/Animations/UAL/Clips/UAL1_Death01.anim",
+      "guid": "ff7a788d4911cf04cb359f1271a0d3a8",
+      "take": "Armature|Death01",
+      "source_fbx": "Assets/Art/Animations/UAL/UAL1/Unity/UAL1_Standard.fbx",
+      "fps": 30.0,
+      "duration": 2.4,
+      "frames": 72,
+      "loop": false,
+      "speed": 1.0,
+      "reverse": false,
+      "mirror": false,
+      "clip_mirror": false,
+      "start_time": 0.0,
+      "stop_time": 2.4,
+      "cycle_offset": 0.0,
+      "clip_cycle_offset": 0.0,
+      "foot_ik": false,
+      "first_frame": 0.0,
+      "last_frame": 72.0,
+      "has_controller_path_from_default": true
+    },
+    {
+      "state": "Interact",
+      "clip": "UAL1_Interact",
+      "path": "Assets/Art/Animations/UAL/Clips/UAL1_Interact.anim",
+      "guid": "2aa39132489721a4185be13b5bd6cbd1",
+      "take": "Armature|Interact",
+      "source_fbx": "Assets/Art/Animations/UAL/UAL1/Unity/UAL1_Standard.fbx",
+      "fps": 30.0,
+      "duration": 2.0,
+      "frames": 60,
+      "loop": false,
+      "speed": 1.0,
+      "reverse": false,
+      "mirror": false,
+      "clip_mirror": false,
+      "start_time": 0.0,
+      "stop_time": 2.0,
+      "cycle_offset": 0.0,
+      "clip_cycle_offset": 0.0,
+      "foot_ik": false,
+      "first_frame": 0.0,
+      "last_frame": 60.0,
+      "has_controller_path_from_default": true
+    },
+    {
+      "state": "SitIdle",
+      "clip": "UAL1_Sitting_Idle_Loop",
+      "path": "Assets/Art/Animations/UAL/Clips/UAL1_Sitting_Idle_Loop.anim",
+      "guid": "9e5cea74840750641976d0bfd8fc916c",
+      "take": "Armature|Sitting_Idle_Loop",
+      "source_fbx": "Assets/Art/Animations/UAL/UAL1/Unity/UAL1_Standard.fbx",
+      "fps": 30.0,
+      "duration": 1.6666667,
+      "frames": 50,
+      "loop": true,
+      "speed": 1.0,
+      "reverse": false,
+      "mirror": false,
+      "clip_mirror": false,
+      "start_time": 0.0,
+      "stop_time": 1.6666667,
+      "cycle_offset": 0.0,
+      "clip_cycle_offset": 0.0,
+      "foot_ik": false,
+      "first_frame": 0.0,
+      "last_frame": 50.0,
+      "has_controller_path_from_default": false
+    },
+    {
+      "state": "Dance",
+      "clip": "UAL1_Dance_Loop",
+      "path": "Assets/Art/Animations/UAL/Clips/UAL1_Dance_Loop.anim",
+      "guid": "496593b5283132e4aa6d63de215b953d",
+      "take": "Armature|Dance_Loop",
+      "source_fbx": "Assets/Art/Animations/UAL/UAL1/Unity/UAL1_Standard.fbx",
+      "fps": 30.0,
+      "duration": 1.0,
+      "frames": 30,
+      "loop": true,
+      "speed": 1.0,
+      "reverse": false,
+      "mirror": false,
+      "clip_mirror": false,
+      "start_time": 0.0,
+      "stop_time": 1.0,
+      "cycle_offset": 0.0,
+      "clip_cycle_offset": 0.0,
+      "foot_ik": false,
+      "first_frame": 0.0,
+      "last_frame": 30.0,
+      "has_controller_path_from_default": false
+    },
+    {
+      "state": "Roll",
+      "clip": "UAL1_Roll",
+      "path": "Assets/Art/Animations/UAL/Clips/UAL1_Roll.anim",
+      "guid": "0a07d23ceb94ffc4a89fe39b12599d7d",
+      "take": "Armature|Roll",
+      "source_fbx": "Assets/Art/Animations/UAL/UAL1/Unity/UAL1_Standard.fbx",
+      "fps": 30.0,
+      "duration": 1.4666667,
+      "frames": 44,
+      "loop": false,
+      "speed": 1.0,
+      "reverse": false,
+      "mirror": false,
+      "clip_mirror": false,
+      "start_time": 0.0,
+      "stop_time": 1.4666667,
+      "cycle_offset": 0.0,
+      "clip_cycle_offset": 0.0,
+      "foot_ik": false,
+      "first_frame": 0.0,
+      "last_frame": 44.0,
+      "has_controller_path_from_default": true
+    },
+    {
+      "state": "GetUp",
+      "clip": "UAL2_LayToIdle",
+      "path": "Assets/Art/Animations/UAL/Clips/UAL2_LayToIdle.anim",
+      "guid": "b88c746177e26f741b2feb8af51e45af",
+      "take": null,
+      "source_fbx": null,
+      "fps": 30.0,
+      "duration": 1.5333334,
+      "frames": 46,
+      "loop": false,
+      "speed": 1.0,
+      "reverse": false,
+      "mirror": false,
+      "clip_mirror": false,
+      "start_time": 0.0,
+      "stop_time": 1.5333334,
+      "cycle_offset": 0.0,
+      "clip_cycle_offset": 0.0,
+      "foot_ik": false,
+      "first_frame": null,
+      "last_frame": null,
+      "has_controller_path_from_default": true
+    }
+  ],
+  "transitions": [
+    {
+      "source": "Idle",
+      "target": "Walk",
+      "conditions": [
+        {
+          "mode": 3,
+          "parameter": "Speed",
+          "threshold": 0.1
+        },
+        {
+          "mode": 2,
+          "parameter": "Backward",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.15,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "Idle",
+      "target": "Backward",
+      "conditions": [
+        {
+          "mode": 1,
+          "parameter": "Backward",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.15,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "Idle",
+      "target": "CrouchIdle",
+      "conditions": [
+        {
+          "mode": 1,
+          "parameter": "Crouch",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.15,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "Idle",
+      "target": "JumpStart",
+      "conditions": [
+        {
+          "mode": 2,
+          "parameter": "Grounded",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.15,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "Idle",
+      "target": "Charging",
+      "conditions": [
+        {
+          "mode": 1,
+          "parameter": "Charging",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.2,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "Idle",
+      "target": "TorchIdle",
+      "conditions": [
+        {
+          "mode": 1,
+          "parameter": "Torch",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.15,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "Idle",
+      "target": "SpellEnter",
+      "conditions": [
+        {
+          "mode": 1,
+          "parameter": "SpellEnter",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.05,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "Idle",
+      "target": "PickUp",
+      "conditions": [
+        {
+          "mode": 1,
+          "parameter": "PickUp",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.1,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "Idle",
+      "target": "Interact",
+      "conditions": [
+        {
+          "mode": 1,
+          "parameter": "Interact",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.15,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "Idle",
+      "target": "Roll",
+      "conditions": [
+        {
+          "mode": 1,
+          "parameter": "Roll",
+          "threshold": 0.0
+        },
+        {
+          "mode": 1,
+          "parameter": "Grounded",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.1,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "Walk",
+      "target": "Idle",
+      "conditions": [
+        {
+          "mode": 4,
+          "parameter": "Speed",
+          "threshold": 0.1
+        }
+      ],
+      "duration": 0.15,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "Walk",
+      "target": "Run",
+      "conditions": [
+        {
+          "mode": 3,
+          "parameter": "Speed",
+          "threshold": 0.6
+        }
+      ],
+      "duration": 0.15,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "Walk",
+      "target": "Backward",
+      "conditions": [
+        {
+          "mode": 1,
+          "parameter": "Backward",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.15,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "Walk",
+      "target": "CrouchWalk",
+      "conditions": [
+        {
+          "mode": 1,
+          "parameter": "Crouch",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.15,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "Walk",
+      "target": "JumpStart",
+      "conditions": [
+        {
+          "mode": 2,
+          "parameter": "Grounded",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.15,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "Walk",
+      "target": "Charging",
+      "conditions": [
+        {
+          "mode": 1,
+          "parameter": "Charging",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.2,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "Walk",
+      "target": "SpellEnter",
+      "conditions": [
+        {
+          "mode": 1,
+          "parameter": "SpellEnter",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.05,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "Walk",
+      "target": "Interact",
+      "conditions": [
+        {
+          "mode": 1,
+          "parameter": "Interact",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.15,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "Walk",
+      "target": "Roll",
+      "conditions": [
+        {
+          "mode": 1,
+          "parameter": "Roll",
+          "threshold": 0.0
+        },
+        {
+          "mode": 1,
+          "parameter": "Grounded",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.1,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "Run",
+      "target": "Walk",
+      "conditions": [
+        {
+          "mode": 4,
+          "parameter": "Speed",
+          "threshold": 0.6
+        }
+      ],
+      "duration": 0.15,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "Run",
+      "target": "CrouchWalk",
+      "conditions": [
+        {
+          "mode": 1,
+          "parameter": "Crouch",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.15,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "Run",
+      "target": "JumpStart",
+      "conditions": [
+        {
+          "mode": 2,
+          "parameter": "Grounded",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.15,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "Run",
+      "target": "Charging",
+      "conditions": [
+        {
+          "mode": 1,
+          "parameter": "Charging",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.2,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "Run",
+      "target": "Interact",
+      "conditions": [
+        {
+          "mode": 1,
+          "parameter": "Interact",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.15,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "Run",
+      "target": "PickUp",
+      "conditions": [
+        {
+          "mode": 1,
+          "parameter": "PickUp",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.1,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "Run",
+      "target": "Roll",
+      "conditions": [
+        {
+          "mode": 1,
+          "parameter": "Roll",
+          "threshold": 0.0
+        },
+        {
+          "mode": 1,
+          "parameter": "Grounded",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.1,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "Backward",
+      "target": "Walk",
+      "conditions": [
+        {
+          "mode": 2,
+          "parameter": "Backward",
+          "threshold": 0.0
+        },
+        {
+          "mode": 3,
+          "parameter": "Speed",
+          "threshold": 0.1
+        }
+      ],
+      "duration": 0.15,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "Backward",
+      "target": "Idle",
+      "conditions": [
+        {
+          "mode": 2,
+          "parameter": "Backward",
+          "threshold": 0.0
+        },
+        {
+          "mode": 4,
+          "parameter": "Speed",
+          "threshold": 0.1
+        }
+      ],
+      "duration": 0.15,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "Backward",
+      "target": "CrouchWalk",
+      "conditions": [
+        {
+          "mode": 1,
+          "parameter": "Crouch",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.15,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "Backward",
+      "target": "JumpStart",
+      "conditions": [
+        {
+          "mode": 2,
+          "parameter": "Grounded",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.15,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "CrouchIdle",
+      "target": "Idle",
+      "conditions": [
+        {
+          "mode": 2,
+          "parameter": "Crouch",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.15,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "CrouchIdle",
+      "target": "CrouchWalk",
+      "conditions": [
+        {
+          "mode": 3,
+          "parameter": "Speed",
+          "threshold": 0.1
+        }
+      ],
+      "duration": 0.15,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "CrouchIdle",
+      "target": "JumpStart",
+      "conditions": [
+        {
+          "mode": 2,
+          "parameter": "Grounded",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.15,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "CrouchIdle",
+      "target": "Roll",
+      "conditions": [
+        {
+          "mode": 1,
+          "parameter": "Roll",
+          "threshold": 0.0
+        },
+        {
+          "mode": 1,
+          "parameter": "Grounded",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.1,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "CrouchWalk",
+      "target": "CrouchIdle",
+      "conditions": [
+        {
+          "mode": 4,
+          "parameter": "Speed",
+          "threshold": 0.1
+        }
+      ],
+      "duration": 0.15,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "CrouchWalk",
+      "target": "Walk",
+      "conditions": [
+        {
+          "mode": 2,
+          "parameter": "Crouch",
+          "threshold": 0.0
+        },
+        {
+          "mode": 3,
+          "parameter": "Speed",
+          "threshold": 0.1
+        }
+      ],
+      "duration": 0.15,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "CrouchWalk",
+      "target": "Idle",
+      "conditions": [
+        {
+          "mode": 2,
+          "parameter": "Crouch",
+          "threshold": 0.0
+        },
+        {
+          "mode": 4,
+          "parameter": "Speed",
+          "threshold": 0.1
+        }
+      ],
+      "duration": 0.15,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "CrouchWalk",
+      "target": "JumpStart",
+      "conditions": [
+        {
+          "mode": 2,
+          "parameter": "Grounded",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.15,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "CrouchWalk",
+      "target": "Roll",
+      "conditions": [
+        {
+          "mode": 1,
+          "parameter": "Roll",
+          "threshold": 0.0
+        },
+        {
+          "mode": 1,
+          "parameter": "Grounded",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.1,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "JumpStart",
+      "target": "JumpLoop",
+      "conditions": [],
+      "duration": 0.1,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": 0.7,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "JumpLoop",
+      "target": "JumpLand",
+      "conditions": [
+        {
+          "mode": 1,
+          "parameter": "Grounded",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.15,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "JumpLand",
+      "target": "Walk",
+      "conditions": [
+        {
+          "mode": 3,
+          "parameter": "Speed",
+          "threshold": 0.1
+        }
+      ],
+      "duration": 0.1,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "JumpLand",
+      "target": "Idle",
+      "conditions": [],
+      "duration": 0.15,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": 0.85,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "Charging",
+      "target": "Idle",
+      "conditions": [
+        {
+          "mode": 2,
+          "parameter": "Charging",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.2,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "TorchIdle",
+      "target": "Idle",
+      "conditions": [
+        {
+          "mode": 2,
+          "parameter": "Torch",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.15,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "PickUp",
+      "target": "Idle",
+      "conditions": [],
+      "duration": 0.15,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": 0.9,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "SpellEnter",
+      "target": "SpellExit",
+      "conditions": [],
+      "duration": 0.05,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": 0.9,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "SpellExit",
+      "target": "Idle",
+      "conditions": [],
+      "duration": 0.15,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": 0.95,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "Hit",
+      "target": "Idle",
+      "conditions": [],
+      "duration": 0.15,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": 0.9,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "Dead",
+      "target": "GetUp",
+      "conditions": [
+        {
+          "mode": 1,
+          "parameter": "GetUp",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.15,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "Interact",
+      "target": "Idle",
+      "conditions": [],
+      "duration": 0.15,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": 0.9,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "SitIdle",
+      "target": "Idle",
+      "conditions": [],
+      "duration": 0.2,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": 0.9,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "Dance",
+      "target": "Idle",
+      "conditions": [],
+      "duration": 0.2,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": 0.9,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "Roll",
+      "target": "Idle",
+      "conditions": [],
+      "duration": 0.1,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": 0.95,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "GetUp",
+      "target": "Idle",
+      "conditions": [
+        {
+          "mode": 1,
+          "parameter": "GetUpDone",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.15,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "AnyState",
+      "target": "Hit",
+      "conditions": [
+        {
+          "mode": 1,
+          "parameter": "Hit",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.05,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "AnyState",
+      "target": "Dead",
+      "conditions": [
+        {
+          "mode": 1,
+          "parameter": "Dead",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.08,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "source": "AnyState",
+      "target": "PickUp",
+      "conditions": [
+        {
+          "mode": 1,
+          "parameter": "PickUp",
+          "threshold": 0.0
+        }
+      ],
+      "duration": 0.1,
+      "duration_unit": "seconds",
+      "offset": 0.0,
+      "exit_time": null,
+      "mute": false,
+      "solo": false
+    }
+  ]
+}

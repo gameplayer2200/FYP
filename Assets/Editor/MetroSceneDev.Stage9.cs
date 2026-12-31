@@ -16,6 +16,34 @@ public static partial class MetroSceneDev
 {
     // ================= 阶段 9：轨道规则三段式 =================
 
+    internal const float HallBridgeZ = 130.6f, SouthBridgeZ = 55.65f;
+
+    internal static void ConfigureCrossings(MetroTrackHazard hz)
+    {
+        hz.pads = new[]
+        {
+            Z("过轨板N", -45.17f, -43.53f, 167.6f, 171.6f),
+            Z("门前地垫", -43.6f, -41.0f, 166.2f, 169.9f),
+            // 上车踏步、门槛和尾节地板本身绝缘。和地垫、车厢接缝处留重叠。
+            Z("登车踏步", -42.53f, -40.47f, 169.2f, 170.16f),
+            Z("尾节车厢", -42.85f, -40.15f, 169.92f, 180.06f),
+            Z("平台东沿", -44.8f, -44.0f, 29.9f, 33.1f),
+            Z("过轨板_站厅", -45.0f, -40.1f, HallBridgeZ - 2, HallBridgeZ + 2),
+            Z("过轨板_西走道南段", -55.0f, -50.1f, SouthBridgeZ - 2, SouthBridgeZ + 2),
+            Z("过轨板_西走道北段", -55.0f, -50.1f, 158.0f, 162.0f),
+        };
+        // Older scenes have serialized penalties and numeric messages that
+        // override new field defaults. Migrate both when rebuilding the platform.
+        var rules = new SerializedObject(hz);
+        rules.FindProperty("railDrain").floatValue = 8f;
+        rules.FindProperty("surgeDrain").floatValue = 12f;
+        rules.FindProperty("railText").stringValue = "轨排带电！请走过轨板。";
+        rules.FindProperty("surgeText").stringValue = "末班车进站！退回黄线内或走过轨板。";
+        rules.FindProperty("railLiveText").stringValue = "两侧轨排已通电。沿黄线内侧行走，横穿请走过轨板。";
+        rules.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(hz);
+    }
+
     // —— 区域数据（2026-12-16 贴地探针实测：钢轨 x −44.5~−44.2 / −40.9~−40.6 与 −54.5~−54.2 / −50.9~−50.6，z 25~195）——
     private const float RailAxMin = -44.8f, RailAxMax = -40.3f;
     private const float RailBxMin = -54.8f, RailBxMax = -50.3f;
@@ -140,19 +168,7 @@ public static partial class MetroSceneDev
             Z("轨排A", RailAxMin, RailAxMax, RailsZMin, RailsZMax, -47.5f, -39.0f),
             Z("轨排B", RailBxMin, RailBxMax, RailsZMin, RailsZMax, -56.0f, -47.5f),
         };
-        hz.pads = new[]
-        {
-            Z("过轨板N", -45.15f, -43.55f, 167.6f, 171.6f),
-            Z("门前地垫", -43.6f, -41.0f, 166.2f, 169.9f),
-            Z("平台东沿", -44.8f, -44.0f, 29.9f, 33.1f),
-            // 2026-12-19 总监：复电后站厅 / 西走道整块被带电轨排切断（充电桩、楼梯口、复明显形物全够不着）——补三块宽板
-            Z("过轨板_站厅", -45.0f, -40.1f, 130.0f, 134.0f),
-            // 2026-12-22 P0-3（提案 §4）：南板北移 4.5 m 让出净空——上方斜靠碎墙 Wall_Exodus_broken_01a_PRE (19)（z 48.8~52.2）把板中段
-            // 净空压到 1.1~1.3 m（身高 2.0 / 蹲 1.2），复电后去拿绝缘子 / 末班记录的唯一通道形同虚设。
-            // ⚠️ 前提：t5 先在 Play 用 CheckCapsule（r 0.3、身高 2.0，照 L1-floor §2 #7 的胸高胶囊写法）判定现板净空 <2.0 m 才重跑本项；通畅就跳过。
-            Z("过轨板_西走道南段", -55.0f, -50.1f, 53.0f, 57.0f),
-            Z("过轨板_西走道北段", -55.0f, -50.1f, 158.0f, 162.0f),
-        };
+        ConfigureCrossings(hz);
         SetPrivate(hz, "blackout", blackout);
         SetPrivate(hz, "ghost", ghost);
         var zapSrc = EnsureComp<AudioSource>(rules.gameObject);
@@ -164,7 +180,7 @@ public static partial class MetroSceneDev
 
         // 2) 过轨板：车厢过轨口——跨轨的是带坡道的小平台（台面 0.44m，盖住 0.37m 高的钢轨，坡度约 41°），
         //    门前那块是不跨轨的平垫。网格自带碰撞（静态 MeshCollider）。
-        //    （南端不再需要过轨板：去配电室走的是安全岛 → 碎石堆顶 → 北沿短梯，全程不踩轨排。）
+        //    （南端不需要过轨板。沿安全岛经转折平台和两段钢梯到主配电室，全程不踩轨排。）
         var plates = Child(root, "过轨板");
         Action<string, string, Vector3, float, float> plate = (n, file, c, sx, sz) =>
         {
@@ -182,9 +198,9 @@ public static partial class MetroSceneDev
         // 2026-12-19 总监：同一块模型 x 向拉 3 倍（4.8m）跨整条轨排。站厅那块正对充电桩 (−39.2,131) / 楼梯口 (−36,128~134) /
         // 复明显形物 (−38.1,128.6)(−38.8,127.6)；西走道两块分别给绝缘子 (−56.3,50) / 末班记录 (−56,50.7) 和末班残页 (−55,160)。
         // 白盒阶段先用缩放，纹素会被横向拉伸；定稿后 build_p3.py 加一个 width 参数重导。
-        plate("过轨板_站厅", "metro_crossing_plate.glb", new Vector3(-42.55f, FloorY, 132.0f), 4.8f, 4.0f);
-        // P0-3：南板 z 50.5 → 55.0（pads 与警示牌同步 +4.5，碎墙 z 48.8~52.2 让出 ≥2.0 m 净空）。前提同上：t5 先 CheckCapsule 判定净空 <2.0 m 才重跑本项
-        plate("过轨板_西走道南段", "metro_crossing_plate.glb", new Vector3(-52.55f, FloorY, 55.0f), 4.8f, 4.0f);
+        plate("过轨板_站厅", "metro_crossing_plate.glb", new Vector3(-42.55f, FloorY, HallBridgeZ), 4.8f, 4.0f);
+        // 西南过轨板避开斜墙与南行绕行警示栏。
+        plate("过轨板_西走道南段", "metro_crossing_plate.glb", new Vector3(-52.55f, FloorY, SouthBridgeZ), 4.8f, 4.0f);
         plate("过轨板_西走道北段", "metro_crossing_plate.glb", new Vector3(-52.55f, FloorY, 160.0f), 4.8f, 4.0f);
         sb.AppendLine("plates placed: 5");
 
@@ -213,8 +229,8 @@ public static partial class MetroSceneDev
         sign("高压警示牌_车厢过轨口", new Vector3(-45.1f, FloorY, 173.2f), 0f);
         sign("高压警示牌_配电平台", new Vector3(-44.4f, 95.98f, 32.9f), 180f);
         // 2026-12-19 总监：新板子各立一块，站在门口 / 从隧道南下就能看见——1:00 踩板上楼时就埋下「轨排会带电」
-        sign("高压警示牌_站厅过轨口", new Vector3(-45.4f, FloorY, 129.3f), 180f);
-        sign("高压警示牌_西走道南段", new Vector3(-49.9f, FloorY, 57.6f), 180f);   // P0-3：随南板 z +4.5（53.1 → 57.6），南下时正面朝北可见；前提同上（CheckCapsule <2.0 m 才挪）
+        sign("高压警示牌_站厅过轨口", new Vector3(-45.4f, FloorY, HallBridgeZ - 2.7f), 180f);
+        sign("高压警示牌_西走道南段", new Vector3(-49.9f, FloorY, SouthBridgeZ + 2.7f), 180f);
         sb.AppendLine("rail signs placed: 4");
 
         // 5) 站钟 ×2（站厅南北口）。2026-12-20 走查第 9 条：原「各朝来路」让两面钟盘都背对归途门，
@@ -350,7 +366,7 @@ public static partial class MetroSceneDev
     /// <summary>
     /// 2026-12-22 P0 波 · 坐标级改动（幂等；只挪现有对象、不重建任何东西；编辑模式下跑，t5 集成用）：
     ///   · P0-2 站钟_南口 → 落点 (−48.9, 94.03, 129.0)（钟头 97.75，钟柱碰撞随动）；DoorBeaconLight → (−46.24, 97.9, 134.6)
-    ///   · P0-3 过轨板_西走道南段 z 50.5 → 55.0；MetroTrackHazard.pads「过轨板_西走道南段」z 53~57；高压警示牌_西走道南段 z 53.1 → 57.6
+    ///   · 西南过轨板、绝缘区与警示牌一并定位。
     /// ⚠️ P0-3 前提：先在 Play 用 CheckCapsule 判定现板净空 &lt;2.0 m 才挪（skipPlate=false）；通畅就传 skipPlate=true 跳过本项。
     /// 与 Stage9_Run 里的常量是同一组值——全量重跑 Stage9_Run 会得到同样的结果。本函数只 MarkSceneDirty，不存场景（存盘由集成任务统一做）。
     /// </summary>
@@ -385,10 +401,10 @@ public static partial class MetroSceneDev
         else
         {
             var plate = root.Find("过轨板/过轨板_西走道南段");
-            if (plate != null) { plate.position = new Vector3(-52.55f, FloorY, 55.0f); sb.AppendLine("过轨板_西走道南段 -> " + plate.position.ToString("F2")); }
+            if (plate != null) { plate.position = new Vector3(-52.55f, FloorY, SouthBridgeZ); sb.AppendLine("过轨板_西走道南段 -> " + plate.position.ToString("F2")); }
             else sb.AppendLine("WARN 过轨板/过轨板_西走道南段 NOT FOUND");
             var signT = root.Find("高压警示牌/高压警示牌_西走道南段");
-            if (signT != null) { signT.position = new Vector3(-49.9f, FloorY, 57.6f); sb.AppendLine("高压警示牌_西走道南段 -> " + signT.position.ToString("F2")); }
+            if (signT != null) { signT.position = new Vector3(-49.9f, FloorY, SouthBridgeZ + 2.7f); sb.AppendLine("高压警示牌_西走道南段 -> " + signT.position.ToString("F2")); }
             else sb.AppendLine("WARN 高压警示牌/高压警示牌_西走道南段 NOT FOUND");
             var hz = root.GetComponentInChildren<MetroTrackHazard>(true);
             bool padOk = false;
@@ -397,12 +413,12 @@ public static partial class MetroSceneDev
                 for (int i = 0; i < hz.pads.Length; i++)
                 {
                     if (hz.pads[i] == null || hz.pads[i].name != "过轨板_西走道南段") continue;
-                    hz.pads[i].zMin = 53.0f;
-                    hz.pads[i].zMax = 57.0f;
+                    hz.pads[i].zMin = SouthBridgeZ - 2;
+                    hz.pads[i].zMax = SouthBridgeZ + 2;
                     padOk = true;
                 }
             }
-            if (padOk) { EditorUtility.SetDirty(hz); sb.AppendLine("pads 过轨板_西走道南段 -> z 53~57"); }
+            if (padOk) { EditorUtility.SetDirty(hz); sb.AppendLine("pads 过轨板_西走道南段 -> z 53.65~57.65"); }
             else sb.AppendLine("WARN pads 过轨板_西走道南段 NOT FOUND（区域数据由 Stage9_Run 写入）");
         }
 
@@ -607,6 +623,8 @@ public static partial class MetroSceneDev
         if (indicator == null) return "复明显形/轨排带电指示 NOT FOUND";
         var mf = indicator.GetComponent<MeshFilter>();
         if (mf == null) mf = indicator.gameObject.AddComponent<MeshFilter>();
+        if (mf.sharedMesh && AssetDatabase.GetAssetPath(mf.sharedMesh) == "Assets/Art/Props/MetroHardware/RailLive.asset")
+            return "已使用表站分段轨灯。要更新网格请运行 MetroPlatformHardware.Apply()。";
         mf.sharedMesh = BuildRailIndicatorMesh(indicator);   // 旧资产被删重建，必须重新挂回
         EditorUtility.SetDirty(mf);
         AssetDatabase.SaveAssets();
@@ -746,29 +764,42 @@ public static partial class MetroSceneDev
 
         hz.DebugSetLive(true);
         tele(-42.5f, 100f); float b4 = bs.Battery; step();
-        sb.AppendLine("5 live rail on track: " + bat(b4) + " ev=" + hz.LastEvent + " (expect -15, ev=rail)");
+        sb.AppendLine("5 live rail on track: " + bat(b4) + " ev=" + hz.LastEvent + " (expect -8, ev=rail)");
         fPush.SetValue(hz, false); upd.Invoke(hz, null);
-        sb.AppendLine("5b immediate re-check under cooldown: " + bat(b4 - 15f) + " (expect no further drain)");
+        sb.AppendLine("5b immediate re-check under cooldown: " + bat(b4 - 8f) + " (expect no further drain)");
         tele(-44.35f, 169.6f); float b5 = bs.Battery; step();
         sb.AppendLine("6 on crossing plate N: " + bat(b5) + " ev=" + hz.LastEvent + " (expect no change)");
         tele(-44.4f, 31.5f); float b6 = bs.Battery; step();
         sb.AppendLine("7 on platform east-edge pad: " + bat(b6) + " (expect no change)");
         // 2026-12-19 新增三块宽板（站厅 / 西走道南北）：复电后站上去都不该扣
-        tele(-42.55f, 132f); float b6b = bs.Battery; step();
+        tele(-42.55f, HallBridgeZ); float b6b = bs.Battery; step();
         sb.AppendLine("7b on hall plate: " + bat(b6b) + " ev=" + hz.LastEvent + " (expect no change)");
-        tele(-52.55f, 55f); float b6c = bs.Battery; step();   // 2026-12-22 P0-3：南板北移到 z 55（原 50.5）
+        tele(-52.55f, SouthBridgeZ); float b6c = bs.Battery; step();
         sb.AppendLine("7c on west-south plate: " + bat(b6c) + " ev=" + hz.LastEvent + " (expect no change)");
         tele(-52.55f, 160f); float b6d = bs.Battery; step();
         sb.AppendLine("7d on west-north plate: " + bat(b6d) + " ev=" + hz.LastEvent + " (expect no change)");
         tele(-52.0f, 100f); float b6e = bs.Battery; step();
-        sb.AppendLine("7e live rail B off-plate: " + bat(b6e) + " ev=" + hz.LastEvent + " (expect -15, ev=rail)");
+        sb.AppendLine("7e live rail B off-plate: " + bat(b6e) + " ev=" + hz.LastEvent + " (expect -8, ev=rail)");
 
         hz.SetSurging(true);
         typeof(BatterySystem).GetProperty("Battery").SetValue(bs, 100f, null);
-        tele(-44.35f, 169.6f); float b7 = bs.Battery; step();
-        sb.AppendLine("8 surge on plate: " + bat(b7) + " ev=" + hz.LastEvent + " (expect -40, ev=surge, plate ineffective)");
+        // At the peak every insulated surface must still prevent both drain and knockback.
+        foreach (var pad in hz.pads)
+        {
+            float beforePad = bs.Battery;
+            int hits = hz.Hits;
+            tele((pad.xMin + pad.xMax) * .5f, (pad.zMin + pad.zMax) * .5f);
+            step();
+            bool ok = hz.Hits == hits && bs.Battery == beforePad && !hz.IsPushing;
+            sb.AppendLine((ok ? "PASS " : "FAIL ") + "surge protected " + pad.name + " " + bat(beforePad));
+        }
+        tele(-42.5f, 100f);
+        float bare = bs.Battery;
+        step();
+        sb.AppendLine((Mathf.Approximately(bare - bs.Battery, 12f) && hz.LastEvent == "surge" ? "PASS " : "FAIL ")
+            + "surge exposed " + bat(bare));
         hz.SetSurging(false);
-        tele(-47.5f, 100f);   // 之后触发末班进站前先站回安全岛：站在轨排上会被真实的加倍档一路扣到瘫倒
+        tele(-47.5f, 100f);   // 回到安全岛等待演出。
 
         var rv = UnityEngine.Object.FindObjectOfType<MetroPoweredReveal>(true);
         bool before = rv != null && rv.Revealed;
@@ -789,6 +820,8 @@ public static partial class MetroSceneDev
         {
             PlayerGear.AcquireFlashlight();
             PlayerGear.AddHeld(PlayerGear.ItemKeyFlashlight);
+            // Direct Metro Play has no light component until the held gear is mounted.
+            GearComponents.Sync();
             PlayerGear.SetFlashlight(true);
             typeof(BatterySystem).GetProperty("Battery").SetValue(bs, 100f, null);
             float b8 = bs.Battery;

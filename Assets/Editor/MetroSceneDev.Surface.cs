@@ -100,6 +100,8 @@ public static partial class MetroSceneDev
 
     private static void SurfaceGuide(Transform parent)
     {
+        // The refitted cab uses one weighted mesh. Re-batching the legacy FBX would draw both bodies.
+        if (parent.Find("MetroGuide/Model/PlatformGuide")) return;
         // 按材质合并，保留原骨架与 Animator。用根骨绑定矩阵把顶点变换到同一绑定空间。
         var parts = parent.GetComponentsInChildren<SkinnedMeshRenderer>(true)
             .Where(r => !r.name.StartsWith("SurfaceSkin_")).ToArray();
@@ -221,11 +223,16 @@ public static partial class MetroSceneDev
             string path = SurfaceArt + stem + ".png";
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             if (importer.textureCompression != TextureImporterCompression.CompressedHQ ||
-                importer.wrapMode != TextureWrapMode.Clamp || importer.anisoLevel != 4)
+                importer.maxTextureSize != 4096 || !importer.mipmapEnabled ||
+                importer.filterMode != FilterMode.Trilinear ||
+                importer.wrapMode != TextureWrapMode.Clamp || importer.anisoLevel != 8)
             {
                 importer.textureCompression = TextureImporterCompression.CompressedHQ;
+                importer.maxTextureSize = 4096;
+                importer.mipmapEnabled = true;
+                importer.filterMode = FilterMode.Trilinear;
                 importer.wrapMode = TextureWrapMode.Clamp;
-                importer.anisoLevel = 4;
+                importer.anisoLevel = 8;
                 importer.SaveAndReimport();
             }
             mat.SetTexture(stem == "MetroSurface" ? "_MainTex" : "_EmissionMap",
@@ -284,7 +291,7 @@ public static partial class MetroSceneDev
         Place("安全岛_顶棚", "IslandRoof", -47.55f,94.031f,116.5f,180,5);
         Place("楼梯踏灯", "StairRun", -5.93f,104.38f,132f,0,5);
         Place("南行_远段", "GateSouth", -47.55f,94.031f,68.6f,180,4);
-        Place("检修楼梯", "StairHeader", -39.10f,97.32f,129.55f,90,5);
+        Place("检修楼梯", "StairHeader", -39.10f,97.32f,HallBridgeZ,90,5);
         Place("上层检修", "GateAux", -6.66f,108.817f,146.5f,0,2);
         Place("副闸_电柜", "FuseBank", -4.17f,108.817f,153.9f,90,2);
         Place("南行_绕行", "BypassSouth", -48.87f,94.03f,53.10f,180,4);
@@ -305,7 +312,7 @@ public static partial class MetroSceneDev
             fills.Add(light);
         }
         Fill("安全岛_顶灯", new Vector3(-47.55f,97.46f,113.8f), new Color(.74f, .93f, 1f), 7.3f, 1.45f);
-        Fill("检修入口_顶灯", new Vector3(-37.8f,96.68f,129.55f), new Color(.38f, .82f, 1f), 5.8f, 1.36f);
+        Fill("检修入口_顶灯", new Vector3(-37.8f,96.68f,HallBridgeZ), new Color(.38f, .82f, 1f), 5.8f, 1.36f);
         Fill("检修转角_顶灯", new Vector3(-5.92f,109.51f,135.9f), new Color(.38f, .75f, 1f), 6.2f, 1.55f);
         foreach (var group in groups)
         {

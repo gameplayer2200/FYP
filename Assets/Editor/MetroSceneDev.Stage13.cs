@@ -414,7 +414,7 @@ public static partial class MetroSceneDev
         var mb = UnityEngine.Object.FindObjectOfType<MetroBlackout>(true);
         if (s == null || player == null || mb == null) return "arcade/player/blackout missing";
 
-        PlayerRef.Teleport(new Vector3(-48.6f, 94.03f, 139.5f), Quaternion.Euler(0f, -90f, 0f));
+        PlayerRef.Teleport(new Vector3(-48.6f, 94.03f, 147.2f), Quaternion.Euler(0f, -90f, 0f));
         typeof(MetroBlackout).GetProperty("PlayerInZone").SetValue(mb, true, null);
         if (!MetroBlackout.PowerRestored) mb.RestoreAll();
         PlayerInputGate.Set(false);
@@ -430,7 +430,7 @@ public static partial class MetroSceneDev
         s.Interact(player.gameObject);
         check(s.StateName == "Menu" && PlayerInputGate.Locked, "按 E 进入终端选单（state=" + s.StateName + ", locked=" + PlayerInputGate.Locked + "）");
         s.DebugForceRedraw();
-        Screenshot(-48.82f, 95.28f, 139.50f, -49.23f, 95.25f, 139.50f, "metro_v13_arcade_menu.png", 960, 540, 42f, false);
+        Screenshot(-48.82f, 95.28f, 147.2f, -49.23f, 95.25f, 147.2f, "metro_v13_arcade_menu.png", 960, 540, 42f, false);
 
         // 2) 启动推箱子 BOX SHIFT 并测试推动 / 撤销 / 死锁 / 过第 3 关吐币 / 全 5 关通关补电
         s.StartSokoban();
@@ -444,13 +444,13 @@ public static partial class MetroSceneDev
         s.Sokoban.LoadLevel(1);
         s.Sokoban.StepMove(Vector2Int.right);
         s.DebugForceRedraw();
-        Screenshot(-48.82f, 95.28f, 139.50f, -49.23f, 95.25f, 139.50f, "metro_v13_sokoban_play.png", 960, 540, 42f, false);
+        Screenshot(-48.82f, 95.28f, 147.2f, -49.23f, 95.25f, 147.2f, "metro_v13_sokoban_play.png", 960, 540, 42f, false);
 
         s.Sokoban.LoadLevel(2); // LV3
         s.Sokoban.DebugSolveCurrentLevel();
         check(s.Sokoban.IsLevelCleared, "LV3 过关状态成立");
         s.DebugForceRedraw();
-        Screenshot(-48.82f, 95.28f, 139.50f, -49.23f, 95.25f, 139.50f, "metro_v13_sokoban_clear.png", 960, 540, 42f, false);
+        Screenshot(-48.82f, 95.28f, 147.2f, -49.23f, 95.25f, 147.2f, "metro_v13_sokoban_clear.png", 960, 540, 42f, false);
 
         // 模拟 LV5 全通，调用真实 HandleSokobanLevelClear 验证即时 +30 应急补电、独立图标与总步数统计
         if (BatterySystem.Instance != null) BatterySystem.Instance.Drain(40f);
@@ -467,7 +467,7 @@ public static partial class MetroSceneDev
         check(s.LastReward != null && new SerializedObject(s.LastReward.GetComponent<ScrapPickup>()).FindProperty("iconName").stringValue == "token",
             "游戏代币独立图标 iconName=token（不与 scrap 冲突）");
         s.DebugForceRedraw();
-        Screenshot(-48.82f, 95.28f, 139.50f, -49.23f, 95.25f, 139.50f, "metro_v13_sokoban_allclear.png", 960, 540, 42f, false);
+        Screenshot(-48.82f, 95.28f, 147.2f, -49.23f, 95.25f, 147.2f, "metro_v13_sokoban_allclear.png", 960, 540, 42f, false);
 
         // 3) 退出并验证解锁
         s.Interact(player.gameObject);
@@ -482,7 +482,7 @@ public static partial class MetroSceneDev
         s.DebugPlaceFood(13, 6);
         s.DebugSetScore(50);
         s.DebugTick();
-        Screenshot(-48.82f, 95.28f, 139.50f, -49.23f, 95.25f, 139.50f, "metro_v13_snake_96x64.png", 960, 540, 42f, false);
+        Screenshot(-48.82f, 95.28f, 147.2f, -49.23f, 95.25f, 147.2f, "metro_v13_snake_96x64.png", 960, 540, 42f, false);
         s.Interact(player.gameObject);
 
         sb.Insert(0, "PT_ArcadeDual: " + pass + " passed, " + fail + " failed\n");

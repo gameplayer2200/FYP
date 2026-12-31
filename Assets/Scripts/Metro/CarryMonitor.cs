@@ -72,13 +72,12 @@ public sealed partial class CarryMonitor : MonoBehaviour
         if (inv && !inv.GetComponent<CarryMonitor>()) inv.gameObject.AddComponent<CarryMonitor>();
     }
 
-    void Awake()
-    {
-        bag=GetComponent<Inventory>();
-        for(int i=0;i<Count;i++) items[i]=new Entry();
-    }
     void OnEnable()
     {
+        // During a script reload Unity calls OnEnable again without Awake.
+        // Rebuild only the missing entries, preserving state across a normal disable.
+        if (!bag) bag=GetComponent<Inventory>();
+        for(int i=0;i<Count;i++) items[i] ??= new Entry();
         active=this;
         fromWorld=WorldPresence.Current;
         Inventory.OnSpecimenChanged+=Sync;

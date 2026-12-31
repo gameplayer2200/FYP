@@ -32,6 +32,48 @@ internal sealed class MetroLockerDoors
         cabinet.SetTriangles(triangles, 0, count, 0);
         left = ReuseFront(9, new Vector3(2.257f, .609f, 9.55f), out door09);
         right = ReuseFront(20, new Vector3(5.057f, 1.735f, 9.55f), out door20);
+        FitLeaf(front);
+        FitLeaf(left);
+        FitLeaf(right);
+    }
+
+    // 柜门的轴心在铰链上。让玩家能贴近柜体，但不要让转动的门把人推入柜中。
+    public static void FitLeaf(Transform leaf)
+    {
+        var bounds = leaf.GetComponent<MeshFilter>().sharedMesh.bounds;
+        var panel = leaf.gameObject.AddComponent<BoxCollider>();
+        panel.center = bounds.center;
+        panel.size = bounds.size;
+    }
+
+    public static bool Turn(Transform leaf, float yaw)
+    {
+        float from = Mathf.DeltaAngle(0, leaf.localEulerAngles.y);
+        if (Mathf.Abs(from - yaw) < .001f) return true;
+        var player = PlayerRef.Controller;
+        if (player && player.enabled)
+        {
+            // 两个柜组均为米制原尺寸。用父坐标相减，避免把门角变换到 -25000 再测距。
+            Vector3 p = leaf.parent.InverseTransformPoint(player.transform.TransformPoint(player.center)) - leaf.localPosition;
+            var panel = leaf.GetComponent<BoxCollider>();
+            var bounds = new Bounds(panel.center, panel.size);
+            if (Mathf.Abs(p.y - bounds.center.y) < bounds.extents.y + player.height * .5f)
+            {
+                p.y = bounds.center.y;
+                float Gap(float angle) => bounds.SqrDistance(Quaternion.Euler(0, -angle, 0) * p);
+                // 低帧率也检查中间姿态。若玩家已抵住门板，仍允许它向远离玩家的一侧运动。
+                float last = Gap(from);
+                int steps = Mathf.CeilToInt(Mathf.Abs(yaw - from) / 4f);
+                for (int i = 1; i <= steps; ++i)
+                {
+                    float gap = Gap(Mathf.Lerp(from, yaw, (float)i / steps));
+                    if (gap < player.radius * player.radius && gap < last) return false;
+                    last = gap;
+                }
+            }
+        }
+        leaf.localRotation = Quaternion.Euler(0, yaw, 0);
+        return true;
     }
 
     static bool OnPanel(Vector3 p, float x, float y) =>

@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 /// Metro「03:15 异常报时与静默凝视规则」（World）：
 /// 充分利用 Metro 站厅与隧道里两座死停在 03:15 的落地站钟，打造反直觉心理规则玩法：
 ///   · 进站后定期响起 03:15 异常钟声，站钟指针倒转抽动并升起冷白回声光环；
-///   · 规则：**听见报时不要奔跑**——玩家只需站在黄线/安全岛内停步静默满 3.5 秒（水平移速低于阈值且不按冲刺），
+///   · 规则：**听见报时不要奔跑**——玩家在黄线内停步或以正常走速行走 3.5 秒，
 ///     回声平息后立即应急补电 +15，并在安全岛地面凝结一件高价值废料「03:15 停摆铜铃」（20 回收点数，每次进站最多凝结 2 次）；
 ///   · 若在报时期间惊慌冲刺乱跑，立即触发「时间失步」惩罚：电量 -12 + 震屏 + 周围灯组骤暗 3.2 秒，报时中断。
 ///   · 钟走轨活（提案 §5.2 / M1 §9 N1）：报时 9 秒内站厅轨排「活」一次——踩上去同样失步（掀退由 MetroTrackHazard 做，
@@ -36,7 +36,8 @@ public class MetroClockAnomaly : MonoBehaviour
     [SerializeField] private int maxSpawnsPerVisit = 2;
     [SerializeField] private float echoWindowSeconds = 9f;
     [SerializeField] private float calmRequiredSeconds = 3.5f;
-    [SerializeField] private float maxCalmSpeed = 2.6f;
+    // 空载步行 3 m/s，最重负载冲刺 6 × 0.55 = 3.3 m/s。按实际水平位移判定。
+    [SerializeField] private float maxCalmSpeed = 3.25f;
     [SerializeField] private float runPenaltyDrain = 12f;
     [SerializeField] private float calmRechargeBonus = 15f;
     [Tooltip("静默奖励的补电只在电量低于此百分比时发放（提案 §5.2：去掉「无限电站」）")]
@@ -54,6 +55,7 @@ public class MetroClockAnomaly : MonoBehaviour
     private int spawnsThisVisit;
     private MetroStationClock activeClock;
     private GameObject activeHalo;
+    private Material haloInstance;
     private MaterialPropertyBlock haloBlock;
     private Vector3 lastPlayerPos;
     private GameObject lastSpawnedReward;
@@ -172,7 +174,9 @@ public class MetroClockAnomaly : MonoBehaviour
         return true;
     }
 
-    private void TickActiveEcho()
+    private void TickActiveEcho() => TickEchoStep(Time.deltaTime);
+
+    private void TickEchoStep(float dt)
     {
         var player = PlayerRef.Root;
         if (player == null || Time.time >= activeUntil)
@@ -182,7 +186,6 @@ public class MetroClockAnomaly : MonoBehaviour
             return;
         }
 
-        float dt = Time.deltaTime;
         // 单帧长卡顿 / 暂停恢复（dt > 0.5s）、0.75s 反应宽限期，或正被轨排掀退（钟走轨活 / 幽灵进站 / 带电轨排的分帧推移 ≈10 m/s，
         // 不是玩家在跑）：不误判奔跑，但静默仍照常推进——否则「首次只掀不罚」会被自己的掀退位移吃成一次冲刺罚
         bool beingPushed = hazard != null && hazard.IsPushing;
@@ -217,8 +220,8 @@ public class MetroClockAnomaly : MonoBehaviour
                 speedWindowTime = 0f;
                 speedWindowDist = 0f;
 
-                bool sprinting = (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) && avgSpeed > 0.6f;
-                if (avgSpeed > maxCalmSpeed || sprinting)
+                // 电量过低、举盾或侧移时按住 Shift 仍然只能走，不能据此扣电。
+                if (avgSpeed > maxCalmSpeed)
                 {
                     ApplyDesync("你惊动了 03:15 的回声——报时期间别奔跑！（电量 -" + Mathf.RoundToInt(runPenaltyDrain) + "）");
                     return;
@@ -325,10 +328,11 @@ public class MetroClockAnomaly : MonoBehaviour
         }
         else
         {
-            // 一层隧道：夹在安全岛黄线内，避开街机（x=-49.45, z=139.5）且离玩家不超过 1.5m
+            // 安全岛中间保留通道，避开西侧行李架、站务桌和北口的充电候车区。
             float z = Mathf.Clamp(playerPos.z + fwd.z * 1.4f, 45f, 152f);
             float x = Mathf.Clamp(playerPos.x + fwd.x * 0.6f, -49.0f, -45.6f);
-            if (Mathf.Abs(z - 139.5f) < 1.6f && x < -48.0f) x = -47.2f;
+            if (Mathf.Abs(z - 127.22f) < 1f || (z > 135f && z < 138.3f) ||
+                (z > 143.5f && z < 149.5f)) x = Mathf.Max(x, -48.25f);
             target = new Vector3(x, playerPos.y + 0.5f, z);
         }
 
@@ -398,9 +402,10 @@ public class MetroClockAnomaly : MonoBehaviour
         activeHalo.transform.SetParent(transform, false);
         activeHalo.transform.position = pos;
         var r = activeHalo.GetComponent<Renderer>();
-        r.sharedMaterial = haloMaterial;
-        // 走查 2026-12-20 第 3 条：与末班头灯共用的光斑材质，编辑器存盘会丢 _EMISSION，运行时兜底开一次
-        haloMaterial.EnableKeyword("_EMISSION");
+        // Keep the shared Standard asset unmodified when enabling the halo.
+        haloInstance = new Material(haloMaterial);
+        haloInstance.EnableKeyword("_EMISSION");
+        r.sharedMaterial = haloInstance;
         r.shadowCastingMode = ShadowCastingMode.Off;
         r.receiveShadows = false;
     }
@@ -427,5 +432,6 @@ public class MetroClockAnomaly : MonoBehaviour
     private void CleanupHalo()
     {
         if (activeHalo != null) { Destroy(activeHalo); activeHalo = null; }
+        if (haloInstance != null) { Destroy(haloInstance); haloInstance = null; }
     }
 }

@@ -61,11 +61,25 @@ Unity 编辑器单世界 Play，RTX 4060 Laptop GPU，Ultra，1920 × 1080，游
 
 使用正式交互选取器逐件验证。自动装配由 0/4 到 4/4，光学头拆下再单装，另三件拆下后由 1/4 自动复装，各回到对应插槽。工位为可选内容，隔着机架、在一楼或楼梯下无法操作。
 
+## 调度室与站内接缝
+
+[移动视角对照](../../Screenshots/MetroSeams/Review.html) · [复测记录](../../Screenshots/MetroSeams/Checks.txt) · [门口近景](../../Screenshots/MetroSeams/After/Control.png)
+
+二层调度室的墙体碰撞盒只参与物理。瓷砖在金属包边内结束，朝向通道的立面连续。下层卷帘门上方的墙顶收进楼板 8 厘米，原楼板厚度和碰撞范围保留。站务窗、扶手、楼梯和触觉引导带在交接处各自保留一层外表面。
+
+[tunnel_joints.py](../../BlenderSource/MetroSurface/tunnel_joints.py) 生成 7 种收口网格，覆盖原场景的 12 段隧道。泵房开口和原隧道碰撞继续使用原网格。若挪动隧道模块，需要复核相邻端面的实际间距。脚本中的长度对应当前已保存的场景。
+
+重建后运行 `python BlenderSource/MetroSurface/verify_interchange.py`，检查重复三角面、门框、回廊、楼梯平台、站务窗屋面与静态光照坐标。加上 `--full` 可列出包括埋藏面的全部候选。要检查采样位置能看见的重叠面，在项目根目录运行以下命令。
+
+```sh
+blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python BlenderSource/MetroSurface/verify_interchange.py -- --visible
+```
+
 ## 维护与重建
 
 - [场景搭建](../../Assets/Editor/MetroSceneDev.Interchange.cs)和[工位搭建](../../Assets/Editor/MetroSceneDev.ServiceRobot.cs)仅供编辑器。日常运行直接用已入场的网格、材质和场景引用，无需 Blender 或 Library 缓存。
 - 运行时由[站厅联动](../../Assets/Scripts/World/MetroConcourse.cs)读取副闸和异常物状态，[工位](../../Assets/Scripts/World/MetroServiceRobot.cs)及[模块](../../Assets/Scripts/World/MetroRobotPart.cs)通过现有 E 键接口交互。新内容挂在 MetroGameplay 下的“换乘厅_表世界”和“检修机器人_自装工位”。旧实例局部停用，未拆散原第三方包。
-- 如果要参数化重建，先备份手改过的 .blend、场景和专用资产。脚本会覆盖同名文件。先在已保存的 Metro 编辑场景执行 `MetroSceneDev.ExportHallWalls();`，将两段原隧道导出到 Library/MetroSurface。需要重绘图集时再用带 Pillow 的 Python 运行 [hall_atlas.py](../../BlenderSource/MetroSurface/hall_atlas.py)。
+- 如果要参数化重建，先备份手改过的 .blend、场景和专用资产。脚本会覆盖同名文件。先在已保存的 Metro 编辑场景执行 `MetroSceneDev.ExportHallWalls();`，将泵房两段隧道及标准断面导出到 Library/MetroSurface（wall0.raw、wall1.raw、tunnel.raw）。需要重绘图集时再用带 Pillow 的 Python 运行 [hall_atlas.py](../../BlenderSource/MetroSurface/hall_atlas.py)。
 - 在项目根目录依次用 Blender 5.3.1 的 `--background --factory-startup --disable-autoexec --python-exit-code 1 --python` 参数执行 [interchange.py](../../BlenderSource/MetroSurface/interchange.py) 和 [robot.py](../../BlenderSource/MetroSurface/robot.py)。前者调用 [lighting.py](../../BlenderSource/MetroSurface/lighting.py) 计算静态照明。[站厅着色器](../../Assets/Shaders/MetroConcourse.shader)把灯组亮度应用在静态照明上，保留三盏局部实时点灯。
 - Unity 刷新后在编辑模式分别执行 `MetroSceneDev.BuildInterchange()` 和 `MetroSceneDev.BuildServiceRobot()`。检查场景后只保存 Metro。若整个重建上一轮的 `SurfaceBuild()`，放在这两步之前执行，避免覆盖楼梯口和灯组调整。
 

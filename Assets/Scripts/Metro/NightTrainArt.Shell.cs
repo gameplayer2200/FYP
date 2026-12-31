@@ -20,7 +20,7 @@ public sealed partial class NightTrainArt
                 new Vector3(.038f,s*.05f,0),Z*5.99f,iron);
             Box(1.681f*s,2.475f,mid,.105f,.115f,11.87f,graphite);
             Box(1.665f*s,-.113f,mid,.146f,.232f,11.91f,iron);
-            Box(1.73f*s,-.081f,mid,.018f,.043f,11.78f,steel);
+            Box(1.734f*s,-.081f,mid,.018f,.043f,11.78f,steel);
             Face(new Vector3(.835f*s,.003f,mid),X*.022f,Z*5.78f,line);
             Face(new Vector3(.787f*s,.003f,mid),X*.005f,Z*5.78f,ivory);
             // Interior luminous rails have service gaps at every structural rib.
@@ -48,7 +48,7 @@ public sealed partial class NightTrainArt
                 foreach (int end in Sides) Pillar(s,mid+end*1.01f,.28f,line);
             }
             else {
-                foreach(int end in Sides) Pillar(s,mid+end*5.24f,1.19f,line);
+                foreach(int end in Sides) Pillar(s,mid+end*5.243f,1.19f,line);
                 for(int i=-1;i<=1;i++) Bay(s,mid+i*3.1f,3.1f,
                     car==1 || i<0 ? 1.59f : 1.03f,line);
             }
@@ -57,8 +57,10 @@ public sealed partial class NightTrainArt
                 // Cast bolsters and wheel flanges. The wheels rest on the existing rails.
                 Box(s*1.2f,-.419f,z,.325f,.27f,2.14f,blue);
                 foreach(int axle in Sides) {
-                    var hub=new Vector3(s*.96f,-.473f,z+.723f*axle);
-                    Pipe(hub-X*.113f,hub+X*.113f,.284f,rubber,18);
+                    // A 0.85-wide car transform maps each tread to the 0.782 m half-gauge.
+                    // Twenty sides give a vertex at the rail height (-0.771 m).
+                    var hub=new Vector3(s*.92f,-.487f,z+.723f*axle);
+                    Pipe(hub-X*.113f,hub+X*.113f,.284f,rubber,20);
                     Pipe(hub,hub+X*(.224f*s),.216f,iron,14);
                     Pipe(hub,hub+X*(.446f*s),.091f,steel,10);
                 }
@@ -83,12 +85,14 @@ public sealed partial class NightTrainArt
     // solid stiles, cab panels and the bottom of each window.
     void Sill(int s,float z,float w,Color32 line)
     {
+        // Stop the applied strips short of the sill so its cut ends have one finish.
+        float trim=w-.028f;
         Box(s*1.691f,.446f,z,.071f,.86f,w-.012f,jade);
-        Box(s*1.719f,.725f,z,.033f,.171f,w-.012f,ivory);
-        Box(s*1.719f,.575f,z,.034f,.09f,w-.012f,line);
-        for(int i=0;i<3;i++) Box(s*1.721f,.129f+i*.076f,z,.033f,.021f,w-.012f,steel);
+        Box(s*1.719f,.725f,z,.033f,.171f,trim,ivory);
+        Box(s*1.719f,.575f,z,.034f,.09f,trim,line);
+        for(int i=0;i<3;i++) Box(s*1.721f,.129f+i*.076f,z,.033f,.021f,trim,steel);
         Box(s*1.597f,.108f,z,.09f,.204f,w-.012f,graphite);
-        Box(s*1.56f,.218f,z,.036f,.033f,w-.012f,steel);
+        Box(s*1.56f,.218f,z,.036f,.033f,trim,steel);
     }
 
     void Pillar(int s,float z,float w,Color32 line)
@@ -143,8 +147,8 @@ public sealed partial class NightTrainArt
             Box(x,2.346f,z,.019f,.04f,half*1.74f,alert);
             foreach(int j in Sides) {
                 float p=z+j*half*.48f;
-                Box(x,.581f,p,.013f,1.09f,half*.91f,jade);
-                Box(x,2.136f,p,.013f,.165f,half*.91f,jade);
+                Box(x,.581f,p,.013f,1.09f,half*.89f,jade);
+                Box(x,2.136f,p,.013f,.165f,half*.89f,jade);
                 foreach(int k in Sides) {
                     Box(x,1.59f,p+half*k*.386f,.013f,.93f,half*.137f,jade);
                     Box(x,1.59f,p+half*k*.298f,.02f,.937f,half*.064f,rubber);
@@ -153,7 +157,7 @@ public sealed partial class NightTrainArt
                 if (face<0) Face(new Vector3(s*1.66f,1.59f,p),Z*(s*half*.29f),Y*.44f,pane);
                 for(int k=0;k<5;k++)
                     Face(new Vector3(x+face*s*.012f,.204f+.055f*k,p),Z*(half*.315f),Y*.011f,graphite);
-                Box(x,.673f,p,.018f,.121f,half*.926f,ivory);
+                Box(x,.673f,p,.018f,.121f,half*.86f,ivory);
                 Box(x,1.192f,z+j*(half-.044f),.02f,2.075f,.037f,steel);
             }
             Box(x,1.137f,z,.019f,2.22f,.042f,rubber);
@@ -189,7 +193,7 @@ public sealed partial class NightTrainArt
             foreach(int s in Sides) {
                 Box(s*.47f,2.489f,edge,.47f,.036f,.047f,number==2 ? warm : cyan);
                 Box(s*1.27f,1.19f,edge,.675f,2.25f,.04f,jade);
-                Box(s*1.27f,.224f,edge,.674f,.386f,.058f,iron);
+                Box(s*1.27f,.224f,edge,.658f,.386f,.058f,iron);
                 for(int k=0;k<7;k++)
                     Box(s*1.27f,1.863f+k*.046f,edge,.532f,.023f,.061f,graphite);
                 Box(s*.829f,1.18f,edge,.076f,2.338f,.054f,graphite);
