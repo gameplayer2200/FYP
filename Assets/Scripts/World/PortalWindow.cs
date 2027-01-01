@@ -58,6 +58,8 @@ public class PortalWindow : MonoBehaviour
     [SerializeField] private float activateAheadDistance = 6f;
     [SerializeField] private bool mirrorU = false;
     [SerializeField] private string openingPath = "Cube.001/Plane";
+    [Tooltip("新式一体门：openingPath 指向的门洞平面本身就是独立的投影屏（关闭时隐藏它，不再征用 Cube.001 的材质槽）。旧门保持关闭。")]
+    [SerializeField] private bool projectionUsesOpening = false;
 
     [Header("取景分辨率自适应")]
     [Tooltip("勾选后取景 RT 的高度会跟着「门洞此刻在屏幕上占多高」自动升降档：\n" +
@@ -856,6 +858,8 @@ public class PortalWindow : MonoBehaviour
         // 用 IsOpen 判定 → 门还在慢慢转回去，门洞先换回背板材质，观感就是「没关就黑了」。
         bool wantDark = door.OpenFraction <= ClosedFraction;
         if (!force && wantDark == backPanelDark) return;
+        // 独立投影屏（新式一体门）：关门时整块隐藏，开门时显示正交投影。旧门仍只换 Cube.001 的槽 0，门框槽 1 不受影响。
+        if (projectionUsesOpening && backMr != null) backMr.enabled = !wantDark;
         // 原材质没捕获到（例如 Cube.001 结构不同）才退回暗板
         ApplyBackSlotMaterial(wantDark ? (originalBackMat != null ? originalBackMat : darkMat) : quadMat);
         backPanelDark = wantDark;
@@ -1109,10 +1113,21 @@ public class PortalWindow : MonoBehaviour
     // ─────────────────────────────────────────────────────────────
     private void ApplyPortalToBackPanel()
     {
-        var back = srcFrame.Find("Cube.001");
-        if (back == null) { Debug.LogError("[PortalWindow] 找不到 Cube.001，投影屏未建立", this); return; }
-        var mr = back.GetComponent<MeshRenderer>();
-        if (mr == null) { Debug.LogError("[PortalWindow] Cube.001 无网格渲染器", this); return; }
+        MeshRenderer mr;
+        if (projectionUsesOpening)
+        {
+            // 新式一体门：门洞平面自身就是投影屏（Renderer 由上面的开关一并启停）。
+            if (srcPlane == null) { Debug.LogError("[PortalWindow] 找不到独立门洞投影屏 " + openingPath, this); return; }
+            mr = srcPlane.GetComponent<MeshRenderer>();
+            if (mr == null) { Debug.LogError("[PortalWindow] 独立门洞投影屏无 MeshRenderer：" + openingPath, this); return; }
+        }
+        else
+        {
+            var back = srcFrame.Find("Cube.001");
+            if (back == null) { Debug.LogError("[PortalWindow] 找不到 Cube.001，投影屏未建立", this); return; }
+            mr = back.GetComponent<MeshRenderer>();
+            if (mr == null) { Debug.LogError("[PortalWindow] Cube.001 无网格渲染器", this); return; }
+        }
 
         var mats = mr.sharedMaterials;
         if (backSlot < 0 || backSlot >= mats.Length)
@@ -1141,9 +1156,12 @@ public class PortalWindow : MonoBehaviour
         mats[backSlot] = quadMat;
         mr.sharedMaterials = mats;
 
-        // 门体内置的 Plane（旧屏位）必须藏掉，别盖住新投影
-        var planeR = srcPlane != null ? srcPlane.GetComponent<Renderer>() : null;
-        if (planeR != null) planeR.enabled = false;
+        // 旧门体内置的 Plane 只作四角参考，必须藏掉，别盖住 Cube.001 上的新投影；新式一体门则反过来由它显像。
+        if (!projectionUsesOpening)
+        {
+            var planeR = srcPlane != null ? srcPlane.GetComponent<Renderer>() : null;
+            if (planeR != null) planeR.enabled = false;
+        }
     }
 
     /// <summary>

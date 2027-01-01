@@ -3,7 +3,112 @@ guid: 8873887506854b340b46512ac2ad4bf8
 ModelImporter:
   serializedVersion: 22200
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: D09_PhaseCube_#27b86a
+    second: {fileID: 2100000, guid: cc5ebb56f3f5fc048b5c3b04f9656620, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: D09_PhaseCube_#3479e2
+    second: {fileID: 2100000, guid: c1ed5907e12851e4f9ab8eb55d110086, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: D09_PhaseCube_#df3d33
+    second: {fileID: 2100000, guid: d7ed9220db05ae84197ff9a5784bc38e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: D09_PhaseCube_#f2f0e2
+    second: {fileID: 2100000, guid: 13f0974a55366e640aaef5a4d4e398e0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: D09_PhaseCube_#f8c837
+    second: {fileID: 2100000, guid: a5679f85a035719488d2ce3203ec3f22, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: D09_PhaseCube_#fa7927
+    second: {fileID: 2100000, guid: 9c6952855f2cd2c439483159038eea33, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: D09_PhaseCube_black
+    second: {fileID: 2100000, guid: 3d1389ebae04d2743a9a2098a8b18f4c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: D09_PhaseCube_chrome
+    second: {fileID: 2100000, guid: 67ba3aa604af2e64b82fbe6672b418eb, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: D09_PhaseCube_copper
+    second: {fileID: 2100000, guid: 889cb96eb6cb6f44296220bd0e094342, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: D09_PhaseCube_cyan
+    second: {fileID: 2100000, guid: fe805ac8b953c5b4fa5cc5187a985576, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: D09_PhaseCube_glass
+    second: {fileID: 2100000, guid: 6c454f2880013d54fbd90ffd847988d6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: D09_PhaseCube_graphite
+    second: {fileID: 2100000, guid: 6d216649eeb59c54481ee8bf0e1e7d27, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: D09_PhaseCube_ice
+    second: {fileID: 2100000, guid: 99ffa8e4a1e954345962f45fbf326939, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: D09_PhaseCube_iron
+    second: {fileID: 2100000, guid: 523f6b526b3c93b429a9a21cf285f4db, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: D09_PhaseCube_navy
+    second: {fileID: 2100000, guid: f2b256451e25f764d99bf5c3e835e796, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: D09_PhaseCube_nickel
+    second: {fileID: 2100000, guid: b103bddb7a965a74dabbac498c4d7570, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: D09_PhaseCube_petrol
+    second: {fileID: 2100000, guid: c38724260cd316545aac2568b945a247, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: D09_PhaseCube_sage
+    second: {fileID: 2100000, guid: 5533b7b148e48864e9222c7ff86b96b1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: D09_PhaseCube_snow
+    second: {fileID: 2100000, guid: ca7d7fe068747684aae7b688d6f8317d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: D09_PhaseCube_steel
+    second: {fileID: 2100000, guid: b5e0906217e8860479b121fb6c63773b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: D09_PhaseCube_teal
+    second: {fileID: 2100000, guid: 3a935ac294eb50b4fa249958064a833d, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
