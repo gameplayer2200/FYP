@@ -126,9 +126,16 @@ public class PrisonSlender : MonoBehaviour
     private float dispelTimer;
     private bool caughtThisRound;
     private bool locked;
+    private bool banished;
     private PrisonSlenderFog fog;
     private PrisonSlenderSnow snow;
     private PrisonSlenderVisual visual;
+
+    /// <summary>
+    /// 被囚犯永久驱散（交还戒指后）。同一 Play 会话内，即使场景重载新生成的实例也不会再出场。
+    /// 退出 Play / 重启游戏后清空。
+    /// </summary>
+    public static bool PermanentlyBanished { get; private set; }
 
     /// <summary>玩家此刻是否正看着它。</summary>
     public bool IsObserved { get; private set; }
@@ -167,6 +174,13 @@ public class PrisonSlender : MonoBehaviour
         snow = GetComponent<PrisonSlenderSnow>();
         if (snow == null) snow = gameObject.AddComponent<PrisonSlenderSnow>();
         SetVisible(false);
+        if (PermanentlyBanished) banished = true;
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetBanishState()
+    {
+        PermanentlyBanished = false;
     }
 
     /// <summary>
@@ -224,6 +238,7 @@ public class PrisonSlender : MonoBehaviour
 
     private void Update()
     {
+        if (banished || PermanentlyBanished) return;
         EnsurePlayerRefs();
         if (player == null) return;
 
@@ -460,6 +475,7 @@ public class PrisonSlender : MonoBehaviour
 
     private void Activate()
     {
+        if (banished || PermanentlyBanished) return;
         if (anchors == null || anchors.Length == 0) return;
 
         // 从最远的锚点开始
@@ -501,6 +517,7 @@ public class PrisonSlender : MonoBehaviour
     /// <summary>外部强制让它出场（调试用）。</summary>
     public void ForceActivate()
     {
+        if (banished || PermanentlyBanished) return;
         dispelling = false;
         stareTimer = 0f;
         moveTimer = 0f;
@@ -513,6 +530,31 @@ public class PrisonSlender : MonoBehaviour
     {
         RestoreAllZones();
         Deactivate(seconds);
+    }
+
+    /// <summary>
+    /// 被囚犯永久驱散（任务奖励）：立刻隐藏、清雪花屏、恢复灯区、停止 BGM 威胁状态，
+    /// 并且本局不再重生。与「被瞪消散后还会重生」不同，这个是不可逆的。
+    /// </summary>
+    public void BanishPermanent()
+    {
+        if (banished) return;
+
+        banished = true;
+        PermanentlyBanished = true;
+        dispelling = false;
+        dispelTimer = 0f;
+        stareTimer = 0f;
+        unseenTimer = 0f;
+        locked = false;
+        caughtThisRound = true;
+        hideTimer = 0f;
+        moveTimer = 0f;
+        IsActive = false;
+
+        if (snow != null) snow.Clear();
+        RestoreAllZones();
+        SetVisible(false);
     }
 
     // ---------------- 视线 ----------------
