@@ -50,8 +50,8 @@ public class EnemyGhoul : MonoBehaviour
     [Tooltip("巡逻点，**相对本物体**的局部坐标（会把实例的旋转/缩放一起带上）——只在关掉「整张地图漫游」时生效，" +
              "摆成 4 个点就是绕圈，2 个点就是来回")]
     [SerializeField] private Vector3[] patrolPoints = new Vector3[0];
-    [Tooltip("巡逻速度 = 玩家走路速度(2 m/s) × 0.8")]
-    [SerializeField] private float patrolSpeed = 1.6f;
+    [Tooltip("巡逻速度 = 玩家走路速度(2 m/s) × 0.6（2027-01-01 由 1.6 放慢到 1.2）")]
+    [SerializeField] private float patrolSpeed = 1.2f;
     [Tooltip("到点判定半径（米）")]
     [SerializeField] private float arriveRadius = 0.8f;
     [Tooltip("在巡逻点停留的秒数（站着张望）")]
@@ -104,8 +104,8 @@ public class EnemyGhoul : MonoBehaviour
     [SerializeField] private float searchDurationFromNoise = 5f;
 
     [Header("追击")]
-    [Tooltip("追击速度 = 玩家奔跑速度(4 m/s) × 0.8：追得上走路的玩家，跑起来的玩家能甩开它")]
-    [SerializeField] private float chaseSpeed = 3.2f;
+    [Tooltip("追击速度 = 玩家奔跑速度(4 m/s) × 0.6（2027-01-01 由 3.2 放慢到 2.4）：追得上走路的玩家，跑起来的玩家能甩开它")]
+    [SerializeField] private float chaseSpeed = 2.4f;
     [Tooltip("重新下发追击目标点的间隔（秒）——不要每帧 SetDestination")]
     [SerializeField] private float repathInterval = 0.25f;
     [Tooltip("失去视线多久后停止追击、继续巡逻（秒）")]
@@ -131,6 +131,10 @@ public class EnemyGhoul : MonoBehaviour
     [SerializeField] private string attackClip = "Attack1";
     [Tooltip("挥击后的硬直（秒）：从起手起算，前摇 + 这段时间内它停在原地、不转身、不追击、不能再次起手——留给玩家绕到背后拧发条（发条更夫）的窗口；0 = 无后摇（其它敌人默认）")]
     [SerializeField] private float attackRecoverySeconds = 0f;
+    [Tooltip("命中玩家后原地待机（不移动、不转身、不攻击）的秒数——给玩家留出受击加速的逃生窗口；0 = 不待机")]
+    [SerializeField] private float hitPauseSeconds = 0.5f;
+    [Tooltip("玩家瘫倒重启后，敌人多少秒内看不见也听不见他——重生点就在入口门口，不挡一下会变成刚醒就被守门的敌人连杀")]
+    [SerializeField] private float respawnGraceSeconds = 6f;
 
     [Header("动画（Ghoul 剪辑名）")]
     [SerializeField] private string idleClip = "Idle";
@@ -226,6 +230,12 @@ public class EnemyGhoul : MonoBehaviour
     private float attackFootOffset;
     // 攻击态（含末帧定格观察期）到什么时候结束
     private float attackStateUntil;
+    // 命中玩家后的原地待机截止时间（Time.time）
+    private float hitPauseUntil;
+    // 玩家瘫倒重启后的「失明」截止时间（Time.time）：期间看不见也听不见玩家
+    private float blindUntil;
+    // 上一帧玩家是否处于瘫倒（检测「瘫倒 → 重启」的上升沿）
+    private bool playerWasDead;
 
     // 漫游目标点
     private Vector3 roamTarget;
@@ -276,17 +286,23 @@ public class EnemyGhoul : MonoBehaviour
         nextRebakeAt = Time.time + Mathf.Max(0.5f, rebakeCooldown);
 
         string sceneKey = SceneKey();
+        // 补烘只「扩」不「缩」：以当前范围打底再并入自己 + 目标，
+        // 否则躲在别处的敌人 / 屋内巡逻点会被切到导航范围之外（实测：一次追到入口处的补烘
+        // 把范围缩成 130×151，Villa1 屋内和 2F 的敌人当场失去 NavMesh 原地卡死）。
+        Bounds current = CurrentBakeBounds();
 
-        float minX = Mathf.Min(transform.position.x, target.x) - rebakeMargin;
-        float maxX = Mathf.Max(transform.position.x, target.x) + rebakeMargin;
-        float minZ = Mathf.Min(transform.position.z, target.z) - rebakeMargin;
-        float maxZ = Mathf.Max(transform.position.z, target.z) + rebakeMargin;
+        float minX = Mathf.Min(Mathf.Min(transform.position.x, target.x) - rebakeMargin, current.min.x);
+        float maxX = Mathf.Max(Mathf.Max(transform.position.x, target.x) + rebakeMargin, current.max.x);
+        float minZ = Mathf.Min(Mathf.Min(transform.position.z, target.z) - rebakeMargin, current.min.z);
+        float maxZ = Mathf.Max(Mathf.Max(transform.position.z, target.z) + rebakeMargin, current.max.z);
 
         float sizeX = Mathf.Clamp(maxX - minX, minBakeFootprint, maxRebakeSize);
         float sizeZ = Mathf.Clamp(maxZ - minZ, minBakeFootprint, maxRebakeSize);
-        Vector3 center = new Vector3((minX + maxX) * 0.5f, transform.position.y + bakeHeight * 0.35f, (minZ + maxZ) * 0.5f);
+        float minY = Mathf.Min(current.min.y, Mathf.Min(transform.position.y, target.y) - 2f);
+        float maxY = Mathf.Max(current.max.y, Mathf.Max(transform.position.y, target.y) + bakeHeight * 0.42f);
+        Vector3 center = new Vector3((minX + maxX) * 0.5f, (minY + maxY) * 0.5f, (minZ + maxZ) * 0.5f);
 
-        s_bakeOverride[sceneKey] = new Bounds(center, new Vector3(sizeX, bakeHeight, sizeZ));
+        s_bakeOverride[sceneKey] = new Bounds(center, new Vector3(sizeX, Mathf.Max(maxY - minY, bakeHeight), sizeZ));
 
         if (s_bakedData.TryGetValue(sceneKey, out NavMeshDataInstance old))
         {
@@ -371,6 +387,7 @@ public class EnemyGhoul : MonoBehaviour
     private void HandleNoise(NoiseBus.Noise noise)
     {
         if (!isActiveAndEnabled) return;
+        if (Time.time < blindUntil) return;            // 玩家刚瘫倒重启的失明窗口里听不见
         if (state == State.Chase) return;              // 已经在追了，不用理噪声
         if (noise.Loudness < hearMinLoudness) return;  // 太轻（蹲着挪）听不见
 
@@ -585,10 +602,46 @@ public class EnemyGhoul : MonoBehaviour
             if (!agent.isOnNavMesh) return;
         }
 
+        // 命中玩家后的原地待机（hitPauseSeconds，默认 0.5 秒）：停住、不转身、不推进感知/追击/攻击，
+        // 动画走 TickAnimation（速度按 0 处理 → Idle）。给玩家留出受击加速那一秒的逃生窗口。
+        if (Time.time < hitPauseUntil)
+        {
+            if (agent != null && agent.enabled && agent.isOnNavMesh)
+            {
+                agent.isStopped = true;
+                agent.updateRotation = false;
+            }
+            animSpeedOverride = 0f;
+            TickAnimation();
+            TickFootOffset();
+            TickAudio();
+            return;
+        }
+
+        // 玩家瘫倒 / 刚重启：瘫倒时立刻停追；重启后 respawnGraceSeconds 秒内看不见也听不见他。
+        // 重生点就在入口门口，如果敌人正守在那儿，不挡一下会变成「一醒就被连杀」的死循环。
+        BatterySystem playerBattery = PlayerRef.Root != null ? PlayerRef.Root.GetComponent<BatterySystem>() : null;
+        bool playerDead = playerBattery != null && playerBattery.IsDead;
+        if (playerDead)
+        {
+            if (!playerWasDead)
+            {
+                playerWasDead = true;
+                if (state != State.Patrol) EnterPatrol();
+            }
+        }
+        else if (playerWasDead)
+        {
+            playerWasDead = false;
+            blindUntil = Time.time + Mathf.Max(0f, respawnGraceSeconds);
+            if (state != State.Patrol) EnterPatrol();
+        }
+
         // 二维相位把三维身体摊成零厚度薄片：视觉/贴身感知都穿过去，已有追击立即降为短暂搜索。
         if (BatterySystem.IsDimensionalPhaseActive && state == State.Chase)
         { suspicion = 0f; EnterSearch(lastSeenPosition, 1f); }
-        bool canSee = CanSeePlayer(out Vector3 seenPoint);
+        Vector3 seenPoint = Vector3.zero;
+        bool canSee = !playerDead && Time.time >= blindUntil && CanSeePlayer(out seenPoint);
         if (canSee)
         {
             lastSeenAt = Time.time;
@@ -1125,14 +1178,21 @@ public class EnemyGhoul : MonoBehaviour
         {
             // 先给击退再结算伤害：命中当帧玩家就被推开，后坐力比单纯掉电更明确。
             PlayerMovement movement = player.GetComponent<PlayerMovement>();
-            if (movement != null && knockbackSpeed > 0f)
+            if (movement != null)
             {
-                Vector3 push = player.position - transform.position;
-                push.y = 0f;
-                if (push.sqrMagnitude < 0.0001f) push = transform.forward;
-                movement.ApplyKnockback(push, knockbackSpeed);
+                if (knockbackSpeed > 0f)
+                {
+                    Vector3 push = player.position - transform.position;
+                    push.y = 0f;
+                    if (push.sqrMagnitude < 0.0001f) push = transform.forward;
+                    movement.ApplyKnockback(push, knockbackSpeed);
+                }
+                // 受击后加速（PlayerMovement 上的 hitBoostDuration / hitBoostMultiplier，默认 1 秒 ×1.5）
+                movement.ApplyHitSpeedBoost();
             }
             battery.TakeHit();
+            // 敌人自己命中后原地待机（默认 0.5 秒），给玩家跑开的时间
+            hitPauseUntil = Time.time + Mathf.Max(0f, hitPauseSeconds);
         }
     }
 
@@ -1197,6 +1257,9 @@ public class EnemyGhoul : MonoBehaviour
     {
         point = Vector3.zero;
         if (BatterySystem.IsDimensionalPhaseActive) return false;
+        if (Time.time < blindUntil) return false;
+        BatterySystem seenBattery = PlayerRef.Root != null ? PlayerRef.Root.GetComponent<BatterySystem>() : null;
+        if (seenBattery != null && seenBattery.IsDead) return false;
 
         Transform player = PlayerRef.Root;
         if (player == null) return false;
@@ -1265,7 +1328,9 @@ public class EnemyGhoul : MonoBehaviour
         if (anim == null && animator == null) return;
         if (Time.time < attackAnimUntil) return; // 攻击没播完
 
-        float speed = Mathf.Max(agent != null ? agent.velocity.magnitude : 0f, animSpeedOverride);
+        float speed = Time.time < hitPauseUntil
+            ? 0f
+            : Mathf.Max(agent != null ? agent.velocity.magnitude : 0f, animSpeedOverride);
         string clip = speed < 0.15f
             ? idleClip
             : (speed < (patrolSpeed + chaseSpeed) * 0.5f ? walkClip : runClip);
@@ -1387,6 +1452,7 @@ public class EnemyGhoul : MonoBehaviour
         Vector3 min = Vector3.zero;
         Vector3 max = Vector3.zero;
         float sumX = 0f, sumY = 0f, sumZ = 0f;
+        float minY = float.MaxValue;
         int count = 0;
 
         foreach (EnemyGhoul other in FindObjectsOfType<EnemyGhoul>(true))
@@ -1399,6 +1465,7 @@ public class EnemyGhoul : MonoBehaviour
             sumX += other.transform.position.x;
             sumY += other.transform.position.y;
             sumZ += other.transform.position.z;
+            minY = Mathf.Min(minY, other.transform.position.y);
 
             if (!other.roamWholeScene) allRoam = false;
 
@@ -1413,6 +1480,7 @@ public class EnemyGhoul : MonoBehaviour
             foreach (Vector3 lp in pts)
             {
                 Vector3 wp = other.transform.TransformPoint(lp);
+                minY = Mathf.Min(minY, wp.y);
                 if (!any) { min = max = wp; any = true; }
                 else { min = Vector3.Min(min, wp); max = Vector3.Max(max, wp); }
             }
@@ -1428,7 +1496,6 @@ public class EnemyGhoul : MonoBehaviour
         }
 
         Vector3 center = (min + max) * 0.5f;
-        float avgY = count > 0 ? sumY / count : transform.position.y;
 
         Vector3 size;
         if (allRoam && count > 0)
@@ -1446,7 +1513,10 @@ public class EnemyGhoul : MonoBehaviour
             size.y = bakeHeight;
         }
 
-        center.y = avgY + bakeHeight * 0.35f;
+        // Y 中心以场景里最低的敌人/巡逻点为基准：混有二楼（2160）与地面（2150）时
+        // 用平均高度会把地面切到包围盒下方，NavMesh 就烘不到室外那片。
+        float baseY = minY < float.MaxValue ? minY : transform.position.y;
+        center.y = baseY + bakeHeight * 0.42f;
         return new Bounds(center, size);
     }
 
@@ -1458,14 +1528,22 @@ public class EnemyGhoul : MonoBehaviour
     /// </summary>
     private void SnapToNavMesh()
     {
-        Vector3 probe = GroundPointBelow(transform.position);
-
         if (agent != null && !agent.enabled)
         {
             // 直冲模式里 agent 是关着的，Warp 会报错，直接站到地面上
-            transform.position = probe;
+            transform.position = GroundPointBelow(transform.position);
             return;
         }
+
+        // 先按「当前所在层」就近吸附：二楼/室内的敌人要留在原层，
+        // 直接 GroundPointBelow 取最低命中会把二楼敌人拽到一楼地面去。
+        if (NavMesh.SamplePosition(transform.position, out NavMeshHit nearHit, 2.5f, NavMesh.AllAreas))
+        {
+            agent.Warp(nearHit.position);
+            return;
+        }
+
+        Vector3 probe = GroundPointBelow(transform.position);
 
         if (NavMesh.SamplePosition(probe, out NavMeshHit hit, 1.5f, NavMesh.AllAreas))
         {

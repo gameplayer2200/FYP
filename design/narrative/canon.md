@@ -78,7 +78,7 @@
 
 | 条目 | 内容 |
 |---|---|
-| 巡夜追猎 | 四路感知（节奏 / 视锥 / 贴身 / 听觉）；看见即追、丢失视野 1 秒即停追回巡逻、近身挥击扣电 |
+| 巡夜追猎 | 四路感知（节奏 / 视锥 / 贴身 / 听觉）；看见即追、丢失视野 1 秒即停追回巡逻、近身挥击扣电；命中后玩家移速 +50% 持续 1 秒、敌人原地待机 0.5 秒；Ghoul 巡逻 1.2 m/s / 追击 2.4 m/s（2027-01-01 由 1.6 / 3.2 放慢） |
 | 拧发条 | 绕到它背后按 E 拧紧发条 → 定身约 3 秒（`ShiftWatchmanWindingPoint`） |
 | 挂钟倒走 | 指针倒转、提灯明灭，追猎属性临时抬高，同层 24m 内直接追击；倒走期间怀表失灵（`ShiftWatchmanReverseLink` · `ReverseClockAnomaly`） |
 | 夜班火海 | 夜班通往水淹区门前一片火海，满火约 24 伤/秒；白班同路完好（`PhaseFanHazard`） |
@@ -229,6 +229,7 @@
 | 11 | **v3 增补**：§2.1 改为「登记名目，持续增补」，不再写死数量；新增「电子幽灵 · AFTERIMAGE-07」（关键词：观测；出没/相互观测/停止观测/吸取/摆脱/共存）；术语表同步去掉「现役只有两位」 | 本表 §2.1 · `GLOSSARY.md` · `design/art/afterimage07-spec.md` |
 | 12 | **v4 增补**：水淹区补内容——异常物 ×2（合影 / 橡皮鸭）、废料 ×6、残档 ×2（flood_b1 / flood_b2）、环境异常「漏电水域」（`FloodedLiveWire`） | 本表 §2/§4/§8 · `FloodedArchiveTable.cs` · `FloodedLiveWire.cs` · `Flooded_Grounds.unity` |
 | 13 | **v5 增补**：水淹区场景门全部可按 E 开关（`FloodedDoor`，87 处：别墅 / 温室 / 木屋 / 砖房 / 围栏）；出口传送门挪到西南砖房门口、重生点改到门边；`EnemyGhoul` 丢视野 1 秒停追回巡逻（水淹区投放 3 只） | 本表 §2/§2.1 · `FloodedDoor.cs` · `EnemyGhoul.cs` · `Flooded_Grounds.unity` |
+| 14 | **v6 增补**：水淹区投放改为四区 4 只——`Ghoul_Villa1`（Villa1 一层屋内巡逻）、`Ghoul_Villa2`（Villa2 二层屋内巡逻）、`Ghoul_Cabins`（木屋群室外随机漫游）、`Ghoul_Maze`（树篱迷宫室外随机漫游）；`EnemyGhoul` 支持多高度烘焙、补烘只扩不缩、玩家瘫倒即停追 + 重启后 6 秒看不见玩家（`respawnGraceSeconds`） | `EnemyGhoul.cs` · `Flooded_Grounds.unity` · `Docs/ENEMY-AI.md` §11 |
 
 ---
 

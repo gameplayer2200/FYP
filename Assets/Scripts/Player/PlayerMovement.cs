@@ -38,12 +38,19 @@ public partial class PlayerMovement : MonoBehaviour
     [SerializeField] private float knockbackShakeAmplitude = 0.10f;
     [SerializeField] private float knockbackShakeDuration = 0.32f;
 
+    [Header("受击后加速")]
+    [Tooltip("被敌人命中后移动速度提高的持续时间（秒）")]
+    [SerializeField] private float hitBoostDuration = 1f;
+    [Tooltip("移动速度倍率（1.5 = 走路 / 奔跑 / 蹲走都 ×1.5）")]
+    [SerializeField] private float hitBoostMultiplier = 1.5f;
+
     private CharacterController controller;
     private PlayerAnimatorProxy anim;
     private float camPitch = 12f;
     private float verticalVelocity;
     private Vector3 horizontalVel;
     private Vector3 knockbackVel;
+    private float hitBoostUntil; // 受击后加速截止时间（Time.time）
     private Vector3 baseCamLocalPos; // 编辑器里摆放的相机本地位置（视线高度基准）
     private YFPlayerBody body;
     private Transform headBone; // 视角跟随的头部骨骼
@@ -257,6 +264,7 @@ public partial class PlayerMovement : MonoBehaviour
             // 加速度模型：速度向目标值渐变；冲刺只给前进；蹲走限速
             float targetSpeed = moving ? (crouching ? crouchSpeed : (running ? runSpeed : walkSpeed)) : 0f;
             targetSpeed *= CarryLoad.SpeedFactor * (ShieldRaised ? .64f : 1f);   // 负重减速（2026-12-16 第 2 批：废料重量）
+            if (Time.time < hitBoostUntil) targetSpeed *= hitBoostMultiplier;    // 受击后短暂加速
             Vector3 moveDir = transform.TransformDirection(input);
             moveDir.y = 0f;
             float rate = moving ? acceleration : deceleration;
@@ -384,6 +392,16 @@ public partial class PlayerMovement : MonoBehaviour
         horizontalVel = Vector3.zero;   // 清掉玩家自身的移动惯性，击退方向更明确
         if (knockbackShakeAmplitude > 0f)
             CameraShake.Impulse(knockbackShakeAmplitude, knockbackShakeDuration, 22f);
+    }
+
+    /// <summary>
+    /// 受击后短暂加速（敌人命中调用）：hitBoostDuration 秒内输入移动速度 × hitBoostMultiplier。
+    /// 与击退独立（击退是外部冲量、这里只提输入速度上限）；重复命中会刷新计时、不叠加倍率。
+    /// </summary>
+    public void ApplyHitSpeedBoost()
+    {
+        if (hitBoostDuration <= 0f || hitBoostMultiplier <= 1f) return;
+        hitBoostUntil = Mathf.Max(hitBoostUntil, Time.time + hitBoostDuration);
     }
 
     /// <summary>外部传送（电量重启）：清零速度。穿门请用 PlayerRef.Teleport——那条路要保留动量。</summary>

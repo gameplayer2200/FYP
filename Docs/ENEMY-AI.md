@@ -50,9 +50,9 @@ Patrol ──怀疑值满 1──> Chase ──丢视线超过 loseSightTime（1
 
 | 状态 | 行为 | 速度 |
 |---|---|---|
-| `Patrol` | 漫游（`TickRoam`）或按巡逻点巡回（`TickPatrol`）；到点停下张望 `waypointPause` 秒 | `patrolSpeed` 1.6 |
-| `Search` | 走到「声音来源 / 二维相位时最后看见的位置」，到了就原地左右扫视（`LookAround`，±55°、90°/s）；`searchDurationFromNoise` 秒后回巡逻；搜索中再看见玩家确认速度 ×2.5 | `chaseSpeed × searchSpeedScale` ≈ 2.24 |
-| `Chase` | 每 `repathInterval` 秒重设一次目标（不是每帧 `SetDestination`，防路径抖动）；进 `attackRange` 停下挥击 | `chaseSpeed` 3.2 |
+| `Patrol` | 漫游（`TickRoam`）或按巡逻点巡回（`TickPatrol`）；到点停下张望 `waypointPause` 秒 | `patrolSpeed` 1.2（2027-01-01 由 1.6 放慢） |
+| `Search` | 走到「声音来源 / 二维相位时最后看见的位置」，到了就原地左右扫视（`LookAround`，±55°、90°/s）；`searchDurationFromNoise` 秒后回巡逻；搜索中再看见玩家确认速度 ×2.5 | `chaseSpeed × searchSpeedScale` ≈ 1.68 |
+| `Chase` | 每 `repathInterval` 秒重设一次目标（不是每帧 `SetDestination`，防路径抖动）；进 `attackRange` 停下挥击 | `chaseSpeed` 2.4（2027-01-01 由 3.2 放慢） |
 
 ---
 
@@ -168,7 +168,7 @@ legacy `Animation`（不是 Animator），四个可用剪辑：`Idle` 3.75 s / `
 | 导航 | NavMeshAgent | h 2.9 / r 0.6 / accel 16 / angularSpeed 360 | 运行期会被对齐成烘焙代理尺寸 |
 | 巡逻 | `roamWholeScene` | true | 整图漫游；关掉才走 patrolPoints |
 | 巡逻 | `roamMinDistance` / `roamMaxDistance` | 15 / 70 | 单程距离，太短像原地打转 |
-| 巡逻 | `patrolSpeed` / `chaseSpeed` | 1.6 / 3.2 | = 玩家走 2 / 跑 4 的 **0.8 倍**（走路的玩家会被追上，奔跑的能甩开） |
+| 巡逻 | `patrolSpeed` / `chaseSpeed` | 1.2 / 2.4 | = 玩家走 2 / 跑 4 的 **0.6 倍**（2027-01-01 由 1.6 / 3.2 放慢；走路的玩家会被追上，奔跑的能甩开） |
 | 感知 | `viewDistance` / `viewAngle` | 35 / 70 | 只发现正前方 ±35° |
 | 感知 | `proximityRadius` | 5 | 圈内不看角度（背后也能发现） |
 | 感知 | `loseSightTime` / `giveUpDistance` | 1 / 50 | 丢视线 1 s 停止追击、回巡逻（不进搜索）；距离超 50 m 直接放弃 |
@@ -176,6 +176,8 @@ legacy `Animation`（不是 Animator），四个可用剪辑：`Idle` 3.75 s / `
 | 搜索 | `searchDuration` / `searchSpeedScale` | 7 / 0.7 | 搜索时长 / 速度比例 |
 | 听觉 | `hearRange` / `hearMinLoudness` | 18 / 0.25 | 响度 1.0 传 18 m；0.25 以下忽略 |
 | 攻击 | `attackRange` / `attackCooldown` / `attackHitDelay` | 1.6 / 2.2 / 0.45 | 挥击前摇 0.45 s，命中前复核 |
+| 受击 | `hitPauseSeconds` | 0.5 | 命中玩家后原地待机 0.5 s（停移动 / 不转身 / 不攻击 / Idle 动画，`Update` 顶部早退）；玩家同时获得 `PlayerMovement.ApplyHitSpeedBoost`：移速 ×1.5 持续 1 s（`hitBoostDuration` / `hitBoostMultiplier`，不叠加只刷新） |
+| 重生保护 | `respawnGraceSeconds` | 6 | 玩家瘫倒瞬间停追回 `Patrol`；重启后 6 s 内 `CanSeePlayer` / `HandleNoise` 都看不见、听不见玩家（`blindUntil`），防重生点（入口门口）被守门敌人连杀 |
 | 烘焙 | `bakeAgentRadius/Height/Climb` | 0.35 / 2.0 / **0.6** | 与可见体型解耦；climb 必须 > 0.55（门口台阶） |
 | 烘焙 | `roamAreaSize` / `maxRebakeSize` / `rebakeMargin` | 150 / 400 / 60 | 漫游烘焙外框边长 / 补烘上限 / 补烘留边 |
 | 直冲 | `directApproachRange` | 12 | 寻路走不通时的直线逼近距离上限 |
@@ -235,11 +237,23 @@ legacy `Animation`（不是 Animator），四个可用剪辑：`Idle` 3.75 s / `
 `NoiseBus.Emit` 0.6 响度 9.4 m 外 → `Search`（目标点精确等于噪音点），0.2 响度与 30 m 外均被忽略；
 挥击前摇中把玩家瞬移 6 m 外 → 电量 30 掉到 0 之外**没有掉电**（复核拦截生效）；控制台 0 error。
 
-**2026-12-29 水淹区正式投放（3 只）**：`Flooded_Grounds.unity` 摆了三只 `GhoulEnemy` 根对象——
-`Ghoul_East @ (580, 2150.39, 478)`、`Ghoul_West @ (430, 2150.41, 540)`、`Ghoul_South @ (510, 2150.39, 570)`（均 Terrain 开阔地，离入口砖房 98~166 m）。
-`EnemyGhoul` 里没有水位/水的任何逻辑、水面本身无 Collider → **水中照常移动**（实测高水位 2156.2 淹没一层时 patrol 仍 1.6 m/s、Chase 3.2 m/s）。
-运行时 NavMesh 烘焙覆盖 150×150（中心 ≈ 506.7, 529.3，sources 1522）。实测 10 m 内 1.3 s 由 `Patrol` 转 `Chase`，
-贴身每 2.2 s 一次 20 伤（100→80→60→40→20→0 瘫倒），重生到 418.70/2151.72/442.70 后敌人回 `Patrol`；控制台 0 error。
+**2027-01-01 水淹区四区投放（4 只）**：`Flooded_Grounds.unity` 摆四只 `GhoulEnemy` 根对象——
+`Ghoul_Villa1 @ (565, 2151.13, 455)`（Villa1 一层，`roamWholeScene=false`，5 个屋内巡逻点；玩家拿工具 / 燃料 / 防毒面具必须进屋）；
+`Ghoul_Villa2 @ (514, 2160.14, 524)`（Villa2 二层，`roamWholeScene=false`，5 个二层巡逻点）；
+`Ghoul_Cabins @ (430, 2150.41, 520)`（木屋群室外，`roamWholeScene=true` 随机漫游）；
+`Ghoul_Maze @ (488, 2150.42, 558)`（树篱迷宫室外，`roamWholeScene=true` 随机漫游）。
+更早的入口主路三点（`Ghoul_Entry / Ghoul_Center / Ghoul_Villa`）与 2026-12-29 的东/西/南外围三点均已改名移动，不再存在。
+`EnemyGhoul` 里没有水位/水的任何逻辑、水面本身无 Collider → **水中照常移动**（高水位 2156.2 时仍照常巡逻 / 追击）。
+运行时 NavMesh 烘焙覆盖 `x 422..591, z 439..566`（bounds (506.5, 2156.29, 502.5) size (169, 14, 127)，sources 1685）。
+
+**2027-01-01 多高度烘焙 + 重生保护（`EnemyGhoul.cs`）**：
+- `SnapToNavMesh` 改为优先 `NavMesh.SamplePosition(当前位置, 2.5m)`，找不到才退回 `GroundPointBelow` 再采样（旧实现永远取最低命中，会把 2F 的敌人拽到地面）。
+- `SceneBakeBounds` 的 Y 范围改为 `min(所有敌人位置与巡逻点 y) + bakeHeight * 0.42`（旧 `avgY + bakeHeight * 0.35` 在「地面 2150.4 + 2F 2160.1」混合时会把地面切掉，室外没有导航面）。
+- `ReBakeToInclude` 改为**只扩不缩**（与当前 `CurrentBakeBounds` 取并集）：旧实现从「自己+目标 ±60」重新开一块，玩家跑出烘焙范围（入口出生点在初始 150×150 外 ~1.4 m）时追出去的敌人会把范围换成 129×151 的小场，Villa1 / Villa2 的 NavMesh 被整块顶掉，屋内两只当场卡死。
+- 新增 `respawnGraceSeconds = 6f`：玩家瘫倒瞬间停追回 `Patrol`（`IsDead`）；重启后 6 秒内 `CanSeePlayer` / `HandleNoise` 都看不见、听不见玩家（`blindUntil`），避免重生点（入口门口）被守门敌人连杀。实测 2027-01-01：把 `Ghoul_Cabins` 放到玩家面前连打至瘫倒 → 敌人回 `Patrol` 并走远，重启时 `blindUntil = Time.time + 6`，之后不再立刻锁定。
+- `loseSightTime` 保持 1 s（丢视线即停追回 `Patrol`）。
+
+**2027-01-01 受击反馈 + 放慢移动**：命中后敌人 `hitPauseUntil = Time.time + 0.5` → `agent.isStopped=true`、`vel` 1.6→0、`animSpd=0`（Idle），0.5 s 后恢复移动；同时玩家 `PlayerMovement.hitBoostUntil = Time.time + 1`，期间 `playerSpeedBoost=True`、目标移速 ×1.5，约 1.0 s 后回 False（不叠加、重复命中刷新）。`GhoulEnemy.prefab` 序列化 `patrolSpeed` 1.6→1.2、`chaseSpeed` 3.2→2.4（`Assets/Scripts/World/EnemyGhoul.cs` 类默认值同步），场景无实例覆盖。
 
 ---
 
