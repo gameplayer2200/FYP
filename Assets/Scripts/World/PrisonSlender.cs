@@ -18,12 +18,15 @@ using UnityEngine;
 /// </list>
 ///
 /// <para><b>为什么不用 NavMeshAgent</b>：用寻路追击就退化成第二个 <c>EnemyGhoul</c>。
-/// Slender 的恐怖来自"你不动它不动、你看它它就不动、你一移开视线它就逼近"，是瞬移而不是走过来的。
-/// 所以它不需要寻路、不需要 NavMesh、不需要动画。</para>
+/// 它的恐怖来自"你不动它不动、你看它它就不动、你一移开视线它就逼近"，是瞬移而不是走过来的。
+/// 所以它不需要寻路、不需要 NavMesh；移动节奏由锚点与计时驱动。</para>
 ///
-/// <para><b>用法</b>：挂在一个空物体上（外观是 <see cref="PrisonSlenderFog"/> 运行期自建的黑雾，不需要模型），
-/// 在 <see cref="anchors"/> 里按「远 → 近」摆一圈锚点，在 <see cref="zones"/> 里放好灯区，
-/// 再拖入 player 与 playerCamera。无需任何运行期配置。</para>
+/// <para><b>外观</b>：配置了 <see cref="visualRoot"/>（Vampire Girl 人形 Boss，见
+/// <see cref="PrisonSlenderVisual"/>）时显示模型并播放女性跑步动画，不再生成黑雾；
+/// 留空则退回旧版 <see cref="PrisonSlenderFog"/> 运行期自建黑雾。</para>
+///
+/// <para><b>用法</b>：挂在一个空物体上，在 <see cref="anchors"/> 里按「远 → 近」摆一圈锚点，
+/// 在 <see cref="zones"/> 里放好灯区，再拖入 player 与 playerCamera。无需任何运行期配置。</para>
 /// </summary>
 public class PrisonSlender : MonoBehaviour
 {
@@ -43,6 +46,10 @@ public class PrisonSlender : MonoBehaviour
 
     [Tooltip("它会出现的锚点，建议按「离玩家出生点 远 → 近」排列")]
     [SerializeField] private Anchor[] anchors;
+
+    [Header("外观（Boss 模型）")]
+    [Tooltip("Boss 模型包装根节点（Vampire Girl）。填了就用模型、不再生成黑雾；留空保持旧的黑雾外观")]
+    [SerializeField] private Transform visualRoot;
 
     [Header("玩家")]
     [SerializeField] private Transform player;
@@ -121,6 +128,7 @@ public class PrisonSlender : MonoBehaviour
     private bool locked;
     private PrisonSlenderFog fog;
     private PrisonSlenderSnow snow;
+    private PrisonSlenderVisual visual;
 
     /// <summary>玩家此刻是否正看着它。</summary>
     public bool IsObserved { get; private set; }
@@ -150,8 +158,12 @@ public class PrisonSlender : MonoBehaviour
     {
         if (playerCamera == null) playerCamera = Camera.main;
         StripLegacyPlaceholder();
+        visual = visualRoot != null
+            ? visualRoot.GetComponentInChildren<PrisonSlenderVisual>(true)
+            : GetComponentInChildren<PrisonSlenderVisual>(true);
         fog = GetComponent<PrisonSlenderFog>();
-        if (fog == null) fog = gameObject.AddComponent<PrisonSlenderFog>();
+        // 有 Boss 模型时不再生成黑雾；只有在「纯黑雾外观」的旧配置下才自建
+        if (visualRoot == null && fog == null) fog = gameObject.AddComponent<PrisonSlenderFog>();
         snow = GetComponent<PrisonSlenderSnow>();
         if (snow == null) snow = gameObject.AddComponent<PrisonSlenderSnow>();
         SetVisible(false);
@@ -168,6 +180,8 @@ public class PrisonSlender : MonoBehaviour
         {
             Transform child = transform.GetChild(i);
             if (child.GetComponent<PrisonSlenderFog>() != null) continue;
+            // Boss 模型的包装子物体（及其整棵子树）不能当旧占位胶囊清掉
+            if (visualRoot != null && (child == visualRoot || visualRoot.IsChildOf(child))) continue;
             // 旧占位模型是带 MeshRenderer/MeshFilter 的胶囊；黑雾粒子系统两者都没有
             if (child.GetComponent<MeshRenderer>() != null || child.GetComponent<MeshFilter>() != null)
             {
@@ -242,6 +256,7 @@ public class PrisonSlender : MonoBehaviour
 
         IsObserved = ComputeObserved();
         if (fog != null) fog.SetFrozen(IsObserved);
+        if (visual != null) visual.SetFrozen(IsObserved);
 
         // 搜索阶段：还没锁定玩家 → 不花屏。它看到玩家（无遮挡、在 lockOnRange 内）就锁定。
         if (!locked && CheckLockOn()) locked = true;
@@ -344,6 +359,7 @@ public class PrisonSlender : MonoBehaviour
         transform.position = t.position;
         transform.rotation = t.rotation;
         if (fog != null) fog.Puff();
+        if (visual != null && player != null) visual.FaceToward(player.position);
 
         int newZone = anchors[anchorIndex].zone;
 
@@ -437,6 +453,7 @@ public class PrisonSlender : MonoBehaviour
             fog.SetFrozen(false);
             fog.BeginDisperse(dispelTimer);
         }
+        if (visual != null) visual.BeginDisperse(dispelTimer);
 
         if (OnDispelled != null) OnDispelled();
     }
@@ -573,6 +590,7 @@ public class PrisonSlender : MonoBehaviour
         }
 
         if (fog != null) fog.SetShown(v);
+        if (visual != null) visual.Show(v);
     }
 
     private void PlayClip(AudioClip clip)
