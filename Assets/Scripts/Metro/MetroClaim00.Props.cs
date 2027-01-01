@@ -36,10 +36,11 @@ public sealed partial class MetroClaim00
     {
         paper = PrintForm(false);
         // 贴在失物亭玻璃外面。取号机、原有 09 / 17 / 20 号柜和红伞保留各自的交互点。
-        Register = Form("失物登记 0000", new Vector3(-3.18f,1.3f,5.968f),0,1.24f);
-        Seat = Form("核对空座凭条", new Vector3(-4.39f,1.4f,8.1f),90);
-        Duplicate = Form("检查重复编号", new Vector3(-2,1.4f,10.29f),180);
-        Mirror = Form("核对镜像票根", new Vector3(.39f,1.4f,8.1f),-90);
+        // The counter supports the register even when the front pane retracts.
+        Register = Form("失物登记 0000", new Vector3(-3.18f,1.263f,5.968f),0,1.24f);
+        Seat = Form("核对空座凭条", new Vector3(-4.379f,1.4f,8.1f),90);
+        Duplicate = Form("检查重复编号", new Vector3(-2,1.4f,10.279f),180);
+        Mirror = Form("核对镜像票根", new Vector3(.379f,1.4f,8.1f),-90);
         Recorder = Form("黑匣子 · 读取机体记录", new Vector3(8.87f,1.44f,10.55f),90,1.27f);
         recorderFace = PrintForm(true);
         Recorder.GetComponent<MeshFilter>().sharedMesh = recorderFace;
@@ -54,7 +55,7 @@ public sealed partial class MetroClaim00
         box.center = new Vector3(0,1.2f,0);
         box.size = new Vector3(1.2f,2.4f,.8f);
         Cabinet = Connect(Node("00 · 锁舌", new Vector3(0,1.25f,-.43f),0,anchor), "开启 00 号失物柜");
-        // 交互中枢会读包围盒。锁舌前给出可瞄准的范围，不为摆动的柜门增加物理阻挡。
+        // 锁舌保留独立的瞄准范围，门扇碰撞随铰链转动。
         var aim = Cabinet.gameObject.AddComponent<BoxCollider>();
         aim.isTrigger = true;
         aim.size = new Vector3(.89f,1.12f,.09f);

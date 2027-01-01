@@ -31,7 +31,7 @@ public sealed partial class MetroClaim00 : MonoBehaviour
     AudioClip latch, voice;
     Mesh paper;
     float elapsed, voiceAt, nextCheck;
-    bool announced, introduced, recall;
+    bool announced, introduced, recall, doorObstructed;
     float nextKnock;
     int knocks;
     int shown = -1;
@@ -140,8 +140,17 @@ public sealed partial class MetroClaim00 : MonoBehaviour
         }
         if ((Opened && elapsed < 1) || (!Opened && elapsed > 0))
         {
-            elapsed = Mathf.MoveTowards(elapsed, Opened ? 1 : 0, Time.deltaTime / .91f);
-            door.localRotation = Quaternion.Euler(0, 105 * Mathf.SmoothStep(0,1,elapsed), 0);
+            float next = Mathf.MoveTowards(elapsed, Opened ? 1 : 0, Time.deltaTime / .91f);
+            if (MetroLockerDoors.Turn(door, 105 * Mathf.SmoothStep(0, 1, next)))
+            {
+                elapsed = next;
+                doorObstructed = false;
+            }
+            else if (!doorObstructed)
+            {
+                doorObstructed = true;
+                HintToast.Show("挡住柜门了，后退一步。", 2);
+            }
         }
         if (voiceAt > 0 && Time.time >= voiceAt)
         {

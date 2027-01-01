@@ -1,0 +1,1741 @@
+{
+  "asset": "YF robot.blend",
+  "sha256": "aaaa32d947cce41bf8e67375421288c19caab64fb70be5da951e5c47f2a4989f",
+  "scope": "仅核查 Blender 动作与刚性机构。未在 Unity 内测试或绑定按键，未做受力仿真。",
+  "file": {
+    "scenes": [
+      "YF | Motion 06"
+    ],
+    "armatures": [
+      "YF / Joints"
+    ],
+    "texts": [
+      "巡检机 · 动作与表情.txt"
+    ],
+    "libraries": [],
+    "object_count": 2422,
+    "action_count": 33,
+    "fps": 30.0,
+    "timeline": [
+      1,
+      101,
+      52
+    ],
+    "active_action": "01   以下犯上  |  Thumb Lock"
+  },
+  "resources": {
+    "missing": [],
+    "external": [],
+    "packed": []
+  },
+  "startup": {
+    "ok": true,
+    "scene": "YF | Motion 06",
+    "rig": "YF • Motion",
+    "active_action": "01   以下犯上  |  Thumb Lock",
+    "slot_matches": true,
+    "markers": [
+      [
+        1,
+        "站定"
+      ],
+      [
+        20,
+        "送腕"
+      ],
+      [
+        34,
+        "相扣"
+      ],
+      [
+        52,
+        "展示"
+      ],
+      [
+        68,
+        "松开"
+      ],
+      [
+        99,
+        "复位"
+      ]
+    ],
+    "frame_start": 1,
+    "frame_end": 101,
+    "frame_current": 52,
+    "subframe": 0.0,
+    "fps": 30.0
+  },
+  "retained_actions": 33,
+  "bones": 44,
+  "digits": {
+    "L": [
+      "index.01.L",
+      "middle.01.L",
+      "outer.01.L",
+      "thumb.01.L"
+    ],
+    "R": [
+      "index.01.R",
+      "middle.01.R",
+      "outer.01.R",
+      "thumb.01.R"
+    ]
+  },
+  "action_list": [
+    {
+      "name": "01   以下犯上  |  Thumb Lock",
+      "frame_range": [
+        1.0,
+        101.0
+      ],
+      "camera_mode": 0,
+      "channels": 184,
+      "keys": 55432,
+      "finger_joints_keyed": 24
+    },
+    {
+      "name": "02   滑铲  |  Slide • Travel",
+      "frame_range": [
+        1.0,
+        61.0
+      ],
+      "camera_mode": 2,
+      "channels": 184,
+      "keys": 37252,
+      "finger_joints_keyed": 24
+    },
+    {
+      "name": "03   滑铲  |  Slide • In Place",
+      "frame_range": [
+        1.0,
+        61.0
+      ],
+      "camera_mode": 2,
+      "channels": 184,
+      "keys": 37252,
+      "finger_joints_keyed": 24
+    },
+    {
+      "name": "04   跳跃  |  Jump • Full",
+      "frame_range": [
+        1.0,
+        59.0
+      ],
+      "camera_mode": 3,
+      "channels": 184,
+      "keys": 39145,
+      "finger_joints_keyed": 24
+    },
+    {
+      "name": "05   蓄力跳  |  Charged Jump • Full",
+      "frame_range": [
+        1.0,
+        144.0
+      ],
+      "camera_mode": 4,
+      "channels": 184,
+      "keys": 75745,
+      "finger_joints_keyed": 24
+    },
+    {
+      "name": "06   开门  |  Door • Full",
+      "frame_range": [
+        1.0,
+        79.0
+      ],
+      "camera_mode": 5,
+      "channels": 184,
+      "keys": 44220,
+      "finger_joints_keyed": 24
+    },
+    {
+      "name": "07   以下犯上  |  First Person",
+      "frame_range": [
+        1.0,
+        101.0
+      ],
+      "camera_mode": 1,
+      "channels": 184,
+      "keys": 55033,
+      "finger_joints_keyed": 24
+    },
+    {
+      "name": "P01   Idle  |  待机",
+      "frame_range": [
+        1.0,
+        76.0
+      ],
+      "camera_mode": 6,
+      "channels": 184,
+      "keys": 6214,
+      "finger_joints_keyed": 24
+    },
+    {
+      "name": "P02   Walk  |  行走",
+      "frame_range": [
+        1.0,
+        41.0
+      ],
+      "camera_mode": 6,
+      "channels": 184,
+      "keys": 22308,
+      "finger_joints_keyed": 24
+    },
+    {
+      "name": "P03   Run  |  冲刺",
+      "frame_range": [
+        1.0,
+        21.0
+      ],
+      "camera_mode": 6,
+      "channels": 184,
+      "keys": 31947,
+      "finger_joints_keyed": 24
+    },
+    {
+      "name": "P04   Backward  |  后退",
+      "frame_range": [
+        1.0,
+        41.0
+      ],
+      "camera_mode": 6,
+      "channels": 184,
+      "keys": 22308,
+      "finger_joints_keyed": 24
+    },
+    {
+      "name": "P05   CrouchIdle  |  蹲伏",
+      "frame_range": [
+        1.0,
+        89.0
+      ],
+      "camera_mode": 6,
+      "channels": 184,
+      "keys": 11154,
+      "finger_joints_keyed": 24
+    },
+    {
+      "name": "P06   CrouchWalk  |  蹲行",
+      "frame_range": [
+        1.0,
+        61.0
+      ],
+      "camera_mode": 6,
+      "channels": 184,
+      "keys": 23071,
+      "finger_joints_keyed": 24
+    },
+    {
+      "name": "P07   JumpStart  |  起跳",
+      "frame_range": [
+        1.0,
+        41.0
+      ],
+      "camera_mode": 6,
+      "channels": 184,
+      "keys": 74133,
+      "finger_joints_keyed": 24
+    },
+    {
+      "name": "P08   JumpLoop  |  滞空",
+      "frame_range": [
+        1.0,
+        76.0
+      ],
+      "camera_mode": 6,
+      "channels": 184,
+      "keys": 6508,
+      "finger_joints_keyed": 24
+    },
+    {
+      "name": "P09   JumpLand  |  着陆",
+      "frame_range": [
+        1.0,
+        39.0
+      ],
+      "camera_mode": 6,
+      "channels": 184,
+      "keys": 76353,
+      "finger_joints_keyed": 24
+    },
+    {
+      "name": "P10   Charging  |  充电",
+      "frame_range": [
+        1.0,
+        64.0
+      ],
+      "camera_mode": 6,
+      "channels": 184,
+      "keys": 5760,
+      "finger_joints_keyed": 24
+    },
+    {
+      "name": "P11   TorchIdle  |  持灯",
+      "frame_range": [
+        1.0,
+        39.0
+      ],
+      "camera_mode": 6,
+      "channels": 184,
+      "keys": 3437,
+      "finger_joints_keyed": 24
+    },
+    {
+      "name": "P12   PickUp  |  拾取",
+      "frame_range": [
+        1.0,
+        26.0
+      ],
+      "camera_mode": 6,
+      "channels": 184,
+      "keys": 18249,
+      "finger_joints_keyed": 24
+    },
+    {
+      "name": "P13   SpellEnter  |  开门起势",
+      "frame_range": [
+        1.0,
+        17.0
+      ],
+      "camera_mode": 6,
+      "channels": 184,
+      "keys": 6712,
+      "finger_joints_keyed": 24
+    },
+    {
+      "name": "P14   SpellExit  |  开门收势",
+      "frame_range": [
+        1.0,
+        14.0
+      ],
+      "camera_mode": 6,
+      "channels": 184,
+      "keys": 5725,
+      "finger_joints_keyed": 24
+    },
+    {
+      "name": "P15   Hit  |  受击",
+      "frame_range": [
+        1.0,
+        11.0
+      ],
+      "camera_mode": 6,
+      "channels": 184,
+      "keys": 5182,
+      "finger_joints_keyed": 24
+    },
+    {
+      "name": "P16   Dead  |  瘫倒",
+      "frame_range": [
+        1.0,
+        73.0
+      ],
+      "camera_mode": 6,
+      "channels": 184,
+      "keys": 38600,
+      "finger_joints_keyed": 24
+    },
+    {
+      "name": "P17   Interact  |  交互",
+      "frame_range": [
+        1.0,
+        61.0
+      ],
+      "camera_mode": 6,
+      "channels": 184,
+      "keys": 14768,
+      "finger_joints_keyed": 24
+    },
+    {
+      "name": "P18   SitIdle  |  坐姿",
+      "frame_range": [
+        1.0,
+        51.0
+      ],
+      "camera_mode": 6,
+      "channels": 184,
+      "keys": 4335,
+      "finger_joints_keyed": 24
+    },
+    {
+      "name": "P19   Dance  |  舞步",
+      "frame_range": [
+        1.0,
+        31.0
+      ],
+      "camera_mode": 6,
+      "channels": 184,
+      "keys": 10364,
+      "finger_joints_keyed": 24
+    },
+    {
+      "name": "P20   Roll  |  前滚翻",
+      "frame_range": [
+        1.0,
+        45.0
+      ],
+      "camera_mode": 6,
+      "channels": 184,
+      "keys": 84162,
+      "finger_joints_keyed": 24
+    },
+    {
+      "name": "P21   GetUp  |  重启起身",
+      "frame_range": [
+        1.0,
+        47.0
+      ],
+      "camera_mode": 6,
+      "channels": 184,
+      "keys": 28629,
+      "finger_joints_keyed": 24
+    },
+    {
+      "name": "YF • 18 Expressions  |  表情预览",
+      "frame_range": [
+        1.0,
+        271.0
+      ],
+      "camera_mode": 7,
+      "channels": 184,
+      "keys": 23517,
+      "finger_joints_keyed": 24
+    },
+    {
+      "name": "YF • Field test  |  WALK   RUN   SQUAT",
+      "frame_range": [
+        1.0,
+        275.0
+      ],
+      "camera_mode": 6,
+      "channels": 184,
+      "keys": 94554,
+      "finger_joints_keyed": 24
+    },
+    {
+      "name": "YF • RUN  |  Root motion",
+      "frame_range": [
+        1.0,
+        23.0
+      ],
+      "camera_mode": 6,
+      "channels": 184,
+      "keys": 7849,
+      "finger_joints_keyed": 24
+    },
+    {
+      "name": "YF • SQUAT  |  Root motion",
+      "frame_range": [
+        1.0,
+        91.0
+      ],
+      "camera_mode": 6,
+      "channels": 184,
+      "keys": 31247,
+      "finger_joints_keyed": 24
+    },
+    {
+      "name": "YF • WALK  |  Root motion",
+      "frame_range": [
+        1.0,
+        33.0
+      ],
+      "camera_mode": 6,
+      "channels": 184,
+      "keys": 11291,
+      "finger_joints_keyed": 24
+    }
+  ],
+  "controller": {
+    "states": 21,
+    "independent_clips": 20,
+    "checked_loops": 11,
+    "seams_continuous": true,
+    "timing_ok": true,
+    "scope": "检查片段长度、循环和倒放。动作切换与控制器过渡只核对项目资料。"
+  },
+  "rigid_mesh": {
+    "samples": 4445,
+    "pieces": 2388,
+    "excluded_pair_count": 122,
+    "groups": {
+      "hands": {
+        "poses": 802,
+        "test_rate": 4,
+        "reuse_mm": 0.0,
+        "hits": 0,
+        "examples": []
+      },
+      "sliding": {
+        "poses": 482,
+        "test_rate": 4,
+        "reuse_mm": 0.0,
+        "hits": 0,
+        "examples": []
+      },
+      "jumps": {
+        "poses": 404,
+        "test_rate": 2,
+        "reuse_mm": 0.0,
+        "hits": 0,
+        "examples": []
+      },
+      "player": {
+        "poses": 2064,
+        "test_rate": 2,
+        "reuse_mm": 0.0,
+        "hits": 0,
+        "examples": []
+      },
+      "original": {
+        "poses": 693,
+        "test_rate": 1,
+        "reuse_mm": 0.0,
+        "hits": 0,
+        "examples": []
+      }
+    },
+    "scope": "test_rate 是每帧间隔的采样数。按不同骨骼的三角面求交，整对排除中立位已相交的零件。不含同骨件、没有表面相交的完全包裹和未采样时刻。"
+  },
+  "live": {
+    "samples": 2779,
+    "samples_by_action": {
+      "PIdle": 76,
+      "PWalk": 41,
+      "PBackward": 41,
+      "PCrouchIdle": 89,
+      "PCrouchWalk": 61,
+      "PJumpLoop": 76,
+      "PCharging": 64,
+      "PTorchIdle": 39,
+      "PSpellEnter": 17,
+      "PSpellExit": 14,
+      "PHit": 11,
+      "PInteract": 61,
+      "PSitIdle": 51,
+      "Door": 79,
+      "Self": 401,
+      "PDead": 289,
+      "Lock": 101,
+      "Slide": 61,
+      "SlideInPlace": 61,
+      "Leap": 59,
+      "ChargeLeap": 144,
+      "PRun": 21,
+      "PJumpStart": 41,
+      "PJumpLand": 39,
+      "PRoll": 45,
+      "PGetUp": 47,
+      "PPickUp": 26,
+      "PDance": 31,
+      "YF • WALK  |  Root motion": 33,
+      "YF • SQUAT  |  Root motion": 91,
+      "YF • RUN  |  Root motion": 23,
+      "YF • Field test  |  WALK   RUN   SQUAT": 275,
+      "YF • 18 Expressions  |  表情预览": 271
+    },
+    "cables": 8,
+    "novel_cable_hits": 0,
+    "wrong_expression_samples": 0,
+    "reload_leds": {
+      "count": 18,
+      "indices": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ],
+      "auto_samples": 117,
+      "manual_samples": 18
+    }
+  },
+  "gesture": {
+    "Lock": {
+      "samples": 137,
+      "start": 34.0,
+      "end": 68.0,
+      "thumb_gap_mm": [
+        0.018659551642485894,
+        0.01908874219225254
+      ],
+      "overlap_samples": 0,
+      "peak_elbow_delta_mm": 31.736135482788086,
+      "frame_52": {
+        "thumb": {
+          "a": "YF hand.L • Opposer tip contact",
+          "b": "YF hand.R • Opposer knuckle forging",
+          "bone_a": "thumb.03.L",
+          "bone_b": "thumb.01.R",
+          "gap_mm": 0.018875096429837868,
+          "overlap": false,
+          "point_a_mm": [
+            -26.391176223754883,
+            -530.6312255859375,
+            1449.2039794921875
+          ],
+          "point_b_mm": [
+            -26.39105987548828,
+            -530.6480102539062,
+            1449.212646484375
+          ]
+        },
+        "elbow_delta_mm": 31.272172927856445,
+        "wrist_angle_deg": [
+          63.17,
+          62.73
+        ],
+        "fingers_z": {
+          "index.01.L": 0.9640629887580872,
+          "index.02.L": 0.9640631079673767,
+          "index.03.L": 0.9640631079673767,
+          "middle.01.L": 0.9562721848487854,
+          "middle.02.L": 0.9562724828720093,
+          "middle.03.L": 0.9562720060348511,
+          "index.01.R": -0.9661807417869568,
+          "index.02.R": -0.9661809206008911,
+          "index.03.R": -0.9661809206008911,
+          "middle.01.R": -0.9586317539215088,
+          "middle.02.R": -0.9586310982704163,
+          "middle.03.R": -0.9586318731307983
+        }
+      }
+    },
+    "Self": {
+      "samples": 137,
+      "start": 34.0,
+      "end": 68.0,
+      "thumb_gap_mm": [
+        0.018959257431561127,
+        0.0195475404325407
+      ],
+      "overlap_samples": 0,
+      "peak_elbow_delta_mm": 41.435956954956055,
+      "frame_52": {
+        "thumb": {
+          "a": "YF hand.L • Opposer tip contact",
+          "b": "YF hand.R • Opposer knuckle forging",
+          "bone_a": "thumb.03.L",
+          "bone_b": "thumb.01.R",
+          "gap_mm": 0.019172566680936143,
+          "overlap": false,
+          "point_a_mm": [
+            -8.80077838897705,
+            -523.6732177734375,
+            1601.0203857421875
+          ],
+          "point_b_mm": [
+            -8.799650192260742,
+            -523.6904296875,
+            1601.0118408203125
+          ]
+        },
+        "elbow_delta_mm": 41.38648509979248,
+        "wrist_angle_deg": [
+          61.46,
+          61.49
+        ],
+        "fingers_z": {
+          "index.01.L": 0.22671526670455933,
+          "index.02.L": 0.22671358287334442,
+          "index.03.L": 0.22671741247177124,
+          "middle.01.L": 0.21218489110469818,
+          "middle.02.L": 0.21218638122081757,
+          "middle.03.L": 0.21218524873256683,
+          "index.01.R": -0.532260000705719,
+          "index.02.R": -0.5322607159614563,
+          "index.03.R": -0.5322590470314026,
+          "middle.01.R": -0.4964804947376251,
+          "middle.02.R": -0.4964812099933624,
+          "middle.03.R": -0.4964797794818878
+        }
+      }
+    },
+    "scope": "第 34 到 68 帧每四分之一帧检查一次双拇指表面最近距离和双肘高度差，指向由指骨在竖直方向上的分量给出。"
+  },
+  "hand_paths": {
+    "scope": "掌心法线朝观察者为正。正面以机体前方为观察方向，第一人称以腕至眼位为观察方向。最大变化数组依次为量值、起帧、止帧。",
+    "samples": {
+      "Lock": {
+        "hand.L": {
+          "hold_frames": [
+            34,
+            68
+          ],
+          "palm_dot_range": [
+            0.7280024290084839,
+            0.7607740759849548
+          ],
+          "max_per_frame": {
+            "rotation_deg": [
+              14.822605738204691,
+              17.0,
+              18.0
+            ],
+            "normal_deg": [
+              11.946293702712966,
+              18.0,
+              19.0
+            ],
+            "wrist_travel_mm": [
+              66.25619362484595,
+              11.0,
+              12.0
+            ]
+          },
+          "max_per_quarter_frame": {
+            "rotation_deg": [
+              3.721159897865317,
+              17.0,
+              17.25
+            ],
+            "normal_deg": [
+              3.0036785672374804,
+              18.0,
+              18.25
+            ],
+            "wrist_travel_mm": [
+              16.630702524926374,
+              11.25,
+              11.5
+            ]
+          }
+        },
+        "hand.R": {
+          "hold_frames": [
+            34,
+            68
+          ],
+          "palm_dot_range": [
+            -0.6712757349014282,
+            -0.6329196095466614
+          ],
+          "max_per_frame": {
+            "rotation_deg": [
+              10.372478470602184,
+              17.0,
+              18.0
+            ],
+            "normal_deg": [
+              10.339058837228816,
+              17.0,
+              18.0
+            ],
+            "wrist_travel_mm": [
+              76.80487507193212,
+              11.0,
+              12.0
+            ]
+          },
+          "max_per_quarter_frame": {
+            "rotation_deg": [
+              2.598539363421559,
+              17.25,
+              17.5
+            ],
+            "normal_deg": [
+              2.5902721896557614,
+              17.5,
+              17.75
+            ],
+            "wrist_travel_mm": [
+              19.260362318890767,
+              11.5,
+              11.75
+            ]
+          }
+        }
+      },
+      "Self": {
+        "hand.L": {
+          "hold_frames": [
+            34,
+            68
+          ],
+          "palm_dot_range": [
+            -0.9079708606004715,
+            -0.903225239366293
+          ],
+          "max_per_frame": {
+            "rotation_deg": [
+              13.410900613298535,
+              16.0,
+              17.0
+            ],
+            "normal_deg": [
+              13.07985751057767,
+              17.0,
+              18.0
+            ],
+            "wrist_travel_mm": [
+              93.18723656526697,
+              11.0,
+              12.0
+            ]
+          },
+          "max_per_quarter_frame": {
+            "rotation_deg": [
+              3.3646185965658,
+              16.75,
+              17.0
+            ],
+            "normal_deg": [
+              3.2881309732893587,
+              17.75,
+              18.0
+            ],
+            "wrist_travel_mm": [
+              23.434976329198584,
+              11.75,
+              12.0
+            ]
+          }
+        },
+        "hand.R": {
+          "hold_frames": [
+            34,
+            68
+          ],
+          "palm_dot_range": [
+            0.6252819709479809,
+            0.6262259520590305
+          ],
+          "max_per_frame": {
+            "rotation_deg": [
+              9.968219177301163,
+              15.0,
+              16.0
+            ],
+            "normal_deg": [
+              9.908755211970721,
+              16.0,
+              17.0
+            ],
+            "wrist_travel_mm": [
+              84.05853548526096,
+              11.0,
+              12.0
+            ]
+          },
+          "max_per_quarter_frame": {
+            "rotation_deg": [
+              2.50238914491274,
+              15.75,
+              16.0
+            ],
+            "normal_deg": [
+              2.4856159757680065,
+              16.5,
+              16.75
+            ],
+            "wrist_travel_mm": [
+              21.10099710586713,
+              11.5,
+              11.75
+            ]
+          }
+        }
+      },
+      "Door": {
+        "hand.L": {
+          "hold_frames": [
+            37,
+            61
+          ],
+          "palm_dot_range": [
+            0.9402561187744141,
+            0.9435093402862549
+          ],
+          "max_per_frame": {
+            "rotation_deg": [
+              21.62253734102483,
+              69.0,
+              70.0
+            ],
+            "normal_deg": [
+              16.541022575309427,
+              67.0,
+              68.0
+            ],
+            "wrist_travel_mm": [
+              163.25158734460888,
+              70.0,
+              71.0
+            ]
+          },
+          "max_per_quarter_frame": {
+            "rotation_deg": [
+              5.843391492571658,
+              69.5,
+              69.75
+            ],
+            "normal_deg": [
+              4.278602104598884,
+              67.0,
+              67.25
+            ],
+            "wrist_travel_mm": [
+              45.601975611733536,
+              70.25,
+              70.5
+            ]
+          }
+        },
+        "hand.R": {
+          "hold_frames": [
+            37,
+            61
+          ],
+          "palm_dot_range": [
+            0.316281795501709,
+            0.3652835190296173
+          ],
+          "max_per_frame": {
+            "rotation_deg": [
+              8.568152530626651,
+              70.0,
+              71.0
+            ],
+            "normal_deg": [
+              8.561807756698355,
+              70.0,
+              71.0
+            ],
+            "wrist_travel_mm": [
+              36.73133808796761,
+              66.0,
+              67.0
+            ]
+          },
+          "max_per_quarter_frame": {
+            "rotation_deg": [
+              2.258935949122115,
+              70.75,
+              71.0
+            ],
+            "normal_deg": [
+              2.258887632826022,
+              70.75,
+              71.0
+            ],
+            "wrist_travel_mm": [
+              9.213940734984046,
+              66.0,
+              66.25
+            ]
+          }
+        }
+      }
+    }
+  },
+  "contact": {
+    "Walk": {
+      "samples": 321,
+      "velocity_y_m_s": -0.99,
+      "tolerance_mm": 1.0,
+      "peak_slip_mm": 0.00482073949383905,
+      "worst_contact_mm": 0.03751211511628799,
+      "penetration_mm": 0.03226770975556931,
+      "max_interval_frames": 0.125,
+      "feet": {
+        "foot.L": {
+          "support_samples": 182,
+          "missed_samples": 0,
+          "worst_contact_mm": 0.0375044704837707,
+          "peak_slip_mm": 0.004761537402568303
+        },
+        "foot.R": {
+          "support_samples": 182,
+          "missed_samples": 0,
+          "worst_contact_mm": 0.03751211511628799,
+          "peak_slip_mm": 0.00482073949383905
+        }
+      }
+    },
+    "Backward": {
+      "samples": 321,
+      "velocity_y_m_s": 0.99,
+      "tolerance_mm": 1.0,
+      "peak_slip_mm": 0.00482073949383905,
+      "worst_contact_mm": 0.03751211511628799,
+      "penetration_mm": 0.03226770975556931,
+      "max_interval_frames": 0.125,
+      "feet": {
+        "foot.L": {
+          "support_samples": 182,
+          "missed_samples": 0,
+          "worst_contact_mm": 0.0375044704837707,
+          "peak_slip_mm": 0.00476153740250334
+        },
+        "foot.R": {
+          "support_samples": 182,
+          "missed_samples": 0,
+          "worst_contact_mm": 0.03751211511628799,
+          "peak_slip_mm": 0.00482073949383905
+        }
+      }
+    },
+    "CrouchWalk": {
+      "samples": 481,
+      "velocity_y_m_s": -0.5399999999999999,
+      "tolerance_mm": 1.0,
+      "peak_slip_mm": 0.002968911714135466,
+      "worst_contact_mm": 0.021255923932747556,
+      "penetration_mm": 0.00571748127287889,
+      "max_interval_frames": 0.125,
+      "feet": {
+        "foot.L": {
+          "support_samples": 302,
+          "missed_samples": 0,
+          "worst_contact_mm": 0.01960845941736955,
+          "peak_slip_mm": 0.0029284337967364613
+        },
+        "foot.R": {
+          "support_samples": 278,
+          "missed_samples": 0,
+          "worst_contact_mm": 0.021255923932747556,
+          "peak_slip_mm": 0.002968911714135466
+        }
+      }
+    },
+    "Run": {
+      "samples": 641,
+      "velocity_y_m_s": -4.17,
+      "tolerance_mm": 1.0,
+      "peak_slip_mm": 0.00711074359378822,
+      "worst_contact_mm": 0.09754572770135343,
+      "penetration_mm": 0.02480068316285458,
+      "max_interval_frames": 0.03125,
+      "feet": {
+        "foot.L": {
+          "support_samples": 139,
+          "missed_samples": 0,
+          "worst_contact_mm": 0.09754572770135343,
+          "peak_slip_mm": 0.006490099916202681
+        },
+        "foot.R": {
+          "support_samples": 123,
+          "missed_samples": 0,
+          "worst_contact_mm": 0.023483839578529453,
+          "peak_slip_mm": 0.00711074359378822
+        }
+      }
+    },
+    "Slide": {
+      "samples": 961,
+      "tolerance_mm": 1.0,
+      "penetration_mm": 0.09393840671761099,
+      "feet": {
+        "foot.L": {
+          "support_samples": 225,
+          "skid_samples": 401,
+          "missed_samples": 0,
+          "worst_contact_mm": 0.02914285373358666,
+          "peak_slip_mm": 0.0009466609572740819,
+          "skid_path_mm": 2036.9783031743716
+        },
+        "foot.R": {
+          "support_samples": 578,
+          "skid_samples": 304,
+          "missed_samples": 0,
+          "worst_contact_mm": 0.09393840671761099,
+          "peak_slip_mm": 0.017586878207303078,
+          "skid_path_mm": 1204.7406148309492
+        }
+      }
+    },
+    "Leap": {
+      "samples": 1037,
+      "tolerance_mm": 1.0,
+      "penetration_mm": 0.0341472131014448,
+      "root_peak_m": 1.5,
+      "feet": {
+        "foot.L": {
+          "support_samples": 930,
+          "skid_samples": 0,
+          "missed_samples": 0,
+          "worst_contact_mm": 0.0341472131014448,
+          "peak_slip_mm": 0.02133518991806061,
+          "skid_path_mm": 0.0
+        },
+        "foot.R": {
+          "support_samples": 930,
+          "skid_samples": 0,
+          "missed_samples": 0,
+          "worst_contact_mm": 0.0341472131014448,
+          "peak_slip_mm": 0.02133518991806061,
+          "skid_path_mm": 0.0
+        }
+      }
+    },
+    "ChargeLeap": {
+      "samples": 2013,
+      "tolerance_mm": 1.0,
+      "penetration_mm": 0.03702919032355645,
+      "root_peak_m": 7.260000228881836,
+      "feet": {
+        "foot.L": {
+          "support_samples": 1778,
+          "skid_samples": 0,
+          "missed_samples": 0,
+          "worst_contact_mm": 0.03702919032355645,
+          "peak_slip_mm": 0.009554997591721992,
+          "skid_path_mm": 0.0
+        },
+        "foot.R": {
+          "support_samples": 1778,
+          "skid_samples": 0,
+          "missed_samples": 0,
+          "worst_contact_mm": 0.03702919032355645,
+          "peak_slip_mm": 0.009554997591721992,
+          "skid_path_mm": 0.0
+        }
+      }
+    }
+  },
+  "slide": {
+    "travel_m": 2.9163637161254883,
+    "in_place_max_joint_delta_mm": 0.0008344650268554688,
+    "samples_csv": 241,
+    "seconds": 2
+  },
+  "other_ground": {
+    "PJumpStart": {
+      "samples": 961,
+      "rate": 24,
+      "min_mm": [
+        -0.0631990477944766,
+        1.958333333333333
+      ]
+    },
+    "PJumpLand": {
+      "samples": 913,
+      "rate": 24,
+      "min_mm": [
+        -0.0801526046865994,
+        1.041666666666667
+      ]
+    },
+    "PRoll": {
+      "samples": 1057,
+      "rate": 24,
+      "min_mm": [
+        -0.11525820279201238,
+        14.041666666666666
+      ]
+    },
+    "PDead": {
+      "samples": 577,
+      "rate": 8,
+      "min_mm": [
+        -0.03650606820439911,
+        24.375
+      ]
+    },
+    "PGetUp": {
+      "samples": 737,
+      "rate": 16,
+      "min_mm": [
+        -0.029023400931359133,
+        29.5
+      ]
+    },
+    "PDance": {
+      "samples": 241,
+      "rate": 8,
+      "min_mm": [
+        -0.1831666390709967,
+        9.5
+      ]
+    },
+    "PPickUp": {
+      "samples": 301,
+      "rate": 12,
+      "min_mm": [
+        -0.01011239858454132,
+        10.5
+      ]
+    },
+    "Self": {
+      "samples": 801,
+      "rate": 8,
+      "min_mm": [
+        -0.00021029716780094834,
+        0.0
+      ]
+    },
+    "Lock": {
+      "samples": 801,
+      "rate": 8,
+      "min_mm": [
+        -0.00021029716780094834,
+        0.0
+      ]
+    }
+  },
+  "ground_scope": "平地几何估算，主动滑行与支撑脚滑移分开。peak_slip_mm 是相邻支撑样本间的水平距离。other_ground 中 min_mm 的两项为最低点毫米值和以 0 起算的帧序号，负值为穿地。",
+  "camera": {
+    "samples": 99,
+    "expected_samples": 99,
+    "driver_count": 8,
+    "samples_by_mode": {
+      "6": 75,
+      "7": 3,
+      "1": 3,
+      "5": 3,
+      "4": 3,
+      "3": 3,
+      "2": 6,
+      "0": 3
+    },
+    "switches": [
+      {
+        "action": "01   以下犯上  |  Thumb Lock",
+        "frame": 52,
+        "mode": 0,
+        "lens_mm": 23.80756378173828,
+        "position": [
+          0.0,
+          -1.5700000524520874,
+          1.5540000200271606
+        ],
+        "forward": [
+          -0.0,
+          0.992966890335083,
+          -0.11839219927787781
+        ]
+      },
+      {
+        "action": "07   以下犯上  |  First Person",
+        "frame": 52,
+        "mode": 1,
+        "lens_mm": 20.784608840942383,
+        "position": [
+          0.0014233530964702368,
+          -0.35652706027030945,
+          1.9048843383789062
+        ],
+        "forward": [
+          -8.29221633580346e-08,
+          -0.5491686463356018,
+          -0.8357115387916565
+        ]
+      },
+      {
+        "action": "02   滑铲  |  Slide • Travel",
+        "frame": 25,
+        "mode": 2,
+        "lens_mm": 39.2502326965332,
+        "position": [
+          3.9347732067108154,
+          -3.886620044708252,
+          1.3062834739685059
+        ],
+        "forward": [
+          -0.92365562915802,
+          0.37318113446235657,
+          -0.08715568482875824
+        ]
+      },
+      {
+        "action": "05   蓄力跳  |  Charged Jump • Full",
+        "frame": 91,
+        "mode": 4,
+        "lens_mm": 39.2502326965332,
+        "position": [
+          -8.472184181213379,
+          -4.736208438873291,
+          7.2484588623046875
+        ],
+        "forward": [
+          0.8734209537506104,
+          0.4841453731060028,
+          -0.05233597382903099
+        ]
+      },
+      {
+        "action": "01   以下犯上  |  Thumb Lock",
+        "frame": 52,
+        "mode": 0,
+        "lens_mm": 23.80756378173828,
+        "position": [
+          0.0,
+          -1.5700000524520874,
+          1.5540000200271606
+        ],
+        "forward": [
+          -0.0,
+          0.992966890335083,
+          -0.11839219927787781
+        ]
+      }
+    ],
+    "min_lens_mm": 20.784608840942383,
+    "max_lens_mm": 39.2502326965332,
+    "modes": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "restore_delta": 0.0
+  },
+  "eye_follow": {
+    "samples": 401,
+    "worst_offset_mm": 0.00023842994751429705,
+    "frame": 46.75
+  },
+  "framing": {
+    "scope": "1200×1000 画幅。全身动作整帧检查刚件包围盒。手势第 34 到 68 帧每四分之一帧检查展示区，正面看上身，第一人称看手部。表情动作只看头部和胸部。min_margin 依次为边距比例、帧号、零件所属骨骼、边界方向。",
+    "samples": 2335,
+    "clips": {
+      "P01   Idle  |  待机": {
+        "farthest_m": 5.090899211851306,
+        "samples": 76,
+        "shot": 6,
+        "min_margin": [
+          0.11879640688323356,
+          20.0,
+          "foot.L",
+          "top/bottom"
+        ],
+        "parts": 43,
+        "closest_m": 4.215464055853436
+      },
+      "P02   Walk  |  行走": {
+        "farthest_m": 5.264419115280937,
+        "samples": 41,
+        "shot": 6,
+        "min_margin": [
+          0.11373961619865097,
+          5.0,
+          "foot.L",
+          "top/bottom"
+        ],
+        "parts": 43,
+        "closest_m": 3.970410558236461
+      },
+      "P04   Backward  |  后退": {
+        "farthest_m": 5.264419115280937,
+        "samples": 41,
+        "shot": 6,
+        "min_margin": [
+          0.11373961619865097,
+          37.0,
+          "foot.L",
+          "top/bottom"
+        ],
+        "parts": 43,
+        "closest_m": 3.970410558236461
+      },
+      "P05   CrouchIdle  |  蹲伏": {
+        "farthest_m": 5.186998990199312,
+        "samples": 89,
+        "shot": 6,
+        "min_margin": [
+          0.11839092057882616,
+          84.0,
+          "foot.L",
+          "top/bottom"
+        ],
+        "parts": 43,
+        "closest_m": 4.262108877377421
+      },
+      "P06   CrouchWalk  |  蹲行": {
+        "farthest_m": 5.311792481286412,
+        "samples": 61,
+        "shot": 6,
+        "min_margin": [
+          0.11944503734335327,
+          60.0,
+          "foot.L",
+          "top/bottom"
+        ],
+        "parts": 43,
+        "closest_m": 4.25509950397926
+      },
+      "P08   JumpLoop  |  滞空": {
+        "farthest_m": 5.12312144028877,
+        "samples": 76,
+        "shot": 6,
+        "min_margin": [
+          0.10680163226080147,
+          19.0,
+          "head",
+          "top/bottom"
+        ],
+        "parts": 43,
+        "closest_m": 3.760634089792926
+      },
+      "P10   Charging  |  充电": {
+        "farthest_m": 5.23894956942387,
+        "samples": 64,
+        "shot": 6,
+        "min_margin": [
+          0.1187964422733615,
+          18.0,
+          "foot.L",
+          "top/bottom"
+        ],
+        "parts": 43,
+        "closest_m": 3.662765448945895
+      },
+      "P11   TorchIdle  |  持灯": {
+        "farthest_m": 5.090899217454139,
+        "samples": 39,
+        "shot": 6,
+        "min_margin": [
+          0.11879640255547114,
+          37.0,
+          "foot.L",
+          "top/bottom"
+        ],
+        "parts": 43,
+        "closest_m": 3.7222512452767105
+      },
+      "P13   SpellEnter  |  开门起势": {
+        "farthest_m": 5.2331766605989465,
+        "samples": 17,
+        "shot": 6,
+        "min_margin": [
+          0.11879647190851983,
+          14.0,
+          "foot.L",
+          "top/bottom"
+        ],
+        "parts": 43,
+        "closest_m": 3.63837652907444
+      },
+      "P14   SpellExit  |  开门收势": {
+        "farthest_m": 5.2331766605989465,
+        "samples": 14,
+        "shot": 6,
+        "min_margin": [
+          0.11879645045092113,
+          6.0,
+          "foot.L",
+          "top/bottom"
+        ],
+        "parts": 43,
+        "closest_m": 3.624670652610401
+      },
+      "P15   Hit  |  受击": {
+        "farthest_m": 5.090901995507393,
+        "samples": 11,
+        "shot": 6,
+        "min_margin": [
+          0.11879648887976285,
+          11.0,
+          "foot.L",
+          "top/bottom"
+        ],
+        "parts": 43,
+        "closest_m": 4.031124350458252
+      },
+      "P17   Interact  |  交互": {
+        "farthest_m": 5.090899217454139,
+        "samples": 61,
+        "shot": 6,
+        "min_margin": [
+          0.1187963980671729,
+          26.0,
+          "foot.L",
+          "top/bottom"
+        ],
+        "parts": 43,
+        "closest_m": 3.7576478446969324
+      },
+      "P18   SitIdle  |  坐姿": {
+        "farthest_m": 5.170841661137493,
+        "samples": 51,
+        "shot": 6,
+        "min_margin": [
+          0.12301199022529313,
+          1.0,
+          "foot.L",
+          "top/bottom"
+        ],
+        "parts": 43,
+        "closest_m": 4.3611365653215675
+      },
+      "06   开门  |  Door • Full": {
+        "farthest_m": 4.904848478790109,
+        "samples": 79,
+        "shot": 5,
+        "min_margin": [
+          0.06998457521021845,
+          57.0,
+          "foot.L",
+          "top/bottom"
+        ],
+        "parts": 43,
+        "closest_m": 3.289799192750089
+      },
+      "07   以下犯上  |  First Person": {
+        "farthest_m": 0.4496139762520581,
+        "samples": 137,
+        "shot": 1,
+        "min_margin": [
+          0.10077535776566698,
+          34.0,
+          "hand.L",
+          "left/right"
+        ],
+        "parts": 26,
+        "closest_m": 0.19947022722469354
+      },
+      "P16   Dead  |  瘫倒": {
+        "farthest_m": 5.762891073408248,
+        "samples": 73,
+        "shot": 6,
+        "min_margin": [
+          0.08132278084393102,
+          56.0,
+          "foot.L",
+          "top/bottom"
+        ],
+        "parts": 43,
+        "closest_m": 3.9340586308725554
+      },
+      "01   以下犯上  |  Thumb Lock": {
+        "farthest_m": 1.8147307042250858,
+        "samples": 137,
+        "shot": 0,
+        "min_margin": [
+          0.09591182649123753,
+          43.0,
+          "head",
+          "top/bottom"
+        ],
+        "parts": 34,
+        "closest_m": 0.954275107501372
+      },
+      "02   滑铲  |  Slide • Travel": {
+        "farthest_m": 4.880491315797653,
+        "samples": 61,
+        "shot": 2,
+        "min_margin": [
+          0.07229417913036695,
+          18.0,
+          "foot.L",
+          "top/bottom"
+        ],
+        "parts": 43,
+        "closest_m": 3.711438376329919
+      },
+      "03   滑铲  |  Slide • In Place": {
+        "farthest_m": 4.880491315797653,
+        "samples": 61,
+        "shot": 2,
+        "min_margin": [
+          0.07229412502036664,
+          18.0,
+          "foot.L",
+          "top/bottom"
+        ],
+        "parts": 43,
+        "closest_m": 3.71143813791134
+      },
+      "04   跳跃  |  Jump • Full": {
+        "farthest_m": 7.6114937983630355,
+        "samples": 59,
+        "shot": 3,
+        "min_margin": [
+          0.07243328330012977,
+          13.0,
+          "foot.R",
+          "top/bottom"
+        ],
+        "parts": 43,
+        "closest_m": 6.166668534986081
+      },
+      "05   蓄力跳  |  Charged Jump • Full": {
+        "farthest_m": 10.531157053786053,
+        "samples": 144,
+        "shot": 4,
+        "min_margin": [
+          0.06272538031732167,
+          61.0,
+          "foot.R",
+          "top/bottom"
+        ],
+        "parts": 43,
+        "closest_m": 8.939232005609504
+      },
+      "P03   Run  |  冲刺": {
+        "farthest_m": 5.313869101609312,
+        "samples": 21,
+        "shot": 6,
+        "min_margin": [
+          0.10942113244040513,
+          1.0,
+          "foot.L",
+          "top/bottom"
+        ],
+        "parts": 43,
+        "closest_m": 3.9750999378706515
+      },
+      "P07   JumpStart  |  起跳": {
+        "farthest_m": 5.176211979516507,
+        "samples": 41,
+        "shot": 6,
+        "min_margin": [
+          0.10695656726473968,
+          41.0,
+          "head",
+          "top/bottom"
+        ],
+        "parts": 43,
+        "closest_m": 3.7572332096043324
+      },
+      "P09   JumpLand  |  着陆": {
+        "farthest_m": 5.090899211851306,
+        "samples": 39,
+        "shot": 6,
+        "min_margin": [
+          0.11879625152358231,
+          8.0,
+          "foot.L",
+          "top/bottom"
+        ],
+        "parts": 43,
+        "closest_m": 3.749424930314544
+      },
+      "P20   Roll  |  前滚翻": {
+        "farthest_m": 5.7638624004108445,
+        "samples": 45,
+        "shot": 6,
+        "min_margin": [
+          0.06536068878284318,
+          13.0,
+          "middle.03.L",
+          "top/bottom"
+        ],
+        "parts": 43,
+        "closest_m": 3.373123436774879
+      },
+      "P21   GetUp  |  重启起身": {
+        "farthest_m": 5.774707384620385,
+        "samples": 47,
+        "shot": 6,
+        "min_margin": [
+          0.08132278084393102,
+          1.0,
+          "foot.L",
+          "top/bottom"
+        ],
+        "parts": 43,
+        "closest_m": 3.938585670239904
+      },
+      "P12   PickUp  |  拾取": {
+        "farthest_m": 5.235664069227716,
+        "samples": 26,
+        "shot": 6,
+        "min_margin": [
+          0.11879644310728926,
+          2.0,
+          "foot.L",
+          "top/bottom"
+        ],
+        "parts": 43,
+        "closest_m": 4.033447890763091
+      },
+      "P19   Dance  |  舞步": {
+        "farthest_m": 5.003979084539279,
+        "samples": 31,
+        "shot": 6,
+        "min_margin": [
+          0.13211055532348848,
+          9.0,
+          "foot.L",
+          "top/bottom"
+        ],
+        "parts": 43,
+        "closest_m": 3.8554330526434293
+      },
+      "YF • WALK  |  Root motion": {
+        "farthest_m": 5.325015245001363,
+        "samples": 33,
+        "shot": 6,
+        "min_margin": [
+          0.11880820030556039,
+          5.0,
+          "foot.L",
+          "top/bottom"
+        ],
+        "parts": 43,
+        "closest_m": 4.011154715498929
+      },
+      "YF • SQUAT  |  Root motion": {
+        "farthest_m": 5.036635745822281,
+        "samples": 91,
+        "shot": 6,
+        "min_margin": [
+          0.13383449997527141,
+          64.0,
+          "foot.L",
+          "top/bottom"
+        ],
+        "parts": 43,
+        "closest_m": 3.8727558587427886
+      },
+      "YF • RUN  |  Root motion": {
+        "farthest_m": 5.3915228008873886,
+        "samples": 23,
+        "shot": 6,
+        "min_margin": [
+          0.11037517618843751,
+          22.0,
+          "foot.L",
+          "top/bottom"
+        ],
+        "parts": 43,
+        "closest_m": 3.8818081264108235
+      },
+      "YF • Field test  |  WALK   RUN   SQUAT": {
+        "farthest_m": 5.3915228008873886,
+        "samples": 275,
+        "shot": 6,
+        "min_margin": [
+          0.11037498349756153,
+          162.0,
+          "foot.L",
+          "top/bottom"
+        ],
+        "parts": 43,
+        "closest_m": 3.8727558587427886
+      },
+      "YF • 18 Expressions  |  表情预览": {
+        "farthest_m": 1.843499280617051,
+        "samples": 271,
+        "shot": 7,
+        "min_margin": [
+          0.11846342267096505,
+          96.0,
+          "head",
+          "top/bottom"
+        ],
+        "parts": 2,
+        "closest_m": 1.2714325143168637
+      }
+    }
+  }
+}

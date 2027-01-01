@@ -9,7 +9,7 @@ public sealed partial class NightTrain
         // 蓝灯在玻璃外侧，未读记录时只留下熄灭的站台读卡器。
         var entrance = Node(transform, "东轨读卡器", 4.92f, 1.03f, 23.81f, 90);
         b.Box(0, -592, 14, 144, 884, 113, Steel);
-        b.Box(0, -1000, 0, 355, 62, 210, Coal);
+        b.Box(0, -1000, -18, 355, 62, 184, Coal);
         for (int j = 0; j < 5; j++) b.Box(0, -425 - j * 65, -47, 94, 22, 12, Orange);
         b.Box(0, 0, 0, 515, 455, 122, Coal);
         b.Box(0, 0, -54, 483, 419, 32, Aluminium);
@@ -122,7 +122,7 @@ public sealed partial class NightTrain
         var bag = Node(Cars, "失物箱 " + number, -1.22f, .96f, 15 + 3 * index, -90);
         b.Box(0, 0, 0, 725, 456, 520, index == 0 ? Paint : index == 1 ?
             new Color32(134, 79, 50, 0) : Steel);
-        b.Box(0, 0, -201, 747, 468, 38, Brass);
+        b.Box(0, 3, -201, 747, 474, 38, Brass);
         for (int s = -1; s <= 1; s += 2)
         {
             b.Box(243 * s, 0, 0, 62, 467, 540, Coal);
@@ -173,8 +173,8 @@ public sealed partial class NightTrain
             b.Fit(this, key);
             Bind(key, "cab" + i, $"行车复核 · {numbers[i]:00}", K.Cab, i);
             var lamp = Node(key, "记录灯", 0, 0, 0);
-            b.Box(0, 89, -98, 336, 17, 17, Ice);
-            b.Box(0, -89, -98, 336, 17, 17, Ice);
+            b.Box(0, 89, -98, 324, 17, 17, Ice);
+            b.Box(0, -89, -98, 324, 17, 17, Ice);
             b.Fit(this, lamp);
             cabLit[i] = lamp.gameObject;
             cabLit[i].SetActive(false);

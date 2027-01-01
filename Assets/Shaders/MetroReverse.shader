@@ -2,7 +2,9 @@ Shader "FYP/Metro/Last service"
 {
  Properties {
   _MainTex ("Enamel plates",2D)="white"{}
+  [NoScaleOffset] _SignPrint ("Close-up service lettering",2D)="white"{}
   _Wear ("Dust, rust, aggregate",2D)="gray"{}
+  [NoScaleOffset] _RelayPlate ("Relay plate detail",2D)="white"{}
   _Surface ("Surface endpoint",Float)=0
   _Pane ("Glass",Float)=0
   [Enum(Off,0,On,1)] _Depth ("Z Write",Float)=1
@@ -16,14 +18,24 @@ Shader "FYP/Metro/Last service"
    #pragma fragment frag
    #pragma target 3.5
    #include "UnityCG.cginc"
-   sampler2D _MainTex,_Wear;
+   sampler2D _MainTex,_Wear,_RelayPlate;
+   float4 _RelayPlate_TexelSize;
    float _Pane,_Surface,_R03Alert,_R03Lamp;
    float4 _R03Head, _R03Aim;
    struct input {float4 vertex:POSITION;float3 normal:NORMAL;float4 col:COLOR;float2 uv:TEXCOORD0;};
-   struct v2f {float4 pos:SV_POSITION;float3 p:TEXCOORD0;float3 n:TEXCOORD1;float4 col:COLOR;float2 uv:TEXCOORD2;};
+   struct v2f {float4 pos:SV_POSITION;float3 p:TEXCOORD0;float3 n:TEXCOORD1;float4 col:COLOR;float2 uv:TEXCOORD2;float3 view:TEXCOORD3;};
    v2f vert(input i){
-    v2f o;o.pos=UnityObjectToClipPos(i.vertex);
-    o.p=mul(unity_ObjectToWorld,i.vertex).xyz;o.n=UnityObjectToWorldNormal(i.normal);
+    v2f o;
+    // Keep the vertex and the procedural pattern in station coordinates.
+    // At world X = -25000, interpolating world space loses millimetre details.
+    float3 origin=unity_ObjectToWorld._m03_m13_m23;
+    float3 offset=mul((float3x3)unity_ObjectToWorld,i.vertex.xyz);
+    float3 station=_Surface>.5?float3(-19,99,124):float3(-25000,0,0);
+    o.p=(origin-station)+offset;
+    float3 rel=(origin-_WorldSpaceCameraPos)+offset;
+    o.view=-rel;
+    o.pos=mul(UNITY_MATRIX_P,float4(mul((float3x3)UNITY_MATRIX_V,rel),1));
+    o.n=UnityObjectToWorldNormal(i.normal);
     o.col=i.col;o.uv=i.uv;return o;
    }
    float d2(float3 v){return dot(v,v);}
@@ -34,13 +46,15 @@ Shader "FYP/Metro/Last service"
     float spec=pow(saturate(dot(H,N)),lerp(130,32,rough));
     return hue*(.17+saturate(dot(N,L))+spec*.94)/(2+d*.36);
    }
+   #include "MetroPlateInk.cginc"
    float4 frag(v2f i):SV_Target{
-    float3 p=i.p+float3(25000,0,0);
-    float3 v=_WorldSpaceCameraPos-i.p;
+    float2 dx=ddx(i.uv), dy=ddy(i.uv);
+    float3 p=i.p;
+    float3 v=i.view;
     float dist=length(v);v/=max(dist,.01);
     float3 n=normalize(i.n);n*=dot(v,n)<0?-1:1;
     float3 a=abs(n);float2 uv=a.y>.69?p.xz:a.x>a.z?p.zy:p.xy;
-    if(_Surface>.5){p=i.p-float3(-19,99,124);uv=p.zy;}
+    if(_Surface>.5)uv=p.zy;
     float tag=round(i.col.a*255);
     float3 col=i.col.rgb;
     float3 m=tex2D(_Wear,uv*.359).rgb;
@@ -51,7 +65,9 @@ Shader "FYP/Metro/Last service"
     float alpha=1;
     float3 add=0;
     float3 c1=float3(.38,1.06,.94),c2=float3(.68,.36,.97);
-    float pulse=_R03Alert*(.52+.48*sin(_Time.y*6));
+    // Keep the warning local to the lamps. The whole hall stays readable during pursuit.
+    float alertWave=sin(_Time.y*4.2);
+    float pulse=_R03Alert*(.52+.11*alertWave);
     float hall=p.z<21?1:0;
     float lz=hall>.5?3:23;
     float row=round((p.z-lz)/6);
@@ -100,13 +116,44 @@ Shader "FYP/Metro/Last service"
         add+=float3(.23,.18,.11)*exp(-abs(p.x+2)*1.06-abs(p.z-4.31)*1.1)*wet;
         col*=.77+.42*m.r;
     }
+    UNITY_BRANCH
     if(tag>=10){
         float id=tag-10;
         float2 xy=float2(fmod(id,8),7-floor(id/8));
-        col=tex2D(_MainTex,(xy+lerp(.008,.992,i.uv))/8).rgb;
-        col=sqrt(max(.0001,col))*(.89+.2*m.r);
+        float2 cell=float2(.125,.125);
+        // The backlit kiosk (0) and the small relay board (4) use high-contrast lettering.
+        // The relay board is also read diagonally from across the footbridge.
+        float minWidth=(id==0||id==4)?1.76:1.32;
+        float gradScale=(.984/8)*(id==4?1.25:1.);
+        float detail=(id==4 || id>60) ? 0. : SignWeight(dx*.984,dy*.984);
+        float2 local=lerp(.008,.992,i.uv);
+        UNITY_BRANCH
+        if(detail<1.) col=PlateInk((xy+local)*cell,xy*cell,cell,dx*gradScale,dy*gradScale,minWidth);
+        UNITY_BRANCH
+        if(detail>0.){
+            col=lerp(col,ServicePrint(id,local,dx*.984,dy*.984),detail);
+            m.r=lerp(m.r,.5,detail*.72);
+        }
+        // The bridge's existing single-sheet print has its own oblique filter.
+        UNITY_BRANCH
+        if(id==4 && _RelayPlate_TexelSize.z>256){
+            float2 tilePixels=_MainTex_TexelSize.zw*(.984/8);
+            float span=max(length(dx*tilePixels),length(dy*tilePixels));
+            detail=1.-smoothstep(.58,1.06,span);
+            float2 printUV=lerp(.008,.992,i.uv);
+            // Filter the fine print on a screen-space footprint, also at oblique angles.
+            float2 du=dx*1.04, dv=dy*1.04;
+            float2 gx=dx*1.88, gy=dy*1.88;
+            half3 crisp=tex2Dgrad(_RelayPlate,printUV-du-dv,gx,gy).rgb;
+            crisp+=tex2Dgrad(_RelayPlate,printUV+du-dv,gx,gy).rgb;
+            crisp+=tex2Dgrad(_RelayPlate,printUV-du+dv,gx,gy).rgb;
+            crisp+=tex2Dgrad(_RelayPlate,printUV+du+dv,gx,gy).rgb;
+            col=lerp(col,crisp*.25,detail);
+            m.r=lerp(m.r,.5,detail*.72);
+        }
+        col=sqrt(max(.0001,col))*(.93+.12*m.r);
         lit+=id==0?float3(.62,.74,.66):.26;
-        if(id==0)col*=.98+.045*cos(i.uv.x*310);
+        if(id==0)col*=.98+.028*cos(i.uv.x*310)*(1.-smoothstep(.9,3.14159,(abs(dx.x)+abs(dy.x))*310.));
     }
     float3 rgb=col*col*lit*ao+add*ao;
     if(tag==1)rgb=col*col*(1.16+grain*.21);
@@ -138,7 +185,8 @@ Shader "FYP/Metro/Last service"
         rgb=lerp(rgb,fog,mist);
         rgb+=tint*.067*exp(-d2(lamp)*.644);
         rgb*=1-pulse*.43;
-        rgb.r+=pulse*.071/(1+abs(dz));
+        rgb.r+=_R03Alert*(.037+.012*alertWave)/(1+abs(dz));
+        rgb.r+=_R03Alert*(.027+.024*alertWave)*exp(-d2(lamp)*.644);
     }
     return float4(max(0,rgb),alpha);
    }

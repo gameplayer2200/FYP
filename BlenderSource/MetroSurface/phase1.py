@@ -215,7 +215,8 @@ for x in [-70,0,70]:
 group('TapeDeck')
 for x in [-148,148]:panel((x,10,0),91,130,20,12,4,coal,Top)
 panel((0,139,12),436,249,136,34,12,teal,I,4)
-panel((0,139,47),441,249,47,37,6,metal,I,4)
+# Let the metal lip stand 1 mm proud on top and underneath the shell.
+panel((0,139,47),441,251,47,37,6,metal,I,4)
 panel((0,138,-39),442,247,48,35,8,cream,I,4)
 panel((0,138,-64),420,228,10,27,3,coal,I,4)
 panel((129,137,-68),136,215,7,22,2,teal,I,3)

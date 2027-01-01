@@ -280,12 +280,32 @@ component('SurveyorHead',eye)
 profile(eye,Z,[(-.322,.14),(-.3,.176),(-.279,.203),(-.223,.203),(-.206,.227),(-.19,.227),(-.171,.239),(.066,.239),(.09,.249),(.132,.249),(.153,.24),(.182,.229),(.202,.229),(.227,.217),(.247,.213)],[dark,obs,shell,obs,steel,core,shell,steel,soot,dark,shell,stripe,obs,dark],40)
 for z,r in [(-.272,.205),(-.256,.21),(-.24,.209),(-.125,.245),(-.087,.245),(.063,.245),(.146,.248),(.171,.24)]:
     ring(eye+Z*z,Z,r,.015,.009,core,32)
+# Sweep one stepped section per brow. The steel lip and enamel share the
+# seam at z=.206, with no overlapping skins or coincident internal caps.
+def armoured_brow(o,a,b,count):
+    section=[(.269,-.099),(.269,.206),(.248,.206),(.248,.238),
+             (.269,.238),(.282,.238),(.282,.206),(.282,-.099)]
+    finishes=[shell,steel,steel,steel,steel,steel,shell,shell]
+    n=len(section)
+    pts=[];faces=[];cols=[]
+    for i in range(count+1):
+        q=a+(b-a)*i/count
+        radial=cos(q)*X+sin(q)*Y
+        pts.extend(o+radial*r+Z*z for r,z in section)
+    for i in range(count):
+        for j,c in enumerate(finishes):
+            s=i*n+j;k=i*n+(j+1)%n
+            faces.append((s,k,k+n,s+n));cols.append(c)
+    for cap,c in [((0,1,6,7),shell),((1,2,3,4),steel),((1,4,5,6),steel)]:
+        faces.extend([cap[::-1],tuple(count*n+j for j in cap)])
+        cols.extend([c,c])
+    part(pts,faces,shell);hp.geom[hp.group][2][-len(cols):]=cols
+
 # Wrap-around armour brows separated by a thin central split and service ports.
 for i in [-1,1]:
     a,b=(.19,1.51) if i>0 else (1.63,pi-.19)
     arcstrip(eye+Z*.021,X,Y,.24,.275,.381,a,b,soot,10)
-    arcstrip(eye+Z*.06,X,Y,.269,.282,.318,a+.041,b-.041,shell,10)
-    arcstrip(eye+Z*.222,X,Y,.248,.282,.032,a+.041,b-.041,steel,10)
+    armoured_brow(eye,a+.041,b-.041,10)
     arcstrip(eye+Z*.236,X,Y,.246,.281,.012,a+.089,b-.089,obs,10)
     arcstrip(eye+Z*.242,X,Y,.255,.265,.012,a+.223,b-.223,signal,10)
     for k in range(5):

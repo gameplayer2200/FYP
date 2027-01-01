@@ -1,6 +1,6 @@
 """Print the Metro surface sign and enamel atlas. Run with Python + Pillow on Windows."""
 from pathlib import Path
-from PIL import Image, ImageFont, ImageDraw
+from PIL import Image, ImageFont, ImageDraw, ImageFilter
 import random
 import os
 
@@ -8,26 +8,55 @@ base = Path(__file__).resolve().parents[2] / "Assets/Art/Props/MetroSurface"
 base.mkdir(parents=True, exist_ok=True)
 face = Path(os.environ.get("WINDIR","C:/Windows")) / "Fonts" / "msyhbd.ttc"
 latin = face.parent / "arialbd.ttf"
-# Each 1024 x 192 row is a separate printed sign. Last 256 pixels hold paint samples.
+# station.py specifies UVs in this 2048 x 1024 grid, including the small
+# switchboard label in slot 6. Only the raster density changes.
+scale = 2
+sample = 4 * scale
 ink = "#E7F3E7"
 aqua = "#65E2DE"
 orange = "#FF9745"
 navy = "#0B1B25"
-paper = Image.new('RGB',(2048,1024),navy)
+paper = Image.new('RGB',(2048*scale,1024*scale),navy)
 pen = ImageDraw.Draw(paper)
 rng = random.Random(317)
 
+def pixels(rect):
+    x,y,r,b = rect
+    return x*scale,y*scale,(r+1)*scale-1,(b+1)*scale-1
+
 def box(rect,c):
-    pen.rectangle(rect,fill=c)
+    pen.rectangle(pixels(rect),fill=c)
+
+def print_mask(mask,x,y,c):
+    size = (mask.width*scale//sample,mask.height*scale//sample)
+    # Smooth just the printed coverage at high magnification. Paint chips,
+    # frame geometry and emissive controls retain their exact original edges.
+    coverage = mask.resize(size,Image.Resampling.LANCZOS).filter(ImageFilter.GaussianBlur(.55))
+    paper.paste(c,(x*scale,y*scale),coverage)
 
 def label(x,y,s,h,c=ink,font=face):
-    pen.text((x,y),s,fill=c,font=ImageFont.truetype(str(font),h),anchor='lt')
+    # Keep the original hinted baseline and pen advances. At larger sizes
+    # Arial's spacing changes enough to shift the last letters by several pixels.
+    ref = ImageFont.truetype(str(font),h)
+    outline = ref.font_variant(size=h*sample)
+    left,top,right,bottom = ref.getbbox(s,anchor='ls')
+    pad = 3
+    mask = Image.new('L',((right-left+2*pad)*sample,(bottom-top+2*pad)*sample))
+    draw = ImageDraw.Draw(mask)
+    for i,ch in enumerate(s):
+        advance = ref.getlength(s[:i+1])-ref.getlength(ch)
+        pos = (round((pad-left+advance)*sample),(pad-top)*sample)
+        draw.text(pos,ch,font=outline,anchor='ls',fill=255)
+    print_mask(mask,x+left-pad,y-pad,c)
 
 def arrow(x,y,d,c):
     pts = [(-14,45),(14,45),(14,-7),(35,14),(51,-2),(0,-53),(-51,-2),(-35,14),(-14,-7)]
     for _ in range(d):
         pts=[(-b,a) for a,b in pts]
-    pen.polygon([(x+a,y+b) for a,b in pts],fill=c)
+    mask = Image.new('L',(112*sample,112*sample))
+    mid = 56*sample+sample//2
+    ImageDraw.Draw(mask).polygon([(mid+a*sample,mid+b*sample) for a,b in pts],fill=255)
+    print_mask(mask,x-56,y-56,c)
 
 def sign(i,code,title,sub,d,col):
     u=(i%2)*1024
@@ -41,7 +70,7 @@ def sign(i,code,title,sub,d,col):
     box((u+842,v+36,u+845,v+166),"#557078")
     arrow(u+929,v+104,d,ink)
     for x in (u+6,u+1017):
-        pen.ellipse((x-2,v+94,x+2,v+98),fill="#627075")
+        pen.ellipse(pixels((x-2,v+94,x+2,v+98)),fill="#627075")
 
 sign(0,"02","上层检修","MAINTENANCE   /   2F",0,aqua)
 sign(1,"01","归途站台","PLATFORM   /   EXIT",0,aqua)
@@ -74,7 +103,7 @@ for i,(c,_) in enumerate(chips):
 emission = paper.copy()
 draw = ImageDraw.Draw(emission)
 for i,(_,c) in enumerate(chips):
-    draw.rectangle((i*166,768,i*166+165,1023),fill=c)
+    draw.rectangle(pixels((i*166,768,i*166+165,1023)),fill=c)
 paper.save(base/'MetroSurface.png')
 emission.save(base/'MetroSurfaceLight.png')
 

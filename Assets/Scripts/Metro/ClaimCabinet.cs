@@ -29,6 +29,7 @@ public sealed class ClaimCabinet : MonoBehaviour
         unit.Part("Housing", enamel);
         unit.door = unit.Part("Leaf", enamel).transform;
         unit.door.localPosition = Hinge;
+        MetroLockerDoors.FitLeaf(unit.door);
         unit.badge = unit.Part("Badge", enamel).transform;
         unit.shell = unit.Part("Noname", skin);
         unit.palm = unit.Part("Hand", skin);

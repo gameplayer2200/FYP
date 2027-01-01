@@ -113,7 +113,7 @@ public sealed class MetroServiceRobot : MonoBehaviour
         else if (hall.ticket && hall.ticket.activeSelf) hint = "站钟下的托盘里，有张零点发车的票。";
         else if (hall.meter && hall.meter.activeSelf) hint = "西侧泵房，两只红色阀轮之间，电表正在倒走。";
         else if (!hall.station.IsRestored) hint = "副闸已合。到南端主配电室测线，再合主闸。";
-        else hint = "供电已恢复。带上异常物，按过轨板的黄线回归途门。";
+        else hint = "供电已恢复。沿黄线内侧回归途门，横穿请走过轨板。";
         HintToast.Show("巡检记录 · " + hint, 5f);
     }
 }

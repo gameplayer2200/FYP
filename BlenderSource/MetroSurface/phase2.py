@@ -263,6 +263,13 @@ for y in range(5):box((0,2331+21*y,212),(131,11,7),metal)
 # Four linked vacuum-formed seats with independently stamped numbers. Seat top
 # lies on y=.45m; rear shells deliberately lean away from the moving heads.
 group('PassengerBench')
+def stepped_stud(p,r,a=-Z):
+    # A single stepped fastener with a recessed centre. Share the edges
+    # instead of stacking the socket and its backing discs on top of one another.
+    profile(p,a,[(-2,1.2*r),(1.5,1.2*r),(1.5,r),(4.3,r),(4.3,.62*r),(2.5,.56*r)],tin,10)
+    finish=geometry[current][2]
+    finish[-52:-32]=[coal]*20
+    finish[-1]=void
 panel((0,349,17),2509,82,166,26,5,blue)
 box((0,359,-66),(2498,11,3),rim)
 for x in (-935,0,935):
@@ -271,7 +278,7 @@ for x in (-935,0,935):
     hull((x,0,0),[(41,111,281,27,0,-45),(67,100,204,23,0,-32),
      (124,72,121,24,0,-18),(252,72,118,24,0,-12),(316,118,301,32,0,0)],teal,Top)
     panel((x,309,16),158,359,18,20,3,metal,Top)
-    for z in [-174,264]:stud((x,32,z),10,Y)
+    for z in [-174,264]:stepped_stud((x,32,z),10,Y)
     for s in [-1,1]:
         box((x+s*39,179,17),(6,118,68),blue)
         box((x+s*42,190,17),(4,47,33),orange)
@@ -280,7 +287,7 @@ for i,x in enumerate((-937.5,-312.5,312.5,937.5)):
     panel((x,438,2),574,400,24,53,6,teal,Top,3)
     panel((x,421,-211),537,43,8,9,1,petrol)
     for s in (-1,1):
-        stud((x+s*243,421,-216),7)
+        stepped_stud((x+s*243,421,-215),7)
         # Seat stays bend away from the seated body.
         hose([(x+s*208,374,129),(x+s*208,391,201),(x+s*208,461,238),
               (x+s*208,697,286),(x+s*208,741,282)],18,metal,10)
@@ -289,8 +296,8 @@ for i,x in enumerate((-937.5,-312.5,312.5,937.5)):
     panel((x,637,199),575,382,42,57,10,teal,a,4)
     for j in range(6):
         y=524+j*24
-        panel((x,y,173+(y-637)*.176),467,12,9,5,2,dark,a)
-    for xx in (x-222,x+222):stud((xx,761,200),9)
+        panel((x,y,175.7+(y-637)*.176),467,12,9,5,2,dark,a)
+    for xx in (x-222,x+222):stepped_stud((xx,761,200),9)
     panel((x,744,197),259,88,12,24,2,dark,a)
     text((x,750,187),'0'+str(i+1),49,126,white,a)
     panel((x,420,-217),95,32,5,8,1,brass)
@@ -300,7 +307,7 @@ for x in (-1243,1243):
     hose([(x,346,-65),(x,412,-139),(x,432,-188),(x,552,-177),
         (x,609,-119),(x,631,54),(x,613,159),(x,583,212),(x,369,218),(x,349,83)],18,tin,12)
     panel((x,633,-16),61,41,239,18,7,teal,tilt(5))
-    for z in (-96,66):stud((x,655-.087*(z+16),z),6,Y)
+    for z in (-96,66):stepped_stud((x,655-.087*(z+16),z),6,Y)
 # Corridor register. A circular direction drum turns through 360 degrees.
 group('LoopSign')
 panel((0,0,0),1570,460,138,55,11,teal,I,4)
@@ -461,8 +468,8 @@ for s in (-1,1):
                 vals.append(center+spin@V((w*cos(t)*(1+.052*sin(t)),y,z-l*sin(t))))
             rings.append(vals)
         sweep(rings,c)
-    shoeform([(0,0,52,129),(8,-2,56,132),(16,-2,56,132),(20,-2,53,128)],sole)
-    shoeform([(18,-1,55,129),(23,-1,53,127)],boot)
+    shoeform([(0,0,52,129),(8,-2,56,132),(16,-2,56,132),(19.5,-2,53,128)],sole)
+    shoeform([(18,-1,55,129),(24.5,-1,53,127)],boot)
     shoeform([(22,-1,52,128),(38,-1,53,125),(47,1,51,113),(56,19,50,95),
         (69,38,49,74),(88,48,45,59),(124,48,41,47)],shoe)
     for j in range(3):
@@ -502,16 +509,19 @@ for s in (-1,1):
           (19*s,329,-186)],2.1,piping,6)
     # Shoulder epaulets, a small enamel line badge, belt and brass buttons.
     panel((s*151,558,-61),91,42,9,10,2,wool,rot(-s*16)@Top)
-    stud((s*124,571,-62),7,Y)
+    stepped_stud((s*124,571,-62),7,Y)
     for j in range(3):
         cy=368-j*67
         pos=V((s*52,cy,-178+j*6))
-        tube(pos+Z*5,pos-Z*4,8,brassd,12)
-        ring(pos-Z*4,Z,8,2,2,brass,12)
+        # Spun rim and inset centre form one continuous surface.
+        profile(pos,-Z,[(-5,8),(4,8),(5.5,7.6),(5.5,6),(3.5,5.6)],brass,12)
+        geometry[current][2][-1]=brassd
     panel((s*107,285,-138),68,14,12,4,1,wool,yaw(-s*19)@rot(7*s))
-panel((-118,440,-179),59,24,8,6,2,brass,yaw(23)@rot(-5))
-panel((-118,440,-183),49,16,5,5,1,ink,yaw(23)@rot(-5))
-text((-118,440,-186),'00',11,25,white,yaw(23)@rot(-5))
+badge=V((-118,440,-179))
+badge_axis=yaw(23)@rot(-5)
+panel(badge,59,24,8,6,2,brass,badge_axis)
+panel(badge-badge_axis@Z*4,49,16,5,5,1,ink,badge_axis)
+text(badge-badge_axis@Z*8.4,'00',11,25,white,badge_axis)
 # Sleeves are lofted from elbow to the rounded shoulder, then down to the hands.
 for s in (-1,1):
     clothform([(202*s,235,-55,32,35),(204*s,259,-59,53,58),
@@ -546,8 +556,8 @@ clothform([(0,625,-148,34,42),(0,644,-151,52,62),(0,693,-150,76,84),
 for s in (-1,1):
     clothform([(s*81,686,-136,8,12),(s*84,698,-133,11,18),
         (s*87,725,-136,12,21),(s*84,738,-135,7,14)],wool,Y,10)
-    tube((s*93,716,-133),(s*99,716,-133),10,brassd,14)
-    ring((s*99,716,-133),X,11,4,3,brass,14)
+    profile((s*93,716,-133),X*s,[(0,10),(4,11),(8,11),(8,7),(5.5,6.5)],brass,14)
+    geometry[current][2][-1]=brassd
 # An oval rim and a deep inward taper rather than natural eyes.
 faceRows=[(0,630,-179,21,26),(0,641,-188,37,31),(0,666,-192,59,37),
           (0,705,-187,76,49),(0,740,-182,81,54),(0,764,-177,79,60),(0,783,-171,70,52)]
@@ -569,8 +579,8 @@ clothform([(0,756,-230,67,55),(0,761,-221,95,84),(0,768,-210,98,86),
            (0,778,-195,91,61)],boot,Y,30)
 hose([(96*cos(k*pi/18),765,-210-87*sin(k*pi/18)) for k in range(19)],2.7,blue)
 tube((0,795,-248),(0,795,-266),17,brass,20)
-tube((0,795,-265),(0,795,-267),14,ink,20)
-text((0,795,-268),'00',11,20,brass)
+tube((0,795,-264),(0,795,-268.5),14,ink,20)
+text((0,795,-270.5),'00',11,20,brass)
 # Convert the object-local loops to the station v2 mesh format. Each record
 # carries the finish in its colour alpha byte and reserves two atlas bytes.
 output.mkdir(parents=True,exist_ok=True)

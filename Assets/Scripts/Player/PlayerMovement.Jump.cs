@@ -132,7 +132,7 @@ public partial class PlayerMovement
             Vector3 input = Vector3.ClampMagnitude(new Vector3(h, 0f, v), 1f);
             bool moving = input.sqrMagnitude > 0.01f;
             bool sprintAllowed = BatterySystem.Instance == null || BatterySystem.Instance.SprintEnabled;
-            bool sprinting = moving && sprintAllowed && Input.GetKey(KeyCode.LeftShift);
+            bool sprinting = moving && sprintAllowed && SprintHeld();
 
             // 目标速度：有输入按方向走（冲刺 4 / 走 2），无输入则沿锁定方向
             Vector3 dir = moving ? transform.TransformDirection(input) : superJumpBoostDir;

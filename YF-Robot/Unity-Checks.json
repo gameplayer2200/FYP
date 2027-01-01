@@ -1,0 +1,482 @@
+{
+  "unityVersion": "2022.3.62f3c1",
+  "staticSceneAudit": "通过 · 静态检查，未开启场景或运行游戏\n21 场景，893 预制体。常规玩家 5/5，Metro 持久绑定 1/1，旧模型停用，玩家原始覆盖项 6/6 一致。地铁其余记录完全一致。\n主蒙皮第二材质槽正常，胸屏曲线 23/23。\nroot 369604176798443764，原组件、相机、提灯、动画及倒影源 一致。YF 子实例 1，Awake 安装点 存在。\n其余 906 个场景及预制体（含 NPC 和示例）额外玩家或 YF 直接引用 0。",
+  "motion": {
+    "clipSeconds": 2,
+    "rate": 2.5,
+    "seconds": 0.8,
+    "enter": [
+      0.03,
+      0.03,
+      0.03,
+      0.03,
+      0.03,
+      0.03,
+      0.03,
+      0.03,
+      0.03
+    ],
+    "exit": [
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95
+    ],
+    "states": 23,
+    "audio": 0.8
+  },
+  "metro": {
+    "scene": "Metro",
+    "player": "Player(Metro开发)",
+    "mode": "单世界，未绑定存档",
+    "liveKeys": "玩家实按，观察实际按键状态、角色控制器速度和 Animator 转场。采样在 EditorApplication.update，转场时间允许有一帧差。",
+    "inputBits": {
+      "F": 1,
+      "FDown": 2,
+      "W": 4,
+      "LeftShift": 8,
+      "C": 16,
+      "CDown": 32,
+      "gesturing": 64,
+      "sliding": 128
+    },
+    "peakSpeedMps": 11.99605,
+    "fovPeak": 63.79946,
+    "foleyPlaying": true,
+    "endFovDeg": 60,
+    "excerpt": [
+      "2.73s #15808 k=65 Idle v=0.00",
+      "2.83s #15816 k=65 Gesture v=0.00",
+      "2.89s #15820 k=64 Gesture v=0.00",
+      "6.01s #16085 k=0 Gesture v=0.00",
+      "6.72s #16134 k=12 Run v=-6.00",
+      "7.13s #16165 k=12 Run v=-3.38",
+      "7.36s #16183 k=12 Run v=-6.00",
+      "9.09s #16304 k=12 Run v=-5.92",
+      "9.94s #16344 k=156 Slide v=-7.76",
+      "10.09s #16355 k=140 Slide v=-11.16",
+      "10.72s #16403 k=12 Slide v=-5.99",
+      "10.73s #16404 k=12 Run v=-6.00",
+      "11.47s #16463 k=156 Slide v=-7.68",
+      "11.59s #16473 k=140 Slide v=-11.45",
+      "12.24s #16527 k=12 Slide v=-6.00",
+      "12.26s #16528 k=12 Run v=-6.00",
+      "13.14s #16602 k=156 Slide v=-8.90",
+      "13.31s #16618 k=140 Slide v=-10.56",
+      "13.91s #16669 k=12 Slide v=-6.00",
+      "13.92s #16670 k=12 Run v=-6.00",
+      "14.88s #16743 k=156 Slide v=-7.77",
+      "15.07s #16756 k=140 Slide v=-10.53",
+      "15.66s #16801 k=12 Slide v=-5.98",
+      "15.67s #16802 k=12 Run v=-5.98"
+    ],
+    "startedByTest": "在地铁关卡中单独设置动作起点，实际物理和自然恢复。按键另行实测。",
+    "trace": "ACTION_ONLY PASS phase=3 rawInput=UNTESTED scene=Metro gesture=True/1.000 pitch=56.7 runPeak=5.76 approach=1.615 slide=True/0.987 elapsed=0.791 minCC=1.100 travel=5.016 restoredPosition=True target=0.800s/5.017m slide200ms=2.141m peakCC=12.00m/s end=[0.791,0.804]s startToIdle=0.987s offToIdle=0.183s samples=54 maxGap=0.119s target200ms=2.141m deltaM=-0.001\n0.02s f7176 state Idle\n0.26s f7192 GestureAvailable passed; seeded gesture entry only\n0.38s f7200 state Gesture\n3.62s f7518 state Idle\n3.62s f7518 gesture recovered; feeding forward velocity, no keyboard input\n3.85s f7535 state 765711723\n4.03s f7548 state Run\n4.03s f7548 real Run and CC velocity 5.69; seeded slide entry only\n4.06s f7551 state Slide\n4.84s f7604 state 765711723\n5.01s f7618 state Idle",
+    "screenshots": [
+      "screenshots/unity/Metro-gesture.png",
+      "screenshots/unity/Metro-slide.png"
+    ]
+  },
+  "flatGround": {
+    "ok": true,
+    "duration": 0.8,
+    "released": 5.016667,
+    "sprint": 5.4666667,
+    "runs": [
+      {
+        "hz": 30,
+        "exit": 0,
+        "ticks": 24,
+        "contacts": 24,
+        "metres": 5.01667,
+        "target": 5.01667,
+        "peak": 11.97,
+        "endSpeed": 0.11,
+        "pass": true
+      },
+      {
+        "hz": 60,
+        "exit": 0,
+        "ticks": 48,
+        "contacts": 48,
+        "metres": 5.01618,
+        "target": 5.01667,
+        "peak": 11.992,
+        "endSpeed": 0.029,
+        "pass": true
+      },
+      {
+        "hz": 120,
+        "exit": 0,
+        "ticks": 96,
+        "contacts": 96,
+        "metres": 5.01619,
+        "target": 5.01667,
+        "peak": 11.998,
+        "endSpeed": 0.008,
+        "pass": true
+      },
+      {
+        "hz": 30,
+        "exit": 3,
+        "ticks": 24,
+        "contacts": 24,
+        "metres": 5.24166,
+        "target": 5.24167,
+        "peak": 11.97,
+        "endSpeed": 2.978,
+        "pass": true
+      },
+      {
+        "hz": 60,
+        "exit": 3,
+        "ticks": 48,
+        "contacts": 48,
+        "metres": 5.24167,
+        "target": 5.24167,
+        "peak": 11.992,
+        "endSpeed": 2.994,
+        "pass": true
+      },
+      {
+        "hz": 120,
+        "exit": 3,
+        "ticks": 96,
+        "contacts": 96,
+        "metres": 5.24168,
+        "target": 5.24167,
+        "peak": 11.998,
+        "endSpeed": 2.999,
+        "pass": true
+      },
+      {
+        "hz": 30,
+        "exit": 6,
+        "ticks": 24,
+        "contacts": 24,
+        "metres": 5.46667,
+        "target": 5.46667,
+        "peak": 11.97,
+        "endSpeed": 5.846,
+        "pass": true
+      },
+      {
+        "hz": 60,
+        "exit": 6,
+        "ticks": 48,
+        "contacts": 48,
+        "metres": 5.46667,
+        "target": 5.46667,
+        "peak": 11.992,
+        "endSpeed": 5.959,
+        "pass": true
+      },
+      {
+        "hz": 120,
+        "exit": 6,
+        "ticks": 96,
+        "contacts": 96,
+        "metres": 5.46667,
+        "target": 5.46667,
+        "peak": 11.998,
+        "endSpeed": 5.99,
+        "pass": true
+      }
+    ],
+    "wallGaps": {
+      "30": 1.42552376,
+      "60": 1.23989868,
+      "120": 1.14868164
+    },
+    "facts": {
+      "maxErrorsMm": {
+        "localBottom": 0,
+        "worldBottom": 0.0152587891,
+        "height": 0,
+        "path": 0.483036041
+      },
+      "maxAcceleration30True": 35.9999924,
+      "maxAcceleration30False": 36,
+      "maxAcceleration60True": 35.9999924,
+      "maxAcceleration60False": 36.0000076,
+      "maxAcceleration120True": 36.0000229,
+      "maxAcceleration120False": 36
+    },
+    "passed": 45,
+    "failed": [],
+    "scope": "Edit Mode. Explicit slide entry and exit speed, live AdvanceSlide + CharacterController.Move. No input events, Animator or level traversal."
+  },
+  "handOccupancy": {
+    "ok": true,
+    "samples": 642,
+    "restored": true,
+    "errors": []
+  },
+  "animator": {
+    "ok": true,
+    "previewClosed": true,
+    "hz": 60,
+    "samples": 1815,
+    "states": 23,
+    "directPlayOnly": [
+      "SitIdle",
+      "Dance"
+    ],
+    "events": [
+      "Idle@0 Walk@13 Run@41 Slide@56 Idle@103",
+      "Idle@0 Gesture@10 Idle@205",
+      "Idle@0 Backward@13 Idle@59",
+      "Idle@0 JumpStart@13 JumpLoop@67 JumpLand@95 Idle@160",
+      "Idle@0 Hit@7 Idle@31",
+      "Idle@0 Dead@9 GetUp@193 Idle@283",
+      "Idle@0 SpellEnter@7 SpellExit@36 Idle@67",
+      "Idle@0 CrouchIdle@13 CrouchWalk@23 CrouchIdle@33 Idle@43",
+      "Idle@0 Charging@17 Idle@51",
+      "Idle@0 TorchIdle@13 Idle@43",
+      "Idle@0 PickUp@10 Idle@59",
+      "Idle@0 Interact@13 Idle@122",
+      "Idle@0 Roll@10 Idle@94",
+      "Idle@0 SitIdle@4 Idle@107",
+      "Idle@0 Dance@4 Idle@71"
+    ],
+    "errors": [],
+    "warnings": [],
+    "rootDriftM": 0,
+    "rootTurnDeg": 0,
+    "slideDipM": 0.930062056,
+    "gestureWristTravelM": [
+      0.9140441,
+      0.975732
+    ],
+    "thumbDistalPivotMinM": 0.054711625,
+    "headYDeadAndRecoveredM": [
+      0.3365208,
+      1.71492827
+    ],
+    "slideExitNormalized": 0.958332956,
+    "gestureExitNormalized": 0.984999239
+  },
+  "screen": {
+    "ok": true,
+    "previewClosed": true,
+    "liveHz": 60,
+    "liveSteps": 1815,
+    "transitionFrames": 283,
+    "transitions": 36,
+    "states": 23,
+    "liveSamplesByState": {
+      "Idle": 488,
+      "Walk": 28,
+      "Run": 15,
+      "Slide": 47,
+      "Gesture": 195,
+      "Backward": 46,
+      "JumpStart": 54,
+      "JumpLoop": 28,
+      "JumpLand": 65,
+      "Hit": 24,
+      "Dead": 184,
+      "GetUp": 90,
+      "SpellEnter": 29,
+      "SpellExit": 31,
+      "CrouchIdle": 20,
+      "CrouchWalk": 10,
+      "Charging": 34,
+      "TorchIdle": 30,
+      "PickUp": 49,
+      "Interact": 109,
+      "Roll": 84,
+      "SitIdle": 103,
+      "Dance": 67
+    },
+    "fullClipSweepHz": 30,
+    "checkedClips": 23,
+    "directFrames": 1126,
+    "allFrames": 2956,
+    "materialKeys": 56,
+    "facesInClips": 16,
+    "facesSeen": [
+      "Face01",
+      "Face02",
+      "Face03",
+      "Face05",
+      "Face06",
+      "Face07",
+      "Face08",
+      "Face09",
+      "Face10",
+      "Face11",
+      "Face12",
+      "Face13",
+      "Face15",
+      "Face16",
+      "Face17",
+      "Face18"
+    ],
+    "missingOrInvalid": 0,
+    "hidden": 0,
+    "wrongMaterial": 0,
+    "oneTickKeyEdges": 18,
+    "badGeometry": 0,
+    "chestTravelM": 1.30090952,
+    "bezelErrorMm": 0.000260237575,
+    "screenDriftMm": 0.000368241221,
+    "probeFrames": 2956,
+    "probeSkinErrorMm": 0.000260237575,
+    "fullMeshBakes": 59,
+    "fullVsProbeMm": 0,
+    "frontOffsetMm": [
+      0.9297934,
+      0.930188954
+    ],
+    "worst": "SitIdle@56",
+    "badExamples": [],
+    "errors": [],
+    "warnings": [],
+    "events": [
+      "Idle@0 Walk@13 Run@41 Slide@56 Idle@103",
+      "Idle@0 Gesture@10 Idle@205",
+      "Idle@0 Backward@13 Idle@59",
+      "Idle@0 JumpStart@13 JumpLoop@67 JumpLand@95 Idle@160",
+      "Idle@0 Hit@7 Idle@31",
+      "Idle@0 Dead@9 GetUp@193 Idle@283",
+      "Idle@0 SpellEnter@7 SpellExit@36 Idle@67",
+      "Idle@0 CrouchIdle@13 CrouchWalk@23 CrouchIdle@33 Idle@43",
+      "Idle@0 Charging@17 Idle@51",
+      "Idle@0 TorchIdle@13 Idle@43",
+      "Idle@0 PickUp@10 Idle@59",
+      "Idle@0 Interact@13 Idle@122",
+      "Idle@0 Roll@10 Idle@94",
+      "Idle@0 SitIdle@4 Idle@107",
+      "Idle@0 Dance@4 Idle@71"
+    ]
+  },
+  "firstPerson": {
+    "ok": true,
+    "samples": 516,
+    "method": "Sampled Head + scaled .16 up / 0.28 forward, then PlayerMovement.View Y, tumble and slide limits; gesture pitch, no mouse input. FOV 60 vertical, 16:9, near 0.05. Static unobstructed view. No NPCs, world obstacles, environment sweep, shake or pod override.",
+    "gestureCoverage": 1,
+    "focus": [
+      {
+        "key": "Gesture",
+        "n": 101,
+        "rawEyeMM": [
+          1694,
+          1698
+        ],
+        "clamped": 0,
+        "hidden": 0,
+        "eyeMM": [
+          1694,
+          1698
+        ],
+        "maxXZmm": 326,
+        "lowerSoleMM": [
+          0,
+          0
+        ],
+        "bodyMinMM": 0,
+        "lc": 101,
+        "rc": 101,
+        "other": 0,
+        "air": 0,
+        "under": 0
+      },
+      {
+        "key": "Slide",
+        "n": 61,
+        "rawEyeMM": [
+          838,
+          1684
+        ],
+        "clamped": 0,
+        "hidden": 0,
+        "eyeMM": [
+          838,
+          1684
+        ],
+        "maxXZmm": 411,
+        "lowerSoleMM": [
+          0,
+          0
+        ],
+        "bodyMinMM": 0,
+        "lc": 43,
+        "rc": 58,
+        "other": 0,
+        "air": 0,
+        "under": 0
+      }
+    ],
+    "notes": [
+      "Idle eye exceeds radius by 53 mm",
+      "Walk eye exceeds radius by 74 mm",
+      "Run eye exceeds radius by 207 mm",
+      "Backward eye exceeds radius by 74 mm",
+      "JumpStart eye exceeds radius by 16 mm",
+      "JumpLoop eye exceeds radius by 19 mm",
+      "JumpLand eye exceeds radius by 186 mm",
+      "Charging eye exceeds radius by 52 mm",
+      "TorchIdle eye exceeds radius by 53 mm",
+      "PickUp eye exceeds radius by 129 mm",
+      "SpellEnter eye exceeds radius by 29 mm",
+      "SpellExit eye exceeds radius by 29 mm",
+      "Hit eye exceeds radius by 45 mm",
+      "Interact eye exceeds radius by 54 mm",
+      "Dance eye exceeds radius by 22 mm",
+      "Gesture eye exceeds radius by 26 mm",
+      "Slide eye exceeds radius by 111 mm"
+    ]
+  },
+  "poseScreenshots": [
+    {
+      "file": "screenshots/unity/front.png",
+      "state": "Idle",
+      "frame": 11,
+      "w": 800,
+      "h": 1024,
+      "msaa": 2,
+      "ssaa": "2x2",
+      "glyph": "Face01",
+      "screenErrorMM": 0.000123778329,
+      "bodyErrorMM": 0.000247668766
+    },
+    {
+      "file": "screenshots/unity/slide.png",
+      "state": "Slide",
+      "frame": 18,
+      "w": 1152,
+      "h": 720,
+      "msaa": 2,
+      "ssaa": "2x2",
+      "glyph": "Face10",
+      "screenErrorMM": 0.00011372818,
+      "bodyErrorMM": 0.000316803053
+    },
+    {
+      "file": "screenshots/unity/gesture-pov.png",
+      "state": "Gesture",
+      "frame": 52,
+      "w": 1152,
+      "h": 648,
+      "msaa": 2,
+      "ssaa": "2x2",
+      "glyph": "Face01",
+      "screenErrorMM": 0.0000298023224,
+      "bodyErrorMM": 0.000381655962
+    }
+  ],
+  "sourceRebuild": {
+    "mode": "在已打开的 Blender 制作场景选取 33 个动作，重新导出并和本次导入源做逐字节比对。",
+    "same": [
+      "motion.bin",
+      "geometry.bin",
+      "ao.bin",
+      "YF.yfmesh",
+      "YF.yfmotion"
+    ]
+  },
+  "unityConsoleAfterPlay": "Retrieved 0 log entries."
+}

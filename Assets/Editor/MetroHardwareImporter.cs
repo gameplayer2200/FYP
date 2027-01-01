@@ -40,7 +40,7 @@ public static class MetroHardwareImporter
         return m;
     }
 
-    static Mesh Target(string key, int count)
+    internal static Mesh Target(string key, int count)
     {
         string path = Folder + key + ".asset";
         var m = AssetDatabase.LoadAssetAtPath<Mesh>(path);
@@ -51,7 +51,7 @@ public static class MetroHardwareImporter
         return m;
     }
 
-    internal static Mesh LoadMesh(string path, string key)
+    internal static Mesh LoadMesh(string path, string key, bool transient = false)
     {
         using var f = new BinaryReader(File.OpenRead(path));
         int count = f.ReadInt32();
@@ -78,7 +78,7 @@ public static class MetroHardwareImporter
             }
             indices[j] = index;
         }
-        Mesh mesh = Target(key, points.Count);
+        Mesh mesh = transient ? new Mesh { name = key } : Target(key, points.Count);
         mesh.SetVertices(points);
         mesh.SetNormals(normals);
         mesh.SetColors(colors);

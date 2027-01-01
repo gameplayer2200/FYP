@@ -46,6 +46,8 @@ public sealed partial class NightTrainArt : MonoBehaviour
         if (enamel && enamel.sharedMaterial) {
             skin.SetTexture("_Wear",enamel.sharedMaterial.GetTexture("_Wear"));
             skin.mainTexture=enamel.sharedMaterial.mainTexture;
+            if(enamel.sharedMaterial.HasProperty("_SignPrint"))
+                skin.SetTexture("_SignPrint",enamel.sharedMaterial.GetTexture("_SignPrint"));
         }
         glass=new Material(skin) { name="03 · 逆雨车窗", renderQueue=(int)RenderQueue.Transparent };
         glass.SetInt("_Depth",0);

@@ -160,7 +160,7 @@ public static partial class MetroSceneDev
         if (old != null) UnityEngine.Object.DestroyImmediate(old.gameObject);
         // 归途门 (−46.24, 94.03, 133.87) 西侧 3.3m、与出生点齐平：安全岛西缘黄线 (x −50.15) 内 20cm，屏幕朝东对着安全岛。
         // 复电前按 E 得「游戏机没电」——出门第一分钟就埋下「回头再来」的钩子。
-        var pos = new Vector3(-49.45f, 94.03f, 139.5f);
+        var pos = new Vector3(-49.45f, 94.03f, 147.2f);
         var rot = Quaternion.Euler(0f, 90f, 0f);
         var host = Child(root, "街机");
         var inst = InstantiateModel("metro_arcade_cabinet.glb", host, pos, rot);

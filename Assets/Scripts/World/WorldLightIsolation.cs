@@ -408,4 +408,64 @@ public static class WorldLightIsolation
             if (kv.Value == layer) return true;
         return false;
     }
+
+    // Camera pre-cull also runs during the streamer's post-crossing quiet period.
+    private static Transform yfOwner;
+    private static SkinnedMeshRenderer yfShell;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void RegisterYFWorldLight()
+    {
+        yfOwner = null;
+        yfShell = null;
+        Camera.onPreCull -= SyncYFWorldLight;
+        Camera.onPreCull += SyncYFWorldLight;
+    }
+
+    private static void SyncYFWorldLight(Camera view)
+    {
+        if (!Application.isPlaying || !view || view.cameraType != CameraType.Game || view != PlayerRef.Camera) return;
+        var root = PlayerRef.Root;
+        var eye = PlayerRef.Camera;
+        if (!root || !eye) return;
+        if (yfOwner != root || !yfShell)
+        {
+            yfOwner = root;
+            var body = root.GetComponentInChildren<YFPlayerBody>();
+            yfShell = body ? body.shell : null;
+        }
+        if (!yfShell || yfShell.transform == root || !yfShell.transform.IsChildOf(root)) return;
+
+        // Always follow the player's location and real camera mask. A portal,
+        // warm-up camera or the arms camera must never select a different layer.
+        var home = root.gameObject.scene.name;
+        var world = WorldPresence.Current;
+        if (string.IsNullOrEmpty(world)) world = home;
+        int mask = eye.cullingMask;
+        int target = 0;
+        if (world == SplitFactoryScene)
+        {
+            // FactoryTimeSwap.ApplyViewMask uses bits 8 and 9. During a blocked
+            // shift the clock can advance before the body actually changes floor.
+            const int day = 8, night = 9;
+            bool seesDay = (mask & (1 << day)) != 0;
+            bool seesNight = (mask & (1 << night)) != 0;
+            if (seesDay != seesNight) target = seesNight ? night : day;
+            else if (seesDay) // both briefly visible during WarmLayer
+            {
+                int old = yfShell.gameObject.layer;
+                target = old == day || old == night ? old :
+                    (FactoryShift.Current == FactoryShift.Phase.Night ? night : day);
+            }
+        }
+        else if (world != home)
+        {
+            // Reuse the actual allocation, including dynamically assigned worlds.
+            // A directly launched Metro keeps its original unisolated lights.
+            int assigned;
+            if (layerOf.TryGetValue(world, out assigned) && (mask & (1 << assigned)) != 0)
+                target = assigned;
+        }
+        if (yfShell.gameObject.layer != target) yfShell.gameObject.layer = target;
+    }
 }

@@ -9,7 +9,8 @@ def blender(p): return (p[0],-p[2],p[1])
 def unity(p): return (p[0],p[2],-p[1])
 def rot(a=0):return Matrix.Rotation(radians(a),3,'Y')
 def rgb(c):return tuple(int(c[i:i+2],16)/255 for i in (0,2,4))
-bpy.ops.wm.read_factory_settings(use_empty=True)
+if not globals().get("KEEP_BLENDER_SCENE", False):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.scene.unit_settings.system='METRIC'
 random.seed(742)
 palette={}
@@ -82,7 +83,8 @@ def export(objects,folder):
         # Unity's binary importer preserves local pivots, flat faces and sign atlas IDs.
         with (folder/(name+'.bin')).open("wb") as out:
             out.write(struct.pack('<i',len(m.loop_triangles)*3))
-            mats=[(bytes.fromhex(s.name[:6]),int(s.name.split('_')[1])) for s in m.materials]
+            # Rebuilding in a populated .blend can add a ".001" material suffix.
+            mats=[(bytes.fromhex(s.name[:6]),int(s.name.split('_')[1].split('.')[0])) for s in m.materials]
             for tri in m.loop_triangles:
                 co,tag=mats[tri.material_index];normal=unity(tri.normal)
                 for j,i in zip(tri.loops,tri.vertices):

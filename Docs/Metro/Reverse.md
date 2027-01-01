@@ -2,29 +2,33 @@
 
 [打开画面审核页](Review03.html) · [返回站内索引](README.md) · [表站入口](../../Assets/Scenes/Metro.unity) · [里站场景](../../Assets/Scenes/MetroReverse.unity) · [可编辑 Blender 站体](../../BlenderSource/MetroReverse/Claims03.blend) · [独立腕部组件](../../BlenderSource/RepairKit/WristService.blend)
 
-表世界已经审核通过。保留原来的任意门、A/B 梯、检修机器人工位、测线、复电、复读磁带和五格收容。本次把 00 号门接到一条可选支线，前两张委托没有增加强制条件。新站不设直返实验室的任意门。
+[本轮实跑与同机位对比](../../Screenshots/MetroReversePass/Review.html) · [验证方法和已知边界](../../Screenshots/MetroReversePass/Checks.md)
+
+表站 00 号门连接可选支线「03 站台」。可随时从里站返回表站，再经归途门回到实验室。里站没有直返实验室的任意门。
 
 ## 试玩路线
 
-1. 从主菜单进入实验室，接单，穿门进 Metro。在 A 梯旁的站务窗口拿「零点回程票」。票可以随身携带，也可先交到实验室，以结算后的交付记录作为票根。扫描只能记入图鉴。详见[第一阶段](Field.md)。
+1. 从主菜单进入实验室，穿门进 Metro。在 A 梯旁的站务窗口拿「零点回程票」。票可以随身携带，也可先交到实验室，以结算后的交付记录作为票根。扫描只能记入图鉴。详见[第一阶段](Field.md)。
 2. 上层拿万用表、合副闸，回站台南端测线并接通主闸。在站务窗旁 00 号门或检票机按 E，核对时间、站台和持票人。同一趟往返无需重复验票。留一个物品格给红伞。
 3. 在玻璃亭前看取号纸，沿地线往里，穿过编号柜和行李转盘，踏上橙色廊桥。过轨左转，在风机旁读换线牌。沿廊道走到尽头，另一端楼梯下到检修道，折返开卷帘，从 00 号门返回表站。
 4. 在表站站钟下按记录拨 A 或 B 线。再次通过 00 号门，对照取号纸打开 09、17、20 号柜中的目标柜。回亭前按雨水流向解扣取伞。
-5. 听到警报后避开巡检车。V 撑伞挡住视线，收伞后留意水迹。对准绿灯避难柜按 E，等巡检灯熄灭，再按 E 或移动离开。沿 00 号门返回表站，经归途门撤回实验室，在收容台完成放入、合盖。计时归零后即使返回表站，归途门仍锁死。
+5. 听到警报后避开巡检车。V 撑伞挡住视线，收伞后留意水迹。对准绿灯避难柜按 E，等巡检灯熄灭，再按 E 或移动离开。沿 00 号门返回表站，经归途门撤回实验室，在收容台完成放入、合盖。层域不限时，归途门可按 E 开关。
 
 ## 设计与维护
 
 70% / 30% 以十个可辨认的地标和玩法区为设计口径，不是面积测量。站务窗、站钟、过轨口提供熟悉的方向。新空间由八角失物亭、行李转盘、编号柜区、避难柜、跨轨桥、风机廊道和卷帘检修道构成。
 
 - `WorldStreamer` 管理常驻与切换，五个世界在同一坐标空间。里站基点 (−25000, 0, 0)。表站新增对象集中在 `回程票_00` 下，归途门原坐标、门洞投影与穿行逻辑不变。正式入口为 MainMenu。里站没有额外玩家或相机。
-- `MetroBlackout.PlayerInZone` 只负责表站范围，`InMetroTrip` 用于同一次任务的撤离钟。表里往返不触发新进站。里站用 `MetroControl` 注册 E 键，不另读输入。`MetroReverse` 管换线、开柜、票根校验与切换。`RailInspector` 用站厅可见路径追击，受击走原电池系统。音效来自项目现有 Metro 文件。
+- `MetroBlackout.PlayerInZone` 只负责表站范围，`InMetroTrip` 同时覆盖里站。表里往返不触发新进站。里站用 `MetroControl` 注册 E 键，不另读输入。`MetroReverse` 管换线、开柜、票根校验与切换。`RailInspector` 用站厅可见路径追击，受击走原电池系统。音效来自项目现有 Metro 文件。
 - 读档保留图鉴与已结算进度。遵循项目原规则，临时谜题、未收容物和时钟不入档。里站 00 号门可无票退回，避免丢票困死。门内读档遇卷帘夹点会自动抬起卷帘。
 - 重建时从仓库根运行 Python 脚本 `BlenderSource/MetroReverse/plates.py`，需要 Pillow、NumPy 和 Windows 字体。用 Blender 5.3 后台运行同目录的 `claims.py`，保存 .blend 并导出到 `Library/MetroReverse`。在 Unity 单独打开已保存的 Metro，执行「FYP → 地铁 → 导入失物厅和检修桥」。这个步骤重建生成根及表站 00 号门，手工调整请放在生成根外。图形资源已随仓库保存，正常游玩无需运行这些工具。
 - 单独的 [WristService.fbx](../../Assets/Art/Props/FieldRepair/WristService.fbx) 仅入库。用 [wrist.py](../../BlenderSource/RepairKit/wrist.py) 在 Blender 中生成 27 个带局部轴心的拆件。含连接底座、密封圈、定转子、轴承、齿圈、三颗行星轮、输出法兰、滑轨、两组夹爪与衬垫、上下壳、四颗紧固件、电路板和线束。采用展开姿态，未接交互、未放进任何关卡。原表站检修机器人仍在工位。
 
 ![维修零件 Blender 爆炸图](../../Screenshots/MetroReverse/WristService.png)
 
-## Windows 验收与画面
+## 历史 Windows 版本验收与画面
+
+以下数据来自 2026 年 12 月 28 日的旧包。旧版的接单和限时撤离规则已移除，当前试玩按上方路线进行。
 
 [12 张图切换查看](Review03.html) · [实机进程记录](ReverseCheck.txt) · [已审核表站基线](Windows.md) · [表站原换乘厅](../../Screenshots/MetroInterchange/01-concourse.jpg) · [增加 00 号门后](../../Screenshots/MetroReverse/10-transfer.png)
 

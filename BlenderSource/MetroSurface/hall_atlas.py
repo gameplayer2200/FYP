@@ -1,8 +1,50 @@
 """Metro enamel/tile atlas. Python with Pillow and Windows system fonts."""
 from PIL import Image,ImageDraw,ImageFont
 from pathlib import Path
-import random,os,math
+import random,os,math,argparse
 out=Path(__file__).resolve().parents[2]/"Assets/Art/Props/MetroSurface"
+font=Path(os.environ['WINDIR'])/'Fonts'/'msyhbd.ttc'
+def txt(d,x,y,sz,s,c='#e8eee4'):d.text((x,y),s,font=ImageFont.truetype(str(font),sz),anchor='mm',fill=c)
+
+# In mesh order, IDs 24..31. The old atlas uses four columns and HallSigns uses two.
+signs=[('站务窗口','STATION OFFICE'),('02  上层检修','MAINTENANCE'),
+       ('调度室','CONTROL'),('03  南行通道','POWER ROOM'),
+       ('西侧泵房','PUMP ROOM'),('B  返回站台','PLATFORM'),
+       ('设备间','SERVICE'),('线路隔离','CAUTION')]
+accents=['#7ee9de','#7ee9de','#ff7164','#ffa035']
+
+def save_signs():
+ # Draw from the font outlines at twice the final size, one cell at a time.
+ k=8*2
+ atlas=Image.new('RGB',(4096,4096))
+ fonts={size:(ImageFont.truetype(str(font),size),ImageFont.truetype(str(font),size*k))
+        for size in (36,19)}
+ for i,(primary,secondary) in enumerate(signs):
+  cell=Image.new('RGB',(256*k,128*k),'#091922')
+  draw=ImageDraw.Draw(cell)
+  accent=accents[i%4]
+  draw.rectangle((5*k,5*k,251*k-1,123*k-1),outline=accent,width=4*k)
+  for line,y,size,ink in [(primary,46,36,'#e8eee4'),(secondary,93,19,accent)]:
+   # A larger font has different hinted advances. Preserve the original
+   # middle anchor, baseline and per-glyph advances in the 256x128 grid.
+   source,outline=fonts[size]
+   mx,my=source.getbbox(line,anchor='mm')[:2]
+   lx,ly=source.getbbox(line,anchor='ls')[:2]
+   x0,baseline=128+mx-lx,y+my-ly
+   for j,ch in enumerate(line):
+    offset=source.getlength(line[:j+1])-source.getlength(ch)
+    draw.text((round((x0+offset)*k),baseline*k),ch,font=outline,anchor='ls',fill=ink)
+  # Area averaging preserves solid colours and the exact integer frame edges.
+  atlas.paste(cell.resize((2048,1024),Image.Resampling.BOX),((i%2)*2048,(i//2)*1024))
+ atlas.save(out/'HallSigns.png')
+
+if __name__=='__main__':
+ parser=argparse.ArgumentParser(description=__doc__)
+ parser.add_argument('--signs-only', action='store_true',help='Write only HallSigns.png')
+ args=parser.parse_args()
+ save_signs()
+ if args.signs_only:raise SystemExit(0)
+
 rng=random.Random(1307)
 im=Image.new('RGB',(1024,1024)); light=im.copy()
 # Each paint is a 128px tile. Secondary shade controls visibility on backup power.
@@ -32,12 +74,10 @@ for i,(a,b) in enumerate(chips):
    for j in range(30):
     xx=x+rng.randrange(118);yy=y+rng.randrange(100)
     d.rectangle((xx,yy,xx+rng.randint(1,7),yy+rng.randint(1,22)),scale(p,int(lv*rng.randrange(-10,8))))
-font=Path(os.environ['WINDIR'])/'Fonts'/'msyhbd.ttc'
-def txt(d,x,y,sz,s,c='#e8eee4'):d.text((x,y),s,font=ImageFont.truetype(str(font),sz),anchor='mm',fill=c)
 d=ImageDraw.Draw(im)
-for i,(a,b) in enumerate([('站务窗口','STATION OFFICE'),('02  上层检修','MAINTENANCE'),('调度室','CONTROL'),('03  南行通道','POWER ROOM'),('西侧泵房','PUMP ROOM'),('B  返回站台','PLATFORM'),('设备间','SERVICE'),('线路隔离','CAUTION')]):
+for i,(a,b) in enumerate(signs):
  x=(i%4)*256;y=384+i//4*128
- col=['#7ee9de','#7ee9de','#ff7164','#ffa035'][i%4]
+ col=accents[i%4]
  d.rectangle((x,y,x+255,y+127),'#091922'); d.rectangle((x+5,y+5,x+250,y+122),outline=col,width=4)
  txt(d,x+128,y+46,36,a);txt(d,x+128,y+93,19,b,col)
 # clock, faceplate, stamped ticket, rotary dial

@@ -4,10 +4,10 @@ using UnityEngine;
 
 /// <summary>
 /// Metro「轨道规则」（World）：把隧道地表分成三类——轨排、过轨板 / 绝缘检修区、其余（安全岛 / 走道 / 站台）。
-/// 三条规则共用同一套脚点判定（矩形区域，不用触发体，省物理开销也方便测试）：
+/// 四条规则共用同一套脚点判定（世界坐标矩形）。
 ///   1. <b>黄线规则</b>（复明前）：幽灵进站的峰值那几秒站在轨排上会被风压掀退，第一次只掀不罚；
 ///   2. <b>复电轨排</b>（复明后）：轨排带电，踩上去扣电并弹回，过轨板与绝缘检修区安全；
-///   3. <b>末班进站</b>（冲刺段）：轨排伤害加倍，过轨板与检修区一起失效。
+///   3. <b>末班进站</b>（冲刺段）：只提高裸轨电击，过轨板、检修区、车厢和临时接地始终安全。
 ///   4. <b>钟走轨活</b>（03:15 报时峰值，MetroClockAnomaly 驱动）：报时 9 s 内站厅段轨排「活」一次，
 ///      首次只掀不罚（独立 chimeTaught，不吃掉幽灵进站的教学），之后掀退 + 由 MetroClockAnomaly 施加失步惩罚。
 /// 伤害 = <see cref="BatterySystem.Drain"/> + 镜头震动 + 张力，冷却内不重复；
@@ -26,9 +26,10 @@ public class MetroTrackHazard : MonoBehaviour
         /// <summary>轨排专用的两个安全道中心 x（被掀退时朝更近的那个方向推）。</summary>
         public float safeXLeft, safeXRight;
 
-        public bool Contains(Vector3 p)
+        public bool Contains(Vector3 p, float edge = 0f)
         {
-            return p.x >= xMin && p.x <= xMax && p.z >= zMin && p.z <= zMax;
+            return p.x >= xMin - edge && p.x <= xMax + edge
+                && p.z >= zMin - edge && p.z <= zMax + edge;
         }
     }
 
@@ -51,21 +52,21 @@ public class MetroTrackHazard : MonoBehaviour
     [SerializeField] private string arrivalHitText = "风压把你掀翻在轨道上。（电量 -25）";
 
     [Header("复电轨排")]
-    [SerializeField] private float railDrain = 15f;
+    [SerializeField] private float railDrain = 8f;
     [SerializeField] private float railPush = 1.2f;
     [SerializeField] private float railCooldown = 2f;
-    [SerializeField] private string railText = "轨排带电！（电量 -15）过轨要走板子。";
+    [SerializeField] private string railText = "轨排带电！请走过轨板。";
     [Header("复电预警")]
     [Tooltip("合闸瞬间给一次预警（设计稿 gameplay-v2 §4.2「合闸瞬间提示」），不等玩家踩轨才教")]
-    [SerializeField] private string railLiveText = "轨排已带电——过轨走板子；拍信号继电柱可让附近钢轨短路 15 秒。";
+    [SerializeField] private string railLiveText = "两侧轨排已通电。沿黄线内侧行走，横穿请走过轨板。";
     [Tooltip("延后这么久再弹：合闸那条「电闸合上」提示条同一帧先占屏，提示条是单槽、新的盖旧的")]
     [SerializeField] private float railLiveHintDelay = 2.6f;
 
     [Header("末班进站")]
-    [SerializeField] private float surgeDrain = 40f;
+    [SerializeField] private float surgeDrain = 12f;
     [SerializeField] private float surgePush = 3f;
     [SerializeField] private float surgeCooldown = 3f;
-    [SerializeField] private string surgeText = "轨道在尖啸——快离开轨排！（电量 -40）";
+    [SerializeField] private string surgeText = "末班车进站！退回黄线内或走过轨板。";
 
     [Header("钟走轨活（03:15 报时峰值；MetroClockAnomaly 驱动）")]
     [Tooltip("站厅段的 z 范围：报时期间只有这一段的轨排会「活」（提案 §5.2：站厅轨排）。过轨板 / 检修区 / 接地保护内仍安全。")]
@@ -158,14 +159,19 @@ public class MetroTrackHazard : MonoBehaviour
         return false;
     }
 
+    // Permanent insulation is checked before peak events. Give a little leeway at
+    // the edge where the capsule still has a foot on the bevel of a crossing.
+    const float PadEdge = .12f;
+
     public bool OnPad(Vector3 p)
     {
         if (pads == null) return false;
-        for (int i = 0; i < pads.Length; i++) if (pads[i] != null && pads[i].Contains(p)) return true;
+        foreach (var pad in pads)
+            if (pad != null && pad.Contains(p, PadEdge)) return true;
         return false;
     }
 
-    /// <summary>该点此刻是否处在临时接地短路保护区内（过轨免罚，末班进站期间仍无效）。</summary>
+    /// <summary>该点是否处在继电柱的临时接地保护区内。</summary>
     public bool IsGroundedAt(Vector3 p)
     {
         for (int i = 0; i < activeGroundZones.Count; i++)
@@ -209,16 +215,10 @@ public class MetroTrackHazard : MonoBehaviour
         }
     }
 
-    /// <summary>此刻站在这里会不会挨打：末班进站时过轨板与接地均失效，否则过轨板 / 检修区 / 接地保护区算安全。</summary>
-    public bool InDanger(Vector3 p)
-    {
-        if (!OnTrack(p)) return false;
-        if (IsSurging) return true;
-        if (OnPad(p)) return false;
-        return !IsGroundedAt(p);
-    }
+    /// <summary>先排除绝缘面与有效接地，再由 Update 决定裸轨的风险类型。</summary>
+    public bool InDanger(Vector3 p) => OnTrack(p) && !OnPad(p) && !IsGroundedAt(p);
 
-    /// <summary>末班进站演出期间调用：轨排加倍、过轨板失效。</summary>
+    /// <summary>末班进站只改变裸轨上的电击强度。</summary>
     public void SetSurging(bool on) { IsSurging = on; }
 
     /// <summary>测试驱动：直接进入 / 退出幽灵进站峰值。</summary>
@@ -255,7 +255,7 @@ public class MetroTrackHazard : MonoBehaviour
 
         if (IsSurging)
         {
-            Hit(surgeDrain, surgePush, surgeCooldown, surgeText, 0.22f, "surge");
+            Hit(surgeDrain, surgePush, surgeCooldown, $"{surgeText}（电量 -{surgeDrain:0.#}）", 0.22f, "surge");
             return;
         }
 
@@ -307,7 +307,7 @@ public class MetroTrackHazard : MonoBehaviour
             return;
         }
 
-        if (IsLive) Hit(railDrain, railPush, railCooldown, railText, 0.10f, "rail");
+        if (IsLive) Hit(railDrain, railPush, railCooldown, $"{railText}（电量 -{railDrain:0.#}）", 0.10f, "rail");
     }
 
     private void Hit(float drain, float push, float cd, string text, float tension, string ev)

@@ -115,13 +115,15 @@ public sealed class MetroReverse : MonoBehaviour
             if (relay && relay.clip) relay.Play();
         }
         if(Released) {
-            latch.localRotation=Quaternion.RotateTowards(latch.localRotation,Quaternion.Euler(0,81,0),Time.deltaTime*108);
+            if (latch.localEulerAngles.y < 81f)
+                MetroLockerDoors.Turn(latch, Mathf.MoveTowards(latch.localEulerAngles.y, 81, Time.deltaTime*108));
             pane.localScale=Vector3.MoveTowards(pane.localScale,new Vector3(1,.01f,1),Time.deltaTime*1.41f);
             pane.localPosition=Vector3.up*(1-pane.localScale.y)*2.872f;
         }
         if(!Collected) {
             float f = Mathf.Repeat(Time.time*1.35f,1);
-            ripple.localScale=new Vector3(.56f+f*.47f,2.25f-f*1.88f,.56f+f*.47f);
+            // 水滴上缘在伞尖下方，最宽的水环也在展示玻璃内侧。
+            ripple.localScale=new Vector3(.56f+f*.47f,Mathf.Lerp(.96f,.37f,f),.56f+f*.47f);
         }
         if (warning>0) {
             warning-=Time.deltaTime;
@@ -268,11 +270,12 @@ public sealed class MetroReverse : MonoBehaviour
             else
             {
                 angle = Mathf.SmoothStep(0, 79, Mathf.Min(t, duration-t) / .42f);
-                if (angle > 68) doors.DrawEcho(door, umbrella, dropped, t);
             }
-            door.localRotation = Quaternion.Euler(0, angle, 0);
+            MetroLockerDoors.Turn(door, angle);
+            if (!knocks && door.localEulerAngles.y > 68) doors.DrawEcho(door, umbrella, dropped, t);
             yield return null;
         }
+        while (Below && !MetroLockerDoors.Turn(door, 0)) yield return null;
         door.localRotation = Quaternion.identity;
         echoing = false;
         cabinetReady = Time.time + .65f;

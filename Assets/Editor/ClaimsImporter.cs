@@ -32,6 +32,13 @@ public static class ClaimsImporter
         m.shader=shader;
         m.mainTexture=AssetDatabase.LoadAssetAtPath<Texture2D>(Art+"Plates.png");
         m.SetTexture("_Wear",AssetDatabase.LoadAssetAtPath<Texture2D>(Art+"Wear.png"));
+        if(!glass)
+        {
+            var signs=AssetDatabase.LoadAssetAtPath<Texture2D>(Art+"ServiceSigns.png");
+            if(!signs) throw new InvalidOperationException("Missing MetroReverse/ServiceSigns.png");
+            m.SetTexture("_SignPrint",signs);
+        }
+        if(label=="NightShift") m.SetTexture("_RelayPlate",AssetDatabase.LoadAssetAtPath<Texture2D>(Art+"RelayPlate.png"));
         m.SetFloat("_Depth",glass?0:1);
         m.SetFloat("_Surface",surface?1:0);
         m.SetFloat("_Pane",glass?1:0);
@@ -77,6 +84,14 @@ public static class ClaimsImporter
         r.shadowCastingMode=ShadowCastingMode.Off;r.receiveShadows=false;
         return g;
     }
+    // Include protruding handles and the shutter lip, even after a rebuild.
+    static void FitBody(GameObject panel)
+    {
+        var bounds=panel.GetComponent<MeshFilter>().sharedMesh.bounds;
+        var body=panel.AddComponent<BoxCollider>();
+        body.center=bounds.center;
+        body.size=bounds.size;
+    }
     static void Key(Transform t,K kind,string label,float x,float y,float z)
     {
         var g=Child(t,kind.ToString(),new Vector3(x,y,z));
@@ -99,6 +114,13 @@ public static class ClaimsImporter
         if(Application.isPlaying || surface.path!="Assets/Scenes/Metro.unity" || surface.isDirty ||
             SceneManager.sceneCount!=1)throw new InvalidOperationException("Start from clean Metro only.");
         var spec=JsonUtility.FromJson<Data>(File.ReadAllText(Cache+"manifest.json"));
+        var plates=(TextureImporter)AssetImporter.GetAtPath(Art+"Plates.png");
+        if(!plates.mipmapEnabled || plates.filterMode!=FilterMode.Trilinear)
+        {
+            plates.mipmapEnabled=true;
+            plates.filterMode=FilterMode.Trilinear;
+            plates.SaveAndReimport();
+        }
         var noise=(TextureImporter)AssetImporter.GetAtPath(Art+"Wear.png");
         if(noise.sRGBTexture){noise.sRGBTexture=false;noise.SaveAndReimport();}
         var paint=Mat("NightShift");var glass=Mat("OfficeWindow",true);var exterior=Mat("DayShift",false,true);
@@ -128,8 +150,9 @@ public static class ClaimsImporter
                 c.transform.localRotation=Quaternion.Euler(b.r,b.a,0);
                 c.AddComponent<BoxCollider>().size=new Vector3(b.w,b.h,b.d);
             }
+            FitBody(map["Portal00"]);
             m.shutter=map["RollingGate"].transform;
-            m.shutter.gameObject.AddComponent<BoxCollider>().size=new Vector3(3,3,.24f);
+            FitBody(m.shutter.gameObject);
             m.latch=map["Latch17"].transform;
             m.pane=map["FrontGlass"].transform;
             m.ripple=map["Droplet"].transform;
@@ -166,8 +189,8 @@ public static class ClaimsImporter
         var gate=new GameObject(Endpoint).transform;
         gate.position=new Vector3(-19.33f,99.03f,124.2f);
         var door=Model(gate,meshes["Portal00"],exterior,Vector3.zero,90);
-        var body=door.AddComponent<BoxCollider>();body.size=new Vector3(2,2.88f,.33f);body.center=new Vector3(0,1.44f,0);
-        Model(gate,meshes["Selector"],exterior,new Vector3(-.335f,1.426f,3.8f),90);
+        FitBody(door);
+        FitBody(Model(gate,meshes["Selector"],exterior,new Vector3(-.335f,1.426f,3.8f),90));
         Key(gate,K.Inbound,"00 号门 · 零点回程票",-.32f,1.242f,0);
         Key(gate,K.SwitchA,"站钟调度 · A 线",-.592f,1.344f,3.958f);
         Key(gate,K.SwitchB,"站钟调度 · B 线",-.592f,1.344f,3.642f);

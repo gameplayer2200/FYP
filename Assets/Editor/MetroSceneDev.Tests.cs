@@ -205,7 +205,7 @@ public static partial class MetroSceneDev
     // PlayerInZone 是假值、不发事件）；真实上升沿没发出来时退回取委托字段直调，并在输出里注明（via）。
     // 全部同步驱动、无跨调用状态（段别由现场状态推出），照 PT_Hazards 的写法。
 
-    /// <summary>Metro 安全岛脚点（黄线内、不踩轨排：末班进站期间轨排是加倍档，踩上去会被掀退扣电）。</summary>
+    /// <summary>Metro 安全岛脚点（黄线内，远离裸轨）。</summary>
     private static Vector3 RushIslandPoint() { return new Vector3(-47.5f, 94.2f, 100f); }
 
     /// <summary>反射驱动一次私有 Update，不依赖帧序（照 PT_Hazards 同步驱动）。</summary>

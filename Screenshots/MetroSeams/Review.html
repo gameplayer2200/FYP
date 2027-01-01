@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Metro · 调度室与站内接缝复测</title>
+<style>
+:root{color-scheme:dark;--bg:#0c1114;--ink:#e2ebed;--muted:#9bb0b7;--line:#304047;--accent:#79e4dd;--sample:#ff956a}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1350px;padding:26px clamp(14px,3vw,40px) 44px;background:var(--bg);font:15px/1.6 "Microsoft YaHei",system-ui,sans-serif;color:var(--ink)}
+@media(min-width:840px){body{max-width:clamp(850px,calc(177.78svh - 376px + 6vw),1350px)}}
+header,.tools,.rail,footer,.markers,.info{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.tools,footer,.info{justify-content:space-between}
+header{padding-bottom:14px;border-bottom:1px solid var(--line)}
+header b{font:bold 16px/1.2 Consolas,monospace;letter-spacing:1.2px;color:var(--accent)}
+header small,footer,output,.sub{color:var(--muted);font-size:13px}
+h1{font-size:clamp(20px,3.5vw,31px);line-height:1.35;margin:0;font-weight:650}
+p{margin:.4rem 0}
+.tools{margin:20px 0 14px}
+button,select,a{font:inherit;color:inherit}
+select,button{border:1px solid var(--line);background:#152027;color:var(--ink);cursor:pointer;border-radius:4px;line-height:1.6;min-height:40px;padding:7px 13px}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid white;outline-offset:3px}
+button:hover,select:hover{border-color:var(--accent)}
+button[aria-pressed=true]{color:#052f32;background:var(--accent);border-color:var(--accent);font-weight:700}
+button[data-mode=old][aria-pressed=true]{color:#301309;background:var(--sample);border-color:var(--sample)}
+.controls{display:flex;gap:5px;flex-wrap:wrap}
+section{position:relative;background:black;aspect-ratio:16/9;overflow:hidden;border:1px solid var(--line)}
+#canvas,#canvas img{position:absolute;inset:0;width:100%;height:100%}
+#canvas img{display:block;object-fit:contain}
+#canvas{transform-origin:55% 58%}
+#canvas.zoom{transform:scale(1.87)}
+#old{clip-path:inset(0 100% 0 0)}
+#cut{position:absolute;height:100%;width:2px;left:50%;top:0;background:white;cursor:ew-resize;box-shadow:0 0 4px black}
+#cut:before{content:"↔";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:18px;height:34px;width:34px;background:white;color:black;text-align:center;line-height:32px;font-weight:bold}
+#drag{margin:0;opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:ew-resize}
+section:focus-within{border-color:var(--accent)}
+.badge{position:absolute;left:10px;top:10px;background:#0c1114e6;color:var(--accent);border-left:3px solid currentColor;padding:4px 9px;font-size:12px;pointer-events:none}
+#was{color:var(--sample)}
+#now{left:auto;right:10px;border-left:0;border-right:3px solid currentColor}
+[hidden]{display:none!important}
+.rail{background:#131e24;padding:14px 17px;border:1px solid var(--line);border-top:0}
+.rail input{accent-color:var(--accent);flex:1;min-width:88px;height:22px}
+.rail label{font-weight:600}
+.rail button{min-height:34px;padding:3px 10px}
+output{font-variant-numeric:tabular-nums;min-width:6em;text-align:center}
+.info{margin:12px 0 20px}
+a{color:var(--accent);text-underline-offset:4px}
+.markers{gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:13px 0 16px;align-items:flex-start}
+.markers div{flex:1;padding-right:20px;min-width:150px}
+.markers strong{color:var(--accent);font:600 clamp(18px,2.5vw,25px)/1.4 Consolas,monospace;display:block;margin-top:5px}
+.markers span{color:var(--muted);font-size:13px}
+footer{margin-top:16px;gap:6px}footer p{max-width:950px}
+@media(max-width:680px){.controls{flex:1 1 auto}.controls button{font-size:14px;padding:6px 10px}.rail{padding:12px 9px;gap:6px}.rail label{flex-basis:100%}output{font-size:12px}.markers{gap:10px}select{width:100%}.info{font-size:14px}header small{font-size:12px}}
+</style>
+</head>
+<body>
+<header><b>THE BEYOND &nbsp; / &nbsp; METRO</b><small>Unity Play 实拍 · 2026.12.31</small></header>
+<div class="tools">
+<h1>站内接缝复测</h1>
+<select id="area" aria-label="选择查看位置"></select>
+<div class="controls" role="group" aria-label="对比方式">
+<button data-mode="new" aria-pressed="true">修复后</button>
+<button data-mode="split" aria-pressed="false">左右对照</button>
+<button data-mode="old" aria-pressed="false">修复前</button>
+<button id="zoom" aria-pressed="false">放大门口</button>
+</div>
+</div>
+<section aria-label="同机位画面对照">
+<div id="canvas"><img id="nowImage" src="After/Control.png" alt="修复后的调度室"><img id="old" src="Before/Control.png" alt="原调度室"></div>
+<div id="cut" hidden></div>
+<input id="drag" type="range" min="0" max="100" value="50" aria-label="拖动调整分界" hidden>
+<span class="badge" id="was" hidden>修复前</span><span class="badge" id="now">修复后</span>
+</section>
+<div class="rail" id="move">
+<label for="step">门前横移</label><button id="prev" aria-label="向左移动一帧">←</button>
+<input type="range" id="step" min="0" max="16" value="8" step="1" aria-label="横移镜头">
+<button id="next" aria-label="向右移动一帧">→</button><output id="index" for="step">09 / 17</output>
+</div>
+<div class="info"><div><p id="note">观察调度室左门框和横穿地砖的灰条。</p><p id="hint" class="sub">旧版含闪烁。原图按需显示，不会自动播放。</p></div><a id="still" href="After/Control.png" target="_blank" rel="noopener">查看修复后原图 ↗</a></div>
+<div class="markers">
+<div><span>近景门框 · 反复跳变点</span><strong>2,507 → 0</strong></div>
+<div><span>近景地砖 · 反复跳变点</span><strong>468 → 0</strong></div>
+<div><span>换乘厅 · 可见叠面候选</span><strong>1,902 → 0</strong></div>
+<div><span>三座过轨板 · 安全落点</span><strong>5,733 / 5,733</strong></div>
+</div>
+<footer><p>门前横移 70 厘米，记录 17 个位置。按画面中的同一处实物比较连续亮度变化，统计只覆盖指定位置。几何复核覆盖 7 个建筑网格和 778 个采样视点。</p><a href="Checks.txt">复测方法和范围 ↗</a></footer>
+<script>
+const places=[
+['Control','01　调度室近景','沿滑杆移动视点，查看门牌右侧的立边和横穿门口的地面。'],
+['East','02　检修工位外','从检修机器人一侧看过去，二楼地面连续铺到调度室内。'],
+['West','03　调度室西门','对面入口使用相同的单面金属包边。'],
+['SwitchA','04　楼梯平台','上层地砖和最后一级台阶分开收口。'],
+['PumpWall','05　泵房转角','隔墙端面只保留一层可见表面。'],
+['TechSill','06　设备间门槛','门槛接缝用薄钢压条收口，原先横在门口的木板已移开。'],
+['Wood','07　设备间通路','保留靠侧边的三块木板，清出原来交叠的通路。'],
+['Wall65','08　隧道墙缝','短节端面与下一段轮廓对齐，泵房开口与原碰撞不变。'],
+['Stripe','09　站台黄线','黄线和磨损痕迹分别占用各自的表面。'],
+['TrainJamb','10　尾节车门','修整门框、内衬和把手附近的接缝，保留原车门开合。']
+]
+const el=id=>document.getElementById(id)
+const modes=[...document.querySelectorAll('[data-mode]')]
+let mode='new',magnified=false,version=0
+places.forEach((p,i)=>el('area').add(new Option(p[1],i)))
+function split(){
+ const x=mode==='split'?Number(el('drag').value):mode==='old'?100:0
+ const local=magnified?(x-55)/1.87+55:x
+ el('old').style.clipPath='inset(0 '+(100-local)+'% 0 0)'
+ el('old').style.visibility=mode==='new'?'hidden':'visible'
+ el('was').hidden=mode==='new';el('now').hidden=mode==='old'
+ el('drag').hidden=el('cut').hidden=mode!=='split'
+ el('cut').style.left=x+'%'
+}
+function paint(){
+ const id=Number(el('area').value), [key,title,note]=places[id],i=Number(el('step').value)
+ const suffix=id<=1?'.png':'.webp'
+ const path=id===0?'Step'+String(i).padStart(2,'0')+'.webp':key+suffix
+ const ticket=++version
+ el('move').hidden=id!==0
+ el('zoom').hidden=id>1
+ el('index').textContent=String(i+1).padStart(2,'0')+' / 17'
+ el('note').textContent=note
+ el('still').href='After/'+key+suffix
+ el('canvas').classList.toggle('zoom',magnified)
+ el('zoom').setAttribute('aria-pressed',String(magnified))
+ el('zoom').textContent=magnified?'完整视野':'放大门口'
+ modes.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===mode)))
+ split()
+ const pair=['After/','Before/'].map(dir=>{const img=new Image();img.src=dir+path;return img})
+ Promise.all(pair.map(img=>img.decode())).then(()=>{
+  if(ticket!==version)return
+  el('nowImage').src=pair[0].src;el('old').src=pair[1].src
+  el('nowImage').alt=title+' · 修复后';el('old').alt=title+' · 修复前'
+ }).catch(()=>{if(ticket===version)el('note').textContent='图片未能载入。请将本页与 Before 和 After 目录放在一起。'})
+}
+el('area').onchange=()=>{magnified=false;el('step').value=8;paint()}
+modes.forEach(b=>b.onclick=()=>{mode=b.dataset.mode;paint()})
+el('drag').oninput=split
+el('zoom').onclick=()=>{magnified=!magnified;paint()}
+el('step').oninput=paint
+el('prev').onclick=()=>{el('step').stepDown();paint()}
+el('next').onclick=()=>{el('step').stepUp();paint()}
+paint()
+</script>
+</body></html>

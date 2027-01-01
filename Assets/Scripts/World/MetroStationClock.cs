@@ -3,7 +3,7 @@ using UnityEngine;
 /// <summary>
 /// Metro 站钟（World）：平时死停在 03:15 前一点——这座站的时钟停在“末班车永远不来”的那一刻。
 /// 末班进站演出开始时由 <see cref="MetroLastArrival"/> 调 <see cref="BeginCountdown"/>，
-/// 指针在指定秒数里走到 03:15，并在那一刻停住。模型来自 Blender（metro_station_clock.glb），
+/// 指针在指定秒数里走到 03:15，并在那一刻停住。模型来自 Blender（Platform03.blend），
 /// 时针 / 分针是两个独立节点，枢轴在钟面中心。
 /// </summary>
 public class MetroStationClock : MonoBehaviour
@@ -34,6 +34,9 @@ public class MetroStationClock : MonoBehaviour
     public void BeginCountdown(float seconds)
     {
         fromHours = frozenHours;
+        // A previous anomaly may have left only one clock at 03:15.
+        // Set both hands before the first frame of the arrival.
+        SetTime(fromHours);
         elapsed = 0f;
         duration = Mathf.Max(0.1f, seconds);
         reversing = false;
@@ -83,14 +86,16 @@ public class MetroStationClock : MonoBehaviour
         {
             Ticking = false;
             reversing = false;
-            if (fromHours > finalHours) SetTime(finalHours);
+            // 倒转从 finalHours 出发，起始值不会大于它。结束时清掉末帧抖动。
+            SetTime(finalHours);
         }
     }
 
     private void ApplyHands()
     {
         float minutes = Hours * 60f;
-        if (hourHand != null) hourHand.localRotation = Quaternion.Euler(0f, 0f, -(Hours / 12f) * 360f);
-        if (minuteHand != null) minuteHand.localRotation = Quaternion.Euler(0f, 0f, -(minutes % 60f) / 60f * 360f);
+        // 两台钟的正面都朝本地 +Z。玩家看到的右方是本地 -X，十二点往三点转要用正角。
+        if (hourHand != null) hourHand.localRotation = Quaternion.Euler(0f, 0f, Hours * 30f);
+        if (minuteHand != null) minuteHand.localRotation = Quaternion.Euler(0f, 0f, (minutes % 60f) * 6f);
     }
 }

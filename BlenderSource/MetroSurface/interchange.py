@@ -125,30 +125,74 @@ def deck(x1,x2,z1,z2,y,p=12,th=.33):
     w=(x2-x1)/nx;d=(z2-z1)/nz
     for i in range(nx):
         for j in range(nz):box(x1+(i+.5)*w,z1+(j+.5)*d,y-th,w,d,th,p)
-def wall(x,z,x2,z2,y,h,p=14,solid=True):
-    if solid:span(x,z,x2,z2,y,.23,h,0,True)
-    n=ceil(h/3.15);m=ceil(hypot(x2-x,z2-z)/3.3)
+def wall(x,z,x2,z2,y,h,p=14,solid=True,*,under_slab=0.0):
+    # The collision proxy has no visible end caps. Keep its full height even
+    # where the cladding terminates inside the next floor's 330 mm slab.
+    length=hypot(x2-x,z2-z)
+    yaw=-degrees(atan2(z2-z,x2-x))
+    if solid:collider((x+x2)/2,(z+z2)/2,y+h/2,length,.23,h,yaw)
+    h-=under_slab
+    n=ceil(h/3.15);m=ceil(length/3.3)
+    # One ceramic return per jamb. The tile ends sit inside both cover strips,
+    # never flush with the top of the coping or the bottom of the skirting.
     for i in range(m):
         a=i/m;b=(i+1)/m
         for j in range(n):
-            span(x+a*(x2-x),z+a*(z2-z),x+b*(x2-x),z+b*(z2-z),y+h*j/n,.25,h/n,p if j<2 else 15)
+            lo=h*j/n+(.016 if j==0 else 0)
+            hi=h*(j+1)/n-(.016 if j==n-1 else 0)
+            span(x+a*(x2-x),z+a*(z2-z),x+b*(x2-x),z+b*(z2-z),y+lo,.25,hi-lo,p if j<2 else 15)
+    # At perpendicular junctions the long rail overlaps the return.
+    lip=.008 if abs(x2-x)>abs(z2-z) else 0.
     for v,t,q in [(0,.27,0),(1.05,.12,4),(h-.24,.24,1)]:
-        span(x,z,x2,z2,y+v,.296,t,q)
+        box((x+x2)/2,(z+z2)/2,y+v-lip,length-.028,.296,t+2*lip,q,yaw)
+
+# A standing post can be shared by adjoining handrails and by window sections.
+post_centres=set()
+def first_post(kind,x,z,y):
+    point=(kind,round(x,4),round(z,4),round(y,4))
+    if any(k==kind and abs(y-h)<.01 and hypot(a-x,b-z)<.075
+           for k,a,b,h in post_centres):return False
+    post_centres.add(point)
+    return True
+
 def rail(x,z,X,Z,y):
     collider((x+X)*.5,(z+Z)*.5,y+.61,hypot(z-Z,x-X),.085,1.22,-degrees(atan2(Z-z,X-x)))
-    span(x,z,X,Z,y-.19,.18,.29,1)
-    for dy,w,p in [(.16,.045,2),(.55,.042,2),(1.092,.08,3)]:span(x,z,X,Z,y+dy,w,w,p)
+    # Hold the rail in front of the dispatch sill, without moving the barrier.
+    if z==Z==119.96:z=Z=120.0
+    along=hypot(Z-z,X-x)
+    yaw=-degrees(atan2(Z-z,X-x))
+    # Recess the ends into the joinery, including the angled gallery returns.
+    box((x+X)/2,(z+Z)/2,y-.19,along-.16,.18,.29,1,yaw)
+    for dy,w,p in [(.16,.056,2),(.55,.054,2),(1.092,.08,3)]:
+        box((x+X)/2,(z+Z)/2,y+dy,along-.068,w,w,p,yaw)
     n=ceil(hypot(z-Z,x-X)/1.7)
     for j in range(n+1):
         a=j/n;xx=x+a*(X-x);zz=z+a*(Z-z)
+        if j in (0,n) and first_post('shoe',xx,zz,y):
+            box(xx,zz,y-.20,.231,.231,.324,1)
+        if not first_post('rail',xx,zz,y):continue
         box(xx,zz,y,.084,.084,1.14,2)
         box(xx,zz,y+1.06,.118,.118,.12,6)
+# One tactile turning pad owns each corner, even at a three-way junction.
+turns={(-24.1,129.53),(-24.1,135.51),(-24.1,121.62),(-20.32,118.38),
+       (-20.32,114.17),(-4.58,114.17),(-64.61,98),(-64.61,110)}
 def strip(x,z,X,Z,y,p=6):
-    span(x,z,X,Z,y+.012,.32,.015,p)
     a=atan2(Z-z,X-x)
+    dx,dz=cos(a),sin(a)
+    cut=.26 if x!=X and z!=Z else .20
+    for u,v in ((x,z),(X,Z)):
+        if (u,v) not in turns or not first_post('pad',u,v,Y+y):continue
+        box(u,v,y+.007,.445,.445,.031,p)
+        if (u,v)!=(-24.1,129.53):
+            for i in (-.127,0,.127):
+                for j in (-.127,0,.127):
+                    box(u+i,v+j,y+.038,.065,.065,.014,7)
+    if (x,z) in turns:x+=dx*cut;z+=dz*cut
+    if (X,Z) in turns:X-=dx*cut;Z-=dz*cut
+    span(x,z,X,Z,y+.012,.32,.015,p)
     for dy in [-.088,0,.088]:
-        ox,oz=sin(a)*dy,-cos(a)*dy
-        span(x+ox,z+oz,X+ox,Z+oz,y+.028,.034,.012,7)
+        ox,oz=dz*dy,-dx*dy
+        span(x+ox+dx*.024,z+oz+dz*.024,X+ox-dx*.024,Z+oz-dz*.024,y+.028,.034,.012,7)
 def tube(x,z,y,w=2.4,a=0,p=8):
     box(x,z,y,w+.22,.44,.16,0,a)
     box(x,z,y-.077,w,.24,.078,p,a)
@@ -180,10 +224,10 @@ def flight(x1,x2,z,y,dy,w,p):
     for j in range(n):
         x=x1+(j+.5)*(x2-x1)/n
         yy=y+dy*(j+1)/n
-        box(x,z,yy-.258,length/n+.004,w,.258,12)
+        box(x,z,yy-.258,length/n,w-.016,.258,12)
         box(x-s*length/n*.435,z,yy,.038,w,.012,3)
         for edge in [-1,1]:box(x-s*length/n*.507,z+edge*(w*.5-.28),yy-.089,.022,.236,.046,p)
-    box(mid,z,y+dy*.5-.49,L,w,.25,1,r=ang)
+    box(mid,z,y+dy*.5-.49,L,w-.048,.25,1,r=ang)
     for k in [-1,1]:
         zz=z+k*w*.5
         box(mid,zz,y+dy*.5-.38,L+.11,.165,.43,1,r=ang)
@@ -191,8 +235,9 @@ def flight(x1,x2,z,y,dy,w,p):
         collider(mid,zz,y+dy*.5+.52,L+.05,.11,1.35,0,ang)
         for i in range(7):
             xx=x1+(x2-x1)*i/6
+            if not first_post('rail',xx,zz,y+dy*i/6):continue
             box(xx,zz,y+dy*i/6-.19,.085,.085,1.34,2)
-            box(xx,zz,y+dy*i/6+1.022,.114,.114,.105,6)
+            box(xx,zz,y+dy*i/6+1.022,.128,.128,.105,6)
 # Entry, concourse and its sealed outer envelope.
 deck(-27.67,.9,106.4,140.6,0)
 wall(-27.56,106.3,-27.56,127,0,17)
@@ -208,7 +253,7 @@ box(-13.3,123.5,17,28.8,34.4,.3,13)
 for z in (126.91,132.08):
     box(-27.22,z,0,.72,.46,16.95,1)
     box(-26.84,z,0,.14,.52,16.68,2)
-    for yy in (1.36,5.65,9.66,13.67):box(-27.22,z,yy,.93,.66,.14,6)
+    for yy in (1.36,5.65,9.66,13.67):box(-27.22,z,yy,.96,.66,.14,6)
 box(-27.25,129.5,5.57,.8,5.46,.5,1)
 box(-26.83,129.54,5.55,.09,4.32,.084,8)
 face(-26.84,129.5,6.43,2.58,1.29,29,-90)
@@ -225,7 +270,8 @@ for x in (-13.6,-11.81):
     for dx in [-.71,.71]:box(x+dx,116.51,0,.088,.45,.46,1)
 for z in (124.52,131.47,136.14):
     box(-26.66,z,2.88,.22,1.61,.11,8)
-for x,z,h in [(-25,130,6.81),(-14,132,14.7),(-12,120.71,13.3)]:
+# Keep the pendant and its hangers beside the platform sign, out of the B sightline.
+for x,z,h in [(-25,132.08,6.81),(-14,132,14.7),(-12,120.71,13.3)]:
     tube(x,z,h,2.45)
     for dx in [-.92,.92]:box(x+dx,z,h+.11,.035,.046,16.14-h,2)
 lamp(-22.31,135,4.12,7,1.98,'68E7DF')
@@ -258,7 +304,7 @@ strip(-20.32,118.38,-20.32,114.17,0)
 strip(-20.32,114.17,-4.58,114.17,0)
 strip(-4.58,114.17,-4.58,110.11,0)
 for i in range(5):
-    for j in range(5):box(-24.38+i*.14,129.25+j*.14,.047,.091,.091,.023,7)
+    for j in range(5):box(-24.38+i*.14,129.25+j*.14,.038,.091,.091,.023,7)
 lamp(-24.1,129.25,4.9,10,2.35)
 lamp(-16.1,135.2,8.25,10,2.12)
 lamp(-13,123,6.6,12,1.63,'8FD5D4')
@@ -289,7 +335,7 @@ for x,z in [(-14.6,134.07),(-14.6,137.02)]:column(x,z,0,U/2-.28)
 face(-18.6,140.39,3.51,2.2,1.1,25)
 # Box in the low clearance under the first flights.
 for x,z,w in [(-19.95,135.51,5.02),(-8.77,110,5.02)]:
-    box(x,z,.0,w,3.6,.35,1)
+    box(x,z,.0,w+.024,3.6,.35,1)
     # Keep the wedge clear of the walking plane, even at its thin end.
     s=1 if x<-14 else -1
     for j in range(7):
@@ -307,15 +353,17 @@ lamp(-10.4,109.75,6.97,10,2.1,'EFB274',2)
 lamp(-19.35,110,11.8,9,1.86,'FEBA8B',2)
 finish('Switchbacks')
 # South entrance under dispatch. The rails and motor never move with the shutter.
-wall(-27.6,116,-21.92,116,0,U)
-wall(-18.72,116,.83,116,0,U)
-wall(-21.92,116,-18.72,116,3.35,U-3.35)
+# The gallery is the only visible walking surface across the dispatch doors.
+wall(-27.6,116,-21.92,116,0,U,under_slab=.08)
+wall(-18.72,116,.83,116,0,U,under_slab=.08)
+wall(-21.92,116,-18.72,116,3.35,U-3.35,under_slab=.08)
 for x in [-22,-18.64]:
     box(x,116,0,.25,.63,3.5,2,solid=True)
     for i in range(6):box(x,116.34,.56+i*.255,.239,.048,.106,6,r=30)
 box(-20.32,116,3.41,3.96,.86,.54,1)
 face(-20.32,116.48,3.53,1.53,.72,27,180)
-tube(-20.32,116.52,3.24,1.12,0,10)
+# Tuck the red downlight under the lintel so the subtitle clears its lip.
+tube(-20.32,116.334,3.25,1.12,0,10)
 tube(-20.32,115.4,3.42,1.6)
 lamp(-20.32,116.88,2.93,4.84,1.12,'FF3324',2)
 lamp(-18.51,113.62,3.36,7,1.33,'FFA773',2)
@@ -330,14 +378,21 @@ panes=[]
 def window(x,z,X,Z,y,h=3.82,desk=1.12):
     dist=hypot(X-x,Z-z);n=ceil(dist/1.98)
     span(x,z,X,Z,y,.32,desk,4,True)
-    span(x,z,X,Z,y+desk-.14,.43,.13,1)
-    span(x,z,X,Z,y+desk,.57,.081,3)
-    span(x,z,X,Z,y+h-.59,.5,.59,1)
-    span(x,z,X,Z,y+h-.084,.61,.145,2)
-    span(x,z,X,Z,y+h-.56,.52,.061,5)
+    yaw=-degrees(atan2(Z-z,X-x))
+    # At corners let the return sit inside the full-width rail. Both horizontal
+    # faces of the corner then belong to a single window section.
+    lap=.009 if ((X!=x and Z!=z) or (X==x and y>0)) else 0.
+    def moulding(base,depth,height,finish,reveal):
+        box((x+X)/2,(z+Z)/2,base-lap,dist-2*reveal,depth,height+2*lap,finish,yaw)
+    moulding(y+desk-.14,.43,.13,1,.012)
+    moulding(y+desk,.57,.081,3,.009)
+    moulding(y+h-.59,.5,.59,1,0)
+    moulding(y+h-.084,.61,.145,2,.012)
+    moulding(y+h-.56,.52,.061,5,.024)
     for j in range(n+1):
         u=x+(X-x)*j/n;v=z+(Z-z)*j/n
-        box(u,v,y,.121,.121,h,0)
+        if first_post('window',u,v,y):
+            box(u,v,y,.121,.121,h-.035,0)
     panes.append((x,z,X,Z,y+desk+.08,h-.67-desk))
     collider((x+X)/2,(z+Z)/2,y+(desk+h)/2,dist,.145,h-desk,-degrees(atan2(Z-z,X-x)))
 window(-19,123,-19,128,0)
@@ -350,7 +405,8 @@ wall(-9,119.55,-9,131,0,3.8)
 for i in range(60):
     x=-19+(i+.5)/6
     z1=max(119.5,123-(x+19)*.493);z2=min(131,128+(x+19)*.5)
-    box(x,(z1+z2)*.5,3.748,.167,z2-z1,.167,1)
+    inset=.018 if i==59 else 0
+    box(x-inset*.5,(z1+z2)*.5,3.748,1/6-inset,z2-z1,.167,1)
 for x,z in [(-14,126.3),(-11,122)]:
     box(x,z,3.915,2.1,1.51,.78,2)
     for j in range(7):box(x-1.07,z,4.04+j*.078,.06,1.32,.043,0)
@@ -365,7 +421,8 @@ for z in [124,126.63]:
     box(-17.65,z,1.244,.08,.55,.081,8)
 lamp(-16.4,125.95,2.8,7.2,2.07,'FFE4AF')
 tube(-19.27,125.5,3.25,3.6,90)
-face(-19.292,125.36,3.28,1.59,.785,24,90)
+# Mount the back of the enamel on the front of the light housing (half depth .22).
+face(-19.27-.22-.0275,125.36,3.28,1.59,.785,24,90)
 # A service tray and the ticket.
 box(-19.49,126.23,.873,.84,1.39,.11,2,solid=True)
 box(-19.52,126.23,.986,.66,1.18,.033,0)
@@ -418,14 +475,15 @@ for i in range(15):box(-13.94+i*.54,118.67,U+.018,.33,.086,.012,17)
 for z,Z in [(113.85,120.08),(122.35,130.65),(133,137.62)]:
     wall(-2.68,z,-2.68,Z,U,4.65,15)
     tube(-1.12,(z+Z)*.5,U+3.17,2.6,90)
-    box(-1,(z+Z)*.5,U+3.5,3.48,Z-z,.17,1)
+    box(-1,(z+Z)*.5,U+3.5,3.48,Z-z-.04,.17,1)
 for z in (116.5,124,125.2,126.4,127.6,135,136.2):cabinet(-3.21,z,U,90)
 for z in (119,129,137):lamp(-1.15,z,U+2.7,5.7,1.19,'95DADC',2)
 tube(-11,116.9,U+3.65,3.16)
 lamp(-11.43,117.84,U+3.57,9.55,1.67,'9BDBEE',2)
 for x in (-12.84,-16.1,-18.68,-22.15):
     box(x,118.04,U-.77,.32,4.71,.52,1)
-    box(x,118.29,7.08,.22,4.79,.21,2,90,r=-38)
+# One continuous cross-member under the four beams, with no nested sections.
+box(-17.495,118.29,7.08,.22,14.1,.21,2,90,r=-38)
 # Open gallery, two survey cabinets and tread strips along the overlook.
 for j in range(3):cabinet(-5.46,124.52+j*1.12,U,90)
 for z in [122.9,128.5,131.5]:
@@ -443,10 +501,22 @@ finish('Gallery',2)
 # Red dispatch room, face toward the clock, one door east, one west.
 window(-22.2,119.82,-14.54,119.82,U,3.75,1.07)
 window(-14.54,119.82,-14.54,117.67,U,3.75,1.07)
+# Terminate the tiles behind a folded steel return. The opening and its
+# collider stay at their nominal width, including the desk-side window post.
+def dispatch_side(x,za,zb,edge):
+    collider(x,(za+zb)/2,U+1.87,zb-za,.23,3.74,-90.)
+    wall(x,za+(.061 if edge<0 else 0),x,zb-(.061 if edge>0 else 0),U,3.74,solid=False)
+    end=zb if edge>0 else za
+    # One continuous face across the opening. Narrow lips on this face
+    # alias at a shallow angle. Put the folds on the two wall sides instead.
+    box(x,end-edge*.052,U-.012,.315,.104,3.723,0)
+    for side in (-1,1):
+        box(x+side*.157,end-edge*.081,U+.018,.017,.040,2.775,1)
+    box(x,end-edge*.071,U-.004,.337,.119,.252,0)
 for x in [-14.54,-22.2]:
-    wall(x,111.75,x,115.37,U,3.74)
-    wall(x,117.7,x,119.82,U,3.74) if x<-20 else None
-    span(x,115.37,x,117.7,U+2.79,.31,.94,1)
+    dispatch_side(x,111.75,115.37,1)
+    if x<-20:dispatch_side(x,117.7,119.82,-1)
+    span(x,115.332,x,117.738,U+2.79,.302,.94,1)
     tube(x,116.52,U+2.74,1.63,90,10)
 wall(-22.2,111.78,-14.54,111.78,U,3.72)
 box(-18.34,115.74,U+3.73,8.39,8.59,.37,1)
@@ -492,7 +562,7 @@ for z in [98,110]:
         box(-57.46,z+s*1.84,0,.51,.265,3.6,1,solid=True)
         for j in range(4):box(-57.46,z+s*1.84,1.13+j*.284,.523,.282,.102,6)
     box(-57.49,z,3.4,.52,3.95,.633,1,solid=True)
-    face(-57.17,z,3.37,1.49,.747,28,-90)
+    face(-57.22+.22+.0275,z,3.37,1.49,.747,28,-90)
     tube(-57.22,z,3.27,2.4,90)
     lamp(-58.03,z,2.7,6.74,2.02,'83EDF4',3)
     tube(-62,z,3.65,3.95,90)
@@ -515,9 +585,20 @@ for z in [98,110]:
 # Electric pump housings and four-spoke shutoff wheels.
 for z in (101.42,106.92):
     box(-65.86,z,0,.95,1.03,1.47,4,solid=True)
+    # The valve is a closed dodecagonal rim. Every pair of facets shares an
+    # edge instead of overlapping the red faces of the adjacent segment.
+    def rim(j,side,radius):
+        a=2*pi*((j%12)+.5)/12
+        return (-65.28+side*.0405,1.395+radius*sin(a),z+radius*cos(a))
     for j in range(12):
-        a=2*pi*j/12
-        box(-65.28,z+.362*cos(a),1.395+.362*sin(a),.207,.081,.068,22,90,r=90-degrees(a))
+        outer=.396/cos(pi/12)
+        inner=.328/cos(pi/12)
+        a,b,c,d=[rim(k,-1,r) for k,r in ((j,outer),(j+1,outer),(j+1,inner),(j,inner))]
+        e,f,g,h=[rim(k, 1,r) for k,r in ((j,outer),(j+1,outer),(j+1,inner),(j,inner))]
+        quad([d,c,b,a],22)
+        quad([e,f,g,h],22)
+        quad([b,f,e,a],22)
+        quad([d,h,g,c],22)
     for a in (0,90):box(-65.26,z,1.401,.68,.073,.054,11,90,r=a)
     box(-65.39,z,1.34,.5,.18,.18,2)
 tube(-65.83,104.18,2.98,1.65,90)
@@ -555,5 +636,7 @@ prop(0,0,.532,.3,.082,.048,18)
 finish('Meter',3,typ='relic')
 (out/'Hall.json').write_text(json.dumps(dict(parts=parts,boxes=boxes,lamps=lamps)),encoding='utf8')
 exec(compile((folder/'lighting.py').read_text(encoding="utf-8"), "lighting.py", "exec"))
+exec(compile((folder/'tunnel_joints.py').read_text(encoding='utf-8'), 'tunnel_joints.py', 'exec'))
+build_tunnel_joints(out)
 bpy.ops.file.pack_all()
 bpy.ops.wm.save_as_mainfile(filepath=str(folder/'Interchange.blend'),compress=True)

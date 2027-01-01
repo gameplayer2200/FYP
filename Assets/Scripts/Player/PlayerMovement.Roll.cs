@@ -32,7 +32,7 @@ public partial class PlayerMovement
     /// </summary>
     private void TryStartRoll()
     {
-        if (rolling) return;
+        if (rolling || IsSliding || (crouching && !CanStandUp())) return;
         if (Time.time < rollCooldownUntil) return;
         if (!controller.isGrounded) return;                       // 空中不可滚
         if (BatterySystem.Instance != null && BatterySystem.Instance.IsCharging) return;
