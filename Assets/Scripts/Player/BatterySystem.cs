@@ -48,6 +48,10 @@ public class BatterySystem : MonoBehaviour
     // 与环境/手电/终端三条通道独立叠加，不覆盖既有耗电语义（规格 §3.3 / §8）。
     private float anomalyDrain;
 
+    // Boss 逼近通道（电/秒）。PrisonSlender 按距离设定：锁定时越近越高；
+    // 与其它通道独立叠加，离开 / 消散 / 被永久驱散时由 Boss 置 0。
+    private float pursuerDrain;
+
     public float Battery { get; private set; }
     public float MaxBattery
     {
@@ -264,6 +268,12 @@ public class BatterySystem : MonoBehaviour
         anomalyDrain = Mathf.Max(0f, ratePerSecond);
     }
 
+    /// <summary>Boss 逼近通道（电/秒）：离玩家越近值越大，锁定结束后由 Boss 置 0。</summary>
+    public void SetPursuerDrain(float ratePerSecond)
+    {
+        pursuerDrain = Mathf.Max(0f, ratePerSecond);
+    }
+
     private void Update()
     {
         SyncMaxBattery();
@@ -271,8 +281,8 @@ public class BatterySystem : MonoBehaviour
         // 起身计时到点 → 放行动画出口 + 恢复移动
         if (IsRecovering && Time.time >= recoverUntil) EndRecover();
 
-        // 持续耗电：停电/黑暗等世界规则 + 手电筒 + 任务提示板 + 电子幽灵吸取。充电与瘫倒期间不耗。
-        float drain = ambientDrain + flashlightDrain + terminalDrain + anomalyDrain;
+        // 持续耗电：停电/黑暗等世界规则 + 手电筒 + 任务提示板 + 电子幽灵吸取 + Boss 逼近吸取。充电与瘫倒期间不耗。
+        float drain = ambientDrain + flashlightDrain + terminalDrain + anomalyDrain + pursuerDrain;
         if (!IsDead && !IsCharging && drain > 0f && !IsDimensionalPhaseActive)
         {
             Battery = Mathf.Max(0f, Battery - drain * Time.deltaTime);
