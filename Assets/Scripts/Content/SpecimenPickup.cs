@@ -75,10 +75,15 @@ public class SpecimenPickup : MonoBehaviour, IInteractable
     private void OnEnable()
     {
         InteractionRegistry.Register(this);
+        var marker = GetComponent<ScanTarget>();
+        if (marker == null) marker = gameObject.AddComponent<ScanTarget>();
+        marker.enabled = true;
     }
 
     private void OnDisable()
     {
         InteractionRegistry.Unregister(this);
+        var marker = GetComponent<ScanTarget>();
+        if (marker != null) marker.enabled = false;
     }
 }

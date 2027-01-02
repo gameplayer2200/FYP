@@ -56,6 +56,9 @@ public class PlayerCarriedLantern : MonoBehaviour
         System.Array.Clear(fingers, 0, fingers.Length);
     }
 
+    private void OnEnable() { PlayerGear.OnLanternReleased += Unequip; }
+    private void OnDisable() { PlayerGear.OnLanternReleased -= Unequip; }
+
     private void Setup(GameObject prefab, float intensity, float range)
     {
         if (lantern) return;

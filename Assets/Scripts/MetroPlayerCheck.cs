@@ -37,10 +37,10 @@ public sealed partial class MetroPlayerCheck : MonoBehaviour
 #if UNITY_EDITOR
         if (!SessionStateActive()) { enabled = false; return; }
         output = Path.GetDirectoryName(SaveSystem.SlotPath(Slot));
-        var folder=LastService?"Library/MetroFinal":IsFourth?"Library/MetroPhase4":IsThird?"Library/MetroPhase3":IsSecond?"Library/MetroPhase2":"Library/MetroPhase1";
+        var folder=IsFourth?"Library/MetroPhase4":IsThird?"Library/MetroPhase3":IsSecond?"Library/MetroPhase2":"Library/MetroPhase1";
         Directory.CreateDirectory(folder);
         File.WriteAllText(Path.Combine(folder,"GameView.txt"),output);
-        deadline = Time.realtimeSinceStartup+(LastService ? 500f : IsThird ? 320f : IsSecond ? 250f : 180f);
+        deadline = Time.realtimeSinceStartup+(IsThird ? 320f : IsSecond ? 250f : 180f);
         Application.logMessageReceived += OnMessage;
         Note("Editor field preview " + output);
 #else
@@ -253,7 +253,7 @@ public sealed partial class MetroPlayerCheck : MonoBehaviour
         Use(desk);
         yield return new WaitForSecondsRealtime(.6f);
         Require(Bag.StagedTotalCount == count, "staged " + Bag.StagedTotalCount);
-        int scrapValue = Bag.StagedScrapValue + Bag.StagedSpecimenValue + Bag.StagedPalmCubeValue;
+        int scrapValue = Bag.StagedScrapValue + Bag.StagedSpecimenValue;
         if (count == 4) yield return Shot("07-deposit");
         var lid = desk.transform.Find("Chest_Armature/Root/Chest_Bottom/Chest_Top");
         Require(lid, "missing lid bone");
@@ -266,8 +266,7 @@ public sealed partial class MetroPlayerCheck : MonoBehaviour
         }, "settlement");
         Note($"Lid swing {swing:F1} deg, remaining {Quaternion.Angle(open, lid.localRotation):F1} deg");
         Require(swing > 25f && Quaternion.Angle(open, lid.localRotation) < 3f, "no lid motion");
-        int bonus = MetroOrders.Active ? MetroOrders.Active.LastReward + MetroOrders.Active.LastBonus : 0;
-        int reward = SalvageLedger.Points - pointsBefore - scrapValue - bonus;
+        int reward = SalvageLedger.Points - pointsBefore - scrapValue;
         Require(reward == 0, "unexpected extra payout " + reward);
         Note("Deposited total=" + SalvageLedger.Points + " recycled=" + Bag.RecycledSpecimenCount);
     }
@@ -536,7 +535,7 @@ public sealed partial class MetroPlayerCheck : MonoBehaviour
         var hall = FindObjectOfType<MetroConcourse>();
         Require(hall && hall.ticket && hall.meter && hall.telephone, "Metro props lost");
         var shaders = new [] {"Custom/PortalPanelProj", "FYP/AimHighlight", "FYP/ScanHighlight",
-            "FYP/ScanMatrix", "FYP/ScanWaveOverlay", "FYP/Metro/Station tiles",
+            "FYP/Metro/Station tiles",
             "FYP/Metro/Instrument", "FYP/Metro/Optical return"};
         foreach (string id in shaders)
         {
@@ -564,8 +563,7 @@ public sealed partial class MetroPlayerCheck : MonoBehaviour
         CheckIcons(3);
         yield return Cross(false);
         yield return Settle(3);
-        int supplements=MetroOrders.Active.LastBonus;
-        Require(SalvageLedger.Points == 90 + supplements, "scrap value");
+        Require(SalvageLedger.Points == 90, "scrap value");
         yield return Cross(true);
         float closed = hall.shutter.position.y;
         yield return Take(GameObject.Find("道具_万用表"), new Vector3(-8.72f,108.94f,160.3f));
@@ -592,7 +590,6 @@ public sealed partial class MetroPlayerCheck : MonoBehaviour
         CheckIcons(5);
         yield return Cross(false);
         yield return Settle(4);
-        supplements+=MetroOrders.Active.LastBonus;
         yield return new WaitForSecondsRealtime(.6f);
         CheckIcons(1);
         Require(SalvageLedger.Points > 0 && Bag.RecycledSpecimenCount == 5, "final progress");

@@ -47,8 +47,8 @@ public partial class Inventory
     internal readonly Dictionary<string, SpecimenSignal.Reading> signals =
         new Dictionary<string, SpecimenSignal.Reading>(PlayerGear.SlotCount);
 
-    // 真实栏位按探索道具、掌心魔方、废料、异常物排序。故障错位只影响图标显示。
-    int SelectedCargoIndex => PlayerGear.SelectedIndex - PlayerGear.HeldGearCount - (HasPalmCube ? 1 : 0);
+    // 真实栏位按探索道具、废料、异常物排序。故障错位只影响图标显示。
+    int SelectedCargoIndex => PlayerGear.SelectedIndex - PlayerGear.HeldGearCount;
 
     public bool TryReadSelectedSpecimen(out SpecimenEntry entry, out GameObject source) =>
         TryReadCarried(SelectedCargoIndex - scrap.Count, out entry, out source);

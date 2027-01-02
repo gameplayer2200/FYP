@@ -31,7 +31,7 @@ public static class Afterimage07State
     /// <summary>玩家是否处于吸取半径内（R3）。</summary>
     public static bool Draining { get; private set; }
 
-    /// <summary>电量道具全局禁用标记（R3 的核心惩罚）：手电 / 探测器读它。</summary>
+    /// <summary>电量道具全局禁用标记（R3 的核心惩罚）：手电 / 扫描器读它。</summary>
     public static bool PowerDisabled { get { return Draining; } }
 
     /// <summary>出没阈值，默认 4 次完全穿门（Inspector / 测试可改）。</summary>

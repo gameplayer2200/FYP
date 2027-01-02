@@ -11,7 +11,7 @@ using UnityEngine;
 /// 为什么道具常驻可见：它们是"出发前在装备箱里领"的东西，摆在箱里一眼能看清有哪几件，
 /// 比藏起来再按 E 才凭空出现更符合直觉；而"打开才能拿"保留了开箱这个动作的仪式感。
 ///
-/// 箱内道具用现成的拾取物脚本（FlashlightPickup / EmfDetectorPickup / MultimeterPickup），
+/// 箱内道具统一用 GearPickup（gearKey 指定是哪件通用道具），
 /// 本组件只负责切换它们的 enabled —— 拾取物自己的 OnEnable/OnDisable 会注册/注销交互中枢，
 /// 所以不需要额外的"是否可交互"状态位。取走的道具会自己 Destroy，这里每次都重新扫，不缓存失效引用。
 /// </summary>
@@ -115,9 +115,7 @@ public class GearChest : MonoBehaviour, IInteractable, IInteractionPriority
         {
             var c = transform.GetChild(i);
             if (c == null || c == interactionAnchor) continue;
-            bool isGear = c.GetComponent<FlashlightPickup>() != null
-                       || c.GetComponent<EmfDetectorPickup>() != null
-                       || c.GetComponent<MultimeterPickup>() != null;
+            bool isGear = c.GetComponent<GearPickup>() != null;
             if (isGear) list.Add(c);
         }
         contents = list.ToArray();
@@ -164,13 +162,19 @@ public class GearChest : MonoBehaviour, IInteractable, IInteractionPriority
             if (chests[i] != null) chests[i].SyncOwned();
     }
 
-    /// <summary>按拾取物类型查玩家是否已经持有；箱里没有这几类脚本的物件不算装备。</summary>
+    /// <summary>按拾取物类型查玩家是否已经持有；箱里没有 GearPickup 的物件不算装备。</summary>
     private static bool IsGearOwned(GameObject go)
     {
-        if (go.GetComponentInChildren<FlashlightPickup>(true) != null) return PlayerGear.HasFlashlight;
-        if (go.GetComponentInChildren<EmfDetectorPickup>(true) != null) return PlayerGear.HasEmfDetector;
-        if (go.GetComponentInChildren<MultimeterPickup>(true) != null) return PlayerGear.HasMultimeter;
-        return false;
+        var pickup = go.GetComponentInChildren<GearPickup>(true);
+        if (pickup == null) return false;
+        switch (pickup.GearKey)
+        {
+            case PlayerGear.ItemKeyFlashlight: return PlayerGear.HasFlashlight;
+            case PlayerGear.ItemKeyEmfDetector: return PlayerGear.HasEmfDetector;
+            case PlayerGear.ItemKeyMultimeter: return PlayerGear.HasMultimeter;
+            case PlayerGear.ItemKeyRecordPanel: return PlayerGear.HasRecordPanel;
+            default: return false;
+        }
     }
 
     /// <summary>
@@ -188,25 +192,12 @@ public class GearChest : MonoBehaviour, IInteractable, IInteractionPriority
         }
     }
 
-    /// <summary>把物体上所有拾取物脚本的 enabled 设成给定值（已取走的物体上脚本已不存在，跳过）。</summary>
+    /// <summary>把物体上所有 GearPickup 的 enabled 设成给定值（已取走的物体上脚本已不存在，跳过）。</summary>
     private static void SetPickupsEnabled(GameObject go, bool enabled)
     {
-        bool any = false;
-        var fl = go.GetComponent<FlashlightPickup>();
-        if (fl != null) { fl.enabled = enabled; any = true; }
-        var em = go.GetComponent<EmfDetectorPickup>();
-        if (em != null) { em.enabled = enabled; any = true; }
-        var mm = go.GetComponent<MultimeterPickup>();
-        if (mm != null) { mm.enabled = enabled; any = true; }
-        // 道具可能有子物体挂拾取脚本（预制件结构不定），一并处理
-        if (!any)
-            foreach (var mb in go.GetComponentsInChildren<MonoBehaviour>(true))
-            {
-                if (mb == null) continue;
-                string n = mb.GetType().Name;
-                if (n == "FlashlightPickup" || n == "EmfDetectorPickup" || n == "MultimeterPickup")
-                    mb.enabled = enabled;
-            }
+        var pickups = go.GetComponentsInChildren<GearPickup>(true);
+        for (int i = 0; i < pickups.Length; i++)
+            if (pickups[i] != null) pickups[i].enabled = enabled;
     }
 
     /// <summary>按当前开合状态刷新交互提示。</summary>

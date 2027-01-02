@@ -42,7 +42,7 @@ public static class ItemIconBaker
         sb.AppendLine(One("flashlight", "Assets/Art/Props/Exploration/Flashlight/Flashlight.fbx", 20f, 70f, 1.15f));
         sb.AppendLine(One("multimeter", "Assets/Art/Props/RandomObjects/multimeter/multimeter.fbx", 30f, 50f, 1.0f));
         sb.AppendLine(One("emf", "Assets/Art/Props/Exploration/EMF_Detector/EMF_Detector.fbx", 25f, 40f, 1.25f));
-        // 缓冲电容图标 buffercapacitor.png 为自绘图标，不从三维模型烘焙；旧的扫描仪平板图标已移除。
+        // 档案面板（原任务提示板）的图标 recordpanel.png 沿用原始扫描面板图标，不从三维模型重新烘焙。
         // 换班怀表：62x80x14 mm 的扁平圆盘，**表盘法线沿 Z**（不是 Y）。
         // 所以不能像薄平板那样俯视——hover 56 度只能拍到侧边（实测拍成了背面一整块）。
         // pitch=10 基本平视表盘，yaw=0 正对；yaw=180 是背面刻字那面，不要用。

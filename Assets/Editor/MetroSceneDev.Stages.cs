@@ -441,7 +441,7 @@ public static partial class MetroSceneDev
             if (fl != null)
             {
                 fl.transform.SetParent(items, true);
-                fl.AddComponent<FlashlightPickup>();
+                fl.AddComponent<GearPickup>().SetKey(PlayerGear.ItemKeyFlashlight);
                 SetText(fl.AddComponent<InteractionLabel>(), "text", "拾取手电筒");
                 sb.AppendLine("flashlight(Metro) ok");
             }

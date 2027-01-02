@@ -21,8 +21,7 @@ using UnityEngine;
 ///   · 基础衰减 <see cref="BaseFallPerSecond"/>(0.32/秒)，光待着约 312 秒见底；
 ///   · 张力加速：满张力时 ×<see cref="TensionFallScale"/>(1.8)，约 173 秒见底；
 ///   · 手电筒开着时衰减略缓（<see cref="LightRelief"/>）——照亮环境也是在确认这里真实存在；
-///   · 失误扣分见 <see cref="Penalty"/> 的各档常量，单次 3~12 点；
-///   · 收容一件异常物回升 <see cref="SpecimenRecovery"/>(18)——带回的东西才是真正的收益。
+///   · 失误扣分见 <see cref="Penalty"/> 的各档常量，单次 3~12 点。
 ///
 /// 消费方：<c>AnchorDirector</c>（推进/崩解触发）、
 /// 各失误源（怪物、异常事件、道具丢弃）调用 <see cref="Penalty"/>。
@@ -43,9 +42,6 @@ public static class RealityAnchor
 
     /// <summary>手电筒开着时的衰减缓解系数（0.72 = 只按七成速度掉）。</summary>
     public const float LightRelief = 0.72f;
-
-    /// <summary>收容一件异常物回升的点数。</summary>
-    public const float SpecimenRecovery = 18f;
 
     // ── 失误扣分档位（混合型的主刀）────────────────────────────────
     // 数字之间刻意拉开差距：被看见 > 被听见 > 自己失误，让玩家能记住"哪种错更贵"。
@@ -161,13 +157,6 @@ public static class RealityAnchor
         if (OnPenalty != null) OnPenalty(amount, reason);
 
         CheckCollapse();
-    }
-
-    /// <summary>收容一件异常物：锚定值回升。</summary>
-    public static void RecoverFromSpecimen(float amount = SpecimenRecovery)
-    {
-        if (!Active || Collapsed) return;
-        SetValue(Value + Mathf.Max(0f, amount), true);
     }
 
     /// <summary>外部事件直接扣（陷阱/环境异常调用，不带文案）。</summary>

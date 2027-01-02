@@ -7,12 +7,13 @@ using UnityEngine;
 /// </summary>
 public partial class Inventory : MonoBehaviour
 {
-    /// <summary>一件随身异常物（名称 / 行为记录 / 收容台结算时的回收点数）。</summary>
+    /// <summary>一件随身异常物（名称 / 行为记录 / 收容台结算时的回收点数 / 物品栏图标键，留空用默认 floppy）。</summary>
     public struct SpecimenEntry
     {
         public string name;
         public string flavor;
         public int points;
+        public string icon;
     }
 
     /// <summary>
@@ -38,15 +39,15 @@ public partial class Inventory : MonoBehaviour
     public static event System.Action<int> OnKnobChanged;
     /// <summary>(携带数, 已回收数)。异常物只有送进实验室收容台才从携带转已回收。</summary>
     public static event System.Action<int, int> OnSpecimenChanged;
-    /// <summary>收容台结算异常物时广播（本次回收件数）——地铁支线委托 / 识别牌等订阅。</summary>
-    public static event System.Action<int> OnDeposit;
+    /// <summary>收容台结算异常物时广播本次回收的名称列表——地铁识别牌 / 支线委托订阅。</summary>
+    public static event System.Action<IReadOnlyList<string>> OnDeposit;
 
     [SerializeField] private int knobCapacity = 3;
 
     public int KnobCount { get; private set; }
     public int KnobCapacity { get { return knobCapacity; } }
     public int SpecimenCount { get; private set; }
-    public int RecycledSpecimenCount { get; private set; }
+    public int RecycledSpecimenCount { get { return recycledLog.Count; } }
 
     /// <summary>随身废料件数（可回收杂物，无功能）。</summary>
     public int ScrapCount { get { return scrap.Count; } }
@@ -58,7 +59,7 @@ public partial class Inventory : MonoBehaviour
     public int SlotCapacity { get { return PlayerGear.SlotCount; } }
 
     /// <summary>此刻占用的格数（道具占格 + 随身废料 + 随身异常物）。</summary>
-    public int SlotsUsed { get { return PlayerGear.HeldGearCount + scrap.Count + pending.Count + (HasPalmCube ? 1 : 0); } }
+    public int SlotsUsed { get { return PlayerGear.HeldGearCount + scrap.Count + pending.Count; } }
 
     /// <summary>五格已满（再捡就超格）。</summary>
     public bool SlotsFull { get { return SlotsUsed >= PlayerGear.SlotCount; } }
@@ -93,9 +94,9 @@ public partial class Inventory : MonoBehaviour
     /// </summary>
     private void DropAllOnCollapse(bool returnedHome, Vector3 dropPoint)
     {
-        int dropped = scrap.Count + pending.Count;
-        if (dropped <= 0) return;
+        if (scrap.Count == 0 && pending.Count == 0) return;
 
+        int dropped = scrap.Count;
         for (int i = 0; i < scrap.Count; i++)
         {
             var e = scrap[i];
@@ -105,18 +106,25 @@ public partial class Inventory : MonoBehaviour
         scrap.Clear();
         if (OnScrapChanged != null) OnScrapChanged(scrap.Count);
 
+        // 没有世界实体的功能异常物（如掌心魔方）瘫倒不丢，留在随身。
+        var kept = new List<SpecimenEntry>();
+        var keptSources = new List<GameObject>();
         for (int i = 0; i < pending.Count; i++)
         {
             GameObject src = i < pendingSources.Count ? pendingSources[i] : null;
+            if (src == null) { kept.Add(pending[i]); keptSources.Add(null); continue; }
+            dropped++;
             ReturnToWorld(src, dropPoint + ScatterOffset(i + 5) + Vector3.up * 0.15f,
                 Quaternion.identity, ScatterVelocity(i + 5));
         }
         pending.Clear();
         pendingSources.Clear();
+        pending.AddRange(kept);
+        pendingSources.AddRange(keptSources);
         SpecimenCount = pending.Count;
         NotifySpecimen();
 
-        HintToast.Show("瘫倒——随身 " + dropped + " 件全部掉在了原地", 3.5f);
+        if (dropped > 0) HintToast.Show("瘫倒——随身 " + dropped + " 件全部掉在了原地", 3.5f);
     }
 
     private static Vector3 ScatterOffset(int i)
@@ -311,12 +319,14 @@ public partial class Inventory : MonoBehaviour
         }
     }
 
-    /// <summary>选中格里是不是可丢出的东西（废料 / 异常物；道具格不归这里管）。</summary>
+    /// <summary>选中格里是不是可丢出的东西（废料 / 有世界实体的异常物；道具格与掌心魔方不归这里管）。</summary>
     private bool IsSelectedDroppable()
     {
         int local = SelectedCargoIndex;
         if (local < 0) return false;
-        return local < scrap.Count + pending.Count;
+        if (local < scrap.Count) return true;
+        int p = local - scrap.Count;
+        return p >= 0 && p < pending.Count && p < pendingSources.Count && pendingSources[p] != null;
     }
 
     private void DropSelected()
@@ -371,6 +381,7 @@ public partial class Inventory : MonoBehaviour
         {
             var arch = pending[local];
             GameObject src = local < pendingSources.Count ? pendingSources[local] : null;
+            if (src == null) return false;
             Vector3 vel = forward * dropSpeed + Vector3.up * 0.6f;
             if (arch.name != null) signals.Remove(arch.name);
             pending.RemoveAt(local);
@@ -450,17 +461,8 @@ public partial class Inventory : MonoBehaviour
     // 箱内暂存的废料：第一段放进箱子、第二段结算成点数
     private readonly List<ScrapEntry> stagedScrap = new List<ScrapEntry>();
 
-    /// <summary>箱内暂存件数（放入后、结算前）。</summary>
-    public int StagedCount { get { return staged.Count; } }
-
-    /// <summary>箱内暂存的废料件数。</summary>
-    public int StagedScrapCount { get { return stagedScrap.Count; } }
-
-    /// <summary>箱内暂存总数（异常物 + 废料 + 掌心魔方），提示文案用。</summary>
-    public int StagedTotalCount { get { return staged.Count + stagedScrap.Count + (StagedPalmCube ? 1 : 0); } }
-
-    /// <summary>箱内暂存的异常物件数。</summary>
-    public int StagedSpecimenCount { get { return staged.Count; } }
+    /// <summary>箱内暂存总数（异常物 + 废料），提示文案用。</summary>
+    public int StagedTotalCount { get { return staged.Count + stagedScrap.Count; } }
 
     /// <summary>箱内暂存废料的票面总值（封盖结算前给玩家一个可预期的数）。</summary>
     public int StagedScrapValue
@@ -480,17 +482,6 @@ public partial class Inventory : MonoBehaviour
         {
             int total = 0;
             for (int i = 0; i < staged.Count; i++) total += staged[i].points;
-            return total;
-        }
-    }
-
-    /// <summary>随身废料此刻的账面总值（未入箱、未结算）。</summary>
-    public int CarriedScrapValue
-    {
-        get
-        {
-            int total = 0;
-            for (int i = 0; i < scrap.Count; i++) total += scrap[i].points;
             return total;
         }
     }
@@ -518,11 +509,13 @@ public partial class Inventory : MonoBehaviour
         if (count == 0) return 0;
         int total = 0;
         for (int i = 0; i < staged.Count; i++) total += staged[i].points;
-        RecycledSpecimenCount += count;
-        RecordRecycled(staged);
+        var batchNames = new List<string>(count);
+        RecordRecycled(staged, batchNames);
         staged.Clear();
+        ReleaseFunctionalAnomalies(batchNames);
+        // 先广播本批回收名单（识别牌等据此结算），再通知背包刷新。
+        if (OnDeposit != null) OnDeposit(batchNames);
         NotifySpecimen();
-        if (OnDeposit != null) OnDeposit(count);
         return total;
     }
 

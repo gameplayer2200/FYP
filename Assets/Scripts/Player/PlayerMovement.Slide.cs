@@ -67,8 +67,7 @@ public partial class PlayerMovement
         if (IsSliding || !Input.GetKeyDown(KeyCode.C) || !SprintHeld() || !Input.GetKey(KeyCode.W))
             return;
         if (!controller.isGrounded || verticalVelocity > .5f || crouching ||
-            Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.Space) ||
-            superJumpPressTime >= 0f || Time.time < superJumpBoostUntil)
+            Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.Space))
             return;
 
         float v = Input.GetAxisRaw("Vertical");

@@ -15,8 +15,6 @@ public class BatterySystem : MonoBehaviour
     [Tooltip("机体改装「备用电芯」提供的额外上限")]
     [SerializeField] private float reserveCellBonus = 25f;
     [SerializeField] private float hitDrain = 20f;             // 每次受创掉电（数值待定，Inspector 可调）
-    [Tooltip("随身装备「缓冲电容」的受创减伤比例：0.3 = 受创耗电 -30%")]
-    [Range(0f, 0.8f)] [SerializeField] private float bufferCapacitorMitigation = 0.3f;
     [SerializeField] private float restartBattery = 30f;      // 瘫倒重启时的电量
     [SerializeField] private float chargeRate = 5f;           // 充电速度/秒
     [Tooltip("消耗一枚应急电芯后立即回的电量（回收商店可重复购买）")]
@@ -43,10 +41,17 @@ public class BatterySystem : MonoBehaviour
     // 手电筒耗电通道（电/秒）。Flashlight 组件设定；与环境耗电独立、叠加扣减。
     private float flashlightDrain;
 
+    // 扫描器耗电通道（电/秒）。EmfDetector 开机时设定；与环境/手电独立、叠加扣减。
+    private float scannerDrain;
+
 
     // 异常吸取通道（电/秒）。电子幽灵 AFTERIMAGE-07 经 SetAnomalyDrain 设定；
     // 与环境/手电/终端三条通道独立叠加，不覆盖既有耗电语义（规格 §3.3 / §8）。
     private float anomalyDrain;
+
+    // Boss 逼近通道（电/秒）。PrisonSlender 按距离设定：锁定时越近越高；
+    // 与其它通道独立叠加，离开 / 消散 / 被永久驱散时由 Boss 置 0。
+    private float pursuerDrain;
 
     public float Battery { get; private set; }
     public float MaxBattery
@@ -118,18 +123,15 @@ public class BatterySystem : MonoBehaviour
     {
         if (IsDead) return;
         if (IsDimensionalPhaseActive) { PhaseBlockedHits++; return; }
-        // 缓冲电容：带在身上即被动减伤；瘫倒时与其他随身装备一起掉落。
-        float mitigation = PlayerGear.IsHeld(PlayerGear.ItemKeyBufferCapacitor) ? Mathf.Clamp01(bufferCapacitorMitigation) : 0f;
-        float damage = hitDrain * (1f - mitigation);
-        Battery = Mathf.Max(0f, Battery - damage);
+        Battery = Mathf.Max(0f, Battery - hitDrain);
         if (anim != null) anim.PlayHit();
-        Debug.Log("[Battery] 受创 -" + damage.ToString("0.#") + (mitigation > 0f ? "（缓冲电容减伤 " + Mathf.RoundToInt(mitigation * 100f) + "%）" : "") + " 剩余 " + (int)Battery + " 冲刺=" + SprintEnabled + " 跳跃=" + JumpEnabled);
+        Debug.Log("[Battery] 受创 -" + hitDrain + " 剩余 " + (int)Battery + " 冲刺=" + SprintEnabled + " 跳跃=" + JumpEnabled);
         if (Battery <= 0f) Die();
         else Notify();
     }
 
     /// <summary>
-    /// 一次性按量耗电（超级跳等主动技能用）：
+    /// 一次性按量耗电（主动技能 / 奖励惩罚等用）：
     /// 直接扣固定数值，不播受创动画；扣到 0 同样触发瘫倒。
     /// </summary>
     public void Drain(float amount)
@@ -255,10 +257,22 @@ public class BatterySystem : MonoBehaviour
         flashlightDrain = Mathf.Max(0f, ratePerSecond);
     }
 
+    /// <summary>扫描器组件调用：开机读数耗电通道（电/秒），与环境 / 手电耗电叠加。</summary>
+    public void SetScannerDrain(float ratePerSecond)
+    {
+        scannerDrain = Mathf.Max(0f, ratePerSecond);
+    }
+
     /// <summary>异常吸取通道（电/秒）：电子幽灵在吸取半径内时设定，离开或消失时置 0。</summary>
     public void SetAnomalyDrain(float ratePerSecond)
     {
         anomalyDrain = Mathf.Max(0f, ratePerSecond);
+    }
+
+    /// <summary>Boss 逼近通道（电/秒）：离玩家越近值越大，锁定结束后由 Boss 置 0。</summary>
+    public void SetPursuerDrain(float ratePerSecond)
+    {
+        pursuerDrain = Mathf.Max(0f, ratePerSecond);
     }
 
     private void Update()
@@ -268,8 +282,8 @@ public class BatterySystem : MonoBehaviour
         // 起身计时到点 → 放行动画出口 + 恢复移动
         if (IsRecovering && Time.time >= recoverUntil) EndRecover();
 
-        // 持续耗电：停电/黑暗等世界规则 + 手电筒 + 电子幽灵吸取。充电与瘫倒期间不耗。
-        float drain = ambientDrain + flashlightDrain + anomalyDrain;
+        // 持续耗电：停电/黑暗等世界规则 + 手电筒 + 扫描器 + 电子幽灵吸取 + Boss 逼近吸取。充电与瘫倒期间不耗。
+        float drain = ambientDrain + flashlightDrain + scannerDrain + anomalyDrain + pursuerDrain;
         if (!IsDead && !IsCharging && drain > 0f && !IsDimensionalPhaseActive)
         {
             Battery = Mathf.Max(0f, Battery - drain * Time.deltaTime);

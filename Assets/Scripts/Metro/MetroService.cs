@@ -157,7 +157,7 @@ public sealed partial class MetroService : MonoBehaviour
         if (previewed || labDoor.IsDoorOpen || delta.sqrMagnitude > 13 ||
             Vector3.Dot(delta.normalized, eye.forward) < .77f) return;
         previewed = true;
-        HintToast.Show($"地铁 · {Title}　{Advisory}　/　F6 委托", 6);
+        HintToast.Show($"地铁 · {Title}　{Advisory}", 6);
     }
 
     // 使用真实信号柱下半段的空位。保留原接收器、广播灯及交互范围。

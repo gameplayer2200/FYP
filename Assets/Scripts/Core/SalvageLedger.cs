@@ -27,7 +27,7 @@ public static class SalvageLedger
         if (OnChanged != null) OnChanged(Points);
     }
 
-    /// <summary>额外奖励点数（地铁支线委托 / 识别牌等）：只增加点数，不计入回收件数。</summary>
+    /// <summary>额外奖励点数（失物调查的识别牌入档等）：只增加点数，不计入回收件数。</summary>
     public static void AwardBonusPoints(int points)
     {
         if (points <= 0) return;

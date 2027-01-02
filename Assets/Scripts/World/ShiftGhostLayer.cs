@@ -20,7 +20,7 @@ using UnityEngine;
 /// 失败即降级：材质/RT 建不起来时静默禁用并打一条 warning，换班本身照常发生。
 ///
 /// 挂在玩家相机上（<see cref="FactoryTimeSwap"/> 在预警期自动挂载）。写法与
-/// <see cref="ScanWaveOverlay"/> 同一条管线：OnRenderImage + Graphics.Blit。
+/// 同一条全屏后处理管线：OnRenderImage + Graphics.Blit。
 /// </summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(Camera))]

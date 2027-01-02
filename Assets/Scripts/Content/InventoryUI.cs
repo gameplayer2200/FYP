@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// 物品栏（屏幕底部中央）：**永远五格，全域共用、一格一件**（照致命公司 Item Bar）。
-/// 道具（手电筒 / 万用表 / 探测器 / 缓冲电容 / 换班怀表）按 PlayerGear 的固定顺序排在最前；
+/// 道具（手电筒 / 万用表 / 扫描器 / 档案面板）按 PlayerGear 的固定顺序排在最前；
 /// 废料、异常物一件占一格接在后面。**不合并数量（没有 ×N、没有 +N）**，
 /// 总格数 = PlayerGear.SlotCount（5），放满就捡不了。
 /// 没拾取东西时五格全空；拾取后对应格才有图标；丢下后图标立刻消失。
@@ -169,11 +169,6 @@ public partial class InventoryUI : MonoBehaviour
         var inv = Inventory.Instance;
         if (inv == null) return;
 
-        if (inv.HasPalmCube && at < SlotCount)
-        {
-            view[at++] = new SlotView { filled = true, icon = LoadIconOrFallback("palmcube", "掌心魔方") };
-        }
-
         var scrap = inv.Scraps;
         for (int i = 0; i < scrap.Count && at < SlotCount; i++, at++)
         {
@@ -184,7 +179,8 @@ public partial class InventoryUI : MonoBehaviour
         int specs = inv.SpecimenCount;
         for (int i = 0; i < specs && at < SlotCount; i++, at++)
         {
-            view[at] = new SlotView { filled = true, icon = LoadIconOrFallback("floppy", "异常物"), signal = inv.ReadSignal(i) };
+            string icon = inv.TryReadCarried(i, out var entry, out _) && !string.IsNullOrEmpty(entry.icon) ? entry.icon : "floppy";
+            view[at] = new SlotView { filled = true, icon = LoadIconOrFallback(icon, "异常物"), signal = inv.ReadSignal(i) };
         }
     }
 

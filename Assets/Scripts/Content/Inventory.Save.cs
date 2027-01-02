@@ -14,11 +14,10 @@ public partial class Inventory
     [Serializable]
     public class RecycleSnapshot
     {
-        public int stored;
         public List<string> names = new List<string>();
     }
 
-    // 已回收异常物的记录（按回收顺序；地铁支线委托按批次核对最近 n 件）。
+    // 已回收异常物的记录（按回收顺序；支线委托按批次核对最近一次回收的名单）。
     readonly List<string> recycledLog = new List<string>();
     readonly HashSet<string> recycledNames = new HashSet<string>();
 
@@ -28,20 +27,21 @@ public partial class Inventory
     /// <summary>已回收异常物的名称（按回收顺序）。</summary>
     public IReadOnlyList<string> Recycled => recycledLog;
 
-    void RecordRecycled(List<SpecimenEntry> batch)
+    void RecordRecycled(List<SpecimenEntry> batch, List<string> names)
     {
         for (int i = 0; i < batch.Count; i++)
         {
             string name = batch[i].name ?? "";
             recycledLog.Add(name);
             if (name.Length > 0) recycledNames.Add(name);
+            names.Add(name);
         }
     }
 
     /// <summary>取出已回收记录（供存档）。</summary>
     public RecycleSnapshot CaptureRecycle()
     {
-        var s = new RecycleSnapshot { stored = RecycledSpecimenCount };
+        var s = new RecycleSnapshot();
         s.names.AddRange(recycledLog);
         return s;
     }
@@ -58,19 +58,14 @@ public partial class Inventory
         stagedScrap.Clear();
         KnobCount = 0;
         SpecimenCount = 0;
-        RecycledSpecimenCount = 0;
 
-        if (s != null)
+        if (s != null && s.names != null)
         {
-            RecycledSpecimenCount = Mathf.Max(0, s.stored);
-            if (s.names != null)
+            for (int i = 0; i < s.names.Count; i++)
             {
-                for (int i = 0; i < s.names.Count; i++)
-                {
-                    string name = s.names[i] ?? "";
-                    recycledLog.Add(name);
-                    if (name.Length > 0) recycledNames.Add(name);
-                }
+                string name = s.names[i] ?? "";
+                recycledLog.Add(name);
+                if (name.Length > 0) recycledNames.Add(name);
             }
         }
 

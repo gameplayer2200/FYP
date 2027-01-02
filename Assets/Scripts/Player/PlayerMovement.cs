@@ -171,7 +171,6 @@ public partial class PlayerMovement : MonoBehaviour
         {
             CancelSlide();
             CancelGesture();
-            superJumpPressTime = -1f;
             // 重力照常：冻结时可能正从空中落下，不能让它悬在半空
             if (controller.isGrounded && verticalVelocity < 0f)
                 verticalVelocity = -1f;
@@ -202,8 +201,6 @@ public partial class PlayerMovement : MonoBehaviour
         {
             rolling = false;
             lastShiftTapTime = -10f;
-            superJumpPressTime = -1f;
-            superJumpBoostUntil = 0f;
         }
         StartSlideIfRequested(bodyLocked);
         if (!IsSliding)
@@ -215,8 +212,7 @@ public partial class PlayerMovement : MonoBehaviour
             else if (!wantCrouch && crouching && CanStandUp())
                 SetCrouch(false);
 
-            // ── 跳跃（蓄力版）：点按 = 普通跳；按住攒力、松开 = 超级跳(更高更远+耗电) ──
-            // 起步条件：在地面、非蹲、非翻滚、非起身、电量允许。
+            // ── 跳跃：点按空格起跳，不耗电。起步条件：在地面、非蹲、非翻滚、非起身、电量允许。 ──
             bool canJumpState = controller.isGrounded && !crouching && !rolling && !bodyLocked;
             bool jumpAllowed = BatterySystem.Instance == null || BatterySystem.Instance.JumpEnabled;
 
@@ -247,7 +243,7 @@ public partial class PlayerMovement : MonoBehaviour
             knockbackVel = Vector3.zero;
             if (anim != null) anim.SetMove(0f, false, false, animGrounded);
         }
-        else if (TrySlideMotion(bodyLocked) || TrySuperJumpBoost(h, v))
+        else if (TrySlideMotion(bodyLocked))
         {
         }
 

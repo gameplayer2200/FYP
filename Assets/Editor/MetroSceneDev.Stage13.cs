@@ -621,16 +621,16 @@ public static partial class MetroSceneDev
             typeof(MetroBlackout).GetProperty("PlayerInZone").SetValue(mb, true, null);
         }
 
-        // 4) 相位隐匿异常残迹：扫描波显形 + 解锁 metro_b7 + 激活 25 点废料
+        // 4) 相位隐匿异常残迹：继电柱强闪显形 + 解锁 metro_b7 + 激活 25 点废料
         if (phases.Length > 0)
         {
             var ph = phases[0];
-            check(!ph.IsRevealed && ph.RevealedReward != null && !ph.RevealedReward.activeSelf, "扫描前相位残迹不可拾取");
-            ScanPulse.Pulse(ph.transform.position + Vector3.up, 12f);
+            check(!ph.IsRevealed && ph.RevealedReward != null && !ph.RevealedReward.activeSelf, "显形前相位残迹不可拾取");
+            MetroHiddenAnomaly.BroadcastRelayPulse(ph.transform.position + Vector3.up, 12f);
             var phSp = ph.RevealedReward != null ? ph.RevealedReward.GetComponent<ScrapPickup>() : null;
             string phIcon = phSp != null ? new SerializedObject(phSp).FindProperty("iconName").stringValue : "";
             check(ph.IsRevealed && ph.RevealedReward != null && ph.RevealedReward.activeSelf && ArchiveLog.IsRead("metro_b7") && phIcon == "phase_core",
-                "探测器扫描脉冲显形出「相位干扰核心」（icon=" + phIcon + "）并解锁残档 metro_b7");
+                "继电柱强闪显形出「相位干扰核心」（icon=" + phIcon + "）并解锁残档 metro_b7");
             Vector3 p = ph.transform.position;
             Screenshot(p.x + 0.7f, p.y + 0.55f, p.z - 0.6f, p.x, p.y + 0.15f, p.z, "metro_v13_hidden_phase.png", 960, 540, 45f, false);
         }

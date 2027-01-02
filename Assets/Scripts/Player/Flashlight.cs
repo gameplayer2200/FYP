@@ -4,11 +4,11 @@ using UnityEngine;
 /// 手电筒（探索道具）：F 开关。灯锥挂在视角相机下自动跟随；
 /// 开灯持续耗电（BatterySystem 独立通道），且照明中不吃黑暗区段加成
 /// （MetroBlackout 读 PlayerGear.FlashlightOn）。黑暗里它救命也费电。
-/// 组件由 FlashlightPickup 在拾取时挂到玩家根上，无需场景预摆。
+/// 组件由 GearPickup 在拾取时挂到玩家根上，无需场景预摆。
 ///
 /// F 是全项目统一的"使用道具"键，一次只触发一件：
 /// 只有滚轮选中的格里装的是手电筒时 F 才开灯（见 PlayerGear.SelectedGearKey）。
-/// 选中别的道具时按 F 是那一件的事，这里完全不响应，否则一次按键会同时开灯又扫描。
+/// 选中别的道具时按 F 是那一件的事，这里完全不响应，否则一次按键会同时开灯又触发别的道具。
 /// </summary>
 public class Flashlight : MonoBehaviour
 {
@@ -24,17 +24,11 @@ public class Flashlight : MonoBehaviour
     [SerializeField] private float fillRange = 4.5f;
     [SerializeField] private float fillIntensity = 1.5f;
 
-    [Tooltip("机体改装「聚光环」的手电耗电倍率")]
-    [SerializeField] private float focusLensDrainScale = 0.6f;
-
     private Light spot;
     private Light fill;
 
-    /// <summary>当前实际每秒耗电（聚光环在背后把灯芯压省 40%）。</summary>
-    public float EffectiveDrain
-    {
-        get { return Mathf.Max(0f, drainPerSecond) * (PlayerGear.HasFocusLens ? Mathf.Clamp(focusLensDrainScale, 0f, 1f) : 1f); }
-    }
+    /// <summary>当前每秒耗电。</summary>
+    public float EffectiveDrain { get { return Mathf.Max(0f, drainPerSecond); } }
 
     private void Update()
     {
@@ -109,13 +103,6 @@ public class Flashlight : MonoBehaviour
         PlayerGear.SetFlashlight(false);
         ApplyVisual();
         if (BatterySystem.Instance != null) BatterySystem.Instance.SetFlashlightDrain(0f);
-    }
-
-    /// <summary>买到 / 读到聚光环后刷新正在开的耗电通道；未开灯时什么都不做。</summary>
-    public void RefreshUpgrade()
-    {
-        if (PlayerGear.FlashlightOn && BatterySystem.Instance != null)
-            BatterySystem.Instance.SetFlashlightDrain(EffectiveDrain);
     }
 
     private void ApplyState()

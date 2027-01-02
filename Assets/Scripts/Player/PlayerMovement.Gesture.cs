@@ -28,7 +28,6 @@ public partial class PlayerMovement
             Cursor.lockState != CursorLockMode.Locked || !body || !body.head || !anim ||
             !controller || !controller.enabled || !animGrounded || !controller.isGrounded ||
             crouching || rolling || IsSliding || verticalVelocity > .5f ||
-            superJumpPressTime >= 0f || Time.time < superJumpBoostUntil ||
             horizontalVel.sqrMagnitude > .0025f || knockbackVel.sqrMagnitude > .0025f)
             return false;
 

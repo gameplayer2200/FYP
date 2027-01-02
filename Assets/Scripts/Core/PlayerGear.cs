@@ -18,7 +18,7 @@ public static class PlayerGear
     /// <summary>手电筒是否开着（世界规则据它判定"照明中"，如黑暗加成失效）。</summary>
     public static bool FlashlightOn { get; private set; }
 
-    /// <summary>是否持有探测器（探索道具，非接触式把异常扫显形）。</summary>
+    /// <summary>是否持有扫描器（电磁场探测仪：靠近异常源时读数升高）。</summary>
     public static bool HasEmfDetector { get; private set; }
 
     /// <summary>获得万用表时触发一次（UI / 演出订阅）。重复获得不触发。</summary>
@@ -58,28 +58,33 @@ public static class PlayerGear
     }
 
     /// <summary>
-    /// 是否持有缓冲电容（被动式生存护具）。
+    /// 是否持有档案面板（随身记录翻阅终端）。
     ///
-    /// 它和手电筒/万用表/探测器一样占道具栏一格，但不需要选中或按 F 使用：
-    /// 只要此刻带在身上，BatterySystem.TakeHit 的受创耗电就降低 30%。
-    /// 瘫倒依旧会连同其他随身装备一起掉落，不会永久生效。
+    /// 它和手电筒/万用表/探测器一样占道具栏一格。选中后按 F 展开记录列表，
+    /// 只翻阅已归档的残档/笔记，不产生任务、进度或奖励；瘫倒会与其他随身装备一起掉落。
     /// </summary>
-    public static bool HasBufferCapacitor { get; private set; }
+    public static bool HasRecordPanel { get; private set; }
 
-    /// <summary>获得缓冲电容时触发一次（道具栏图标据此点亮）。重复获得不触发。</summary>
-    public static event Action OnBufferCapacitorAcquired;
+    /// <summary>获得档案面板时触发一次（道具栏图标据此点亮）。重复获得不触发。</summary>
+    public static event Action OnRecordPanelAcquired;
 
-    public static void AcquireBufferCapacitor()
+    public static void AcquireRecordPanel()
     {
-        if (HasBufferCapacitor) return;
-        HasBufferCapacitor = true;
-        if (OnBufferCapacitorAcquired != null) OnBufferCapacitorAcquired();
+        if (HasRecordPanel) return;
+        HasRecordPanel = true;
+        if (OnRecordPanelAcquired != null) OnRecordPanelAcquired();
     }
 
-    /// <summary>是否持有换班怀表（工厂道具：按 F 强制昼夜互换）。</summary>
+    // ─────────────────────────────────────────────────────────────
+    // 有功能的异常物（换班怀表 / 发条提灯）：占异常物格、由 Content 的 Inventory 持有与回收；
+    // 这里只保留能力闸门，供 Player / World 程序集读取（两者都不能反向引用 Content）。
+    // ─────────────────────────────────────────────────────────────
+
+    /// <summary>是否持有换班怀表（工厂：按 Q 强制昼夜互换；回收后失效）。</summary>
     public static bool HasShiftWatch { get; private set; }
 
     public static event Action OnShiftWatchAcquired;
+    public static event Action OnShiftWatchReleased;
 
     public static void AcquireShiftWatch()
     {
@@ -88,10 +93,18 @@ public static class PlayerGear
         if (OnShiftWatchAcquired != null) OnShiftWatchAcquired();
     }
 
-    /// <summary>是否持有发条提灯（击倒发条更夫后取走：左手常亮、不耗电）。</summary>
+    public static void ReleaseShiftWatch()
+    {
+        if (!HasShiftWatch) return;
+        HasShiftWatch = false;
+        if (OnShiftWatchReleased != null) OnShiftWatchReleased();
+    }
+
+    /// <summary>是否持有发条提灯（左手常亮、不耗电；回收后失效）。</summary>
     public static bool HasLantern { get; private set; }
 
     public static event Action OnLanternAcquired;
+    public static event Action OnLanternReleased;
 
     public static void AcquireLantern()
     {
@@ -100,52 +113,34 @@ public static class PlayerGear
         if (OnLanternAcquired != null) OnLanternAcquired();
     }
 
+    public static void ReleaseLantern()
+    {
+        if (!HasLantern) return;
+        HasLantern = false;
+        if (OnLanternReleased != null) OnLanternReleased();
+    }
+
     // ─────────────────────────────────────────────────────────────
     // 机体改装（实验室回收商店的永久项目）：不占物品栏格、瘫倒不丢，随存档保存。
-    // 数值读取分在 Player 层：备用电芯 → BatterySystem、聚光环 → Flashlight、
-    // 回波腔 → EmfDetector。Core 只记「装过没有」，不反向依赖上层。
+    // 数值读取分在 Player 层：备用电芯 → BatterySystem。Core 只记「装过没有」，不反向依赖上层。
     // ─────────────────────────────────────────────────────────────
 
     public const int UpgradeKeyReserveCell = 1;
-    public const int UpgradeKeyFocusLens = 2;
-    public const int UpgradeKeyEchoChamber = 3;
 
     public static bool HasReserveCell { get; private set; }
-    public static bool HasFocusLens { get; private set; }
-    public static bool HasEchoChamber { get; private set; }
 
     /// <summary>按改装键查询是否已装配。</summary>
     public static bool HasUpgrade(int upgradeKey)
     {
-        switch (upgradeKey)
-        {
-            case UpgradeKeyReserveCell: return HasReserveCell;
-            case UpgradeKeyFocusLens: return HasFocusLens;
-            case UpgradeKeyEchoChamber: return HasEchoChamber;
-            default: return false;
-        }
+        return upgradeKey == UpgradeKeyReserveCell && HasReserveCell;
     }
 
     /// <summary>装配一项机体改装。已拥有或键无效返回 false，不重复发事件。</summary>
     public static bool AcquireUpgrade(int upgradeKey)
     {
-        switch (upgradeKey)
-        {
-            case UpgradeKeyReserveCell:
-                if (HasReserveCell) return false;
-                HasReserveCell = true;
-                return true;
-            case UpgradeKeyFocusLens:
-                if (HasFocusLens) return false;
-                HasFocusLens = true;
-                return true;
-            case UpgradeKeyEchoChamber:
-                if (HasEchoChamber) return false;
-                HasEchoChamber = true;
-                return true;
-            default:
-                return false;
-        }
+        if (upgradeKey != UpgradeKeyReserveCell || HasReserveCell) return false;
+        HasReserveCell = true;
+        return true;
     }
 
     // ─────────────────────────────────────────────────────────────
@@ -173,30 +168,11 @@ public static class PlayerGear
         return true;
     }
 
-    /// <summary>
-    /// 是否解锁了超级跳（蓄力跳）。
-    ///
-    /// 【当前验证期：默认解锁】解锁条件（Metro 复明 + 工厂解谜）的规划推后，
-    /// 先让蓄力跳随时可用。要恢复门禁：把下面的 = true 删掉即可，
-    /// AbilityUnlockGate 仍在工厂场景里收事件，一行都不用改。
-    /// </summary>
-    public static bool HasSuperJump { get; private set; } = true;
-
-    /// <summary>解锁超级跳时触发一次（HUD 图标点亮等）。</summary>
-    public static event Action OnSuperJumpAcquired;
-
-    public static void AcquireSuperJump()
-    {
-        if (HasSuperJump) return;
-        HasSuperJump = true;
-        if (OnSuperJumpAcquired != null) OnSuperJumpAcquired();
-    }
-
     // ─────────────────────────────────────────────────────────────
     // 「此刻拿在手上」的持有登记（道具栏图标 + 玩法守卫的唯一真值）
     //
     // 与 Has* 的区别（两者必须并存，不要合并）：
-    //   Has*    = 拿到过（永久，关掉游戏重开也不回滚）。缓冲电容等随身装备清单、
+    //   Has*    = 拿到过（永久，关掉游戏重开也不回滚）。档案面板等随身装备清单、
     //             FactoryTimeSwap 的「怀表已经拿到了」都读它，回滚会破坏玩法。
     //   IsHeld  = 此刻是否在身上。丢下即 false，图标随之熄灭、对应能力随之失效。
     //
@@ -206,20 +182,16 @@ public static class PlayerGear
     // ─────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// 道具类型键。1/2/4 与 <c>HeldItem.ItemEffect</c> 的旧序列化值保持一致
-    /// （手电筒=1 探测器=2 万用表=4）；3 是已移除的任务提示板旧键，不再复用。
+    /// 道具类型键。1/2/3/4 与 <c>HeldItem.ItemEffect</c> 的旧序列化值保持一致
+    /// （手电筒=1 探测器=2 档案面板=3 万用表=4）。3 沿用原任务提示板预制件的 effect 值：
+    /// 原道具的功能已改成通用的「档案面板」，外观仍是同一块手持数据面板。
     /// 这里重复定义常量而不是引用枚举，是因为 FYP.Content（道具栏 UI）
     /// 不引用 FYP.Player，只能依赖 Core（ADR-0004 分层）。
     /// </summary>
     public const int ItemKeyFlashlight = 1;
     public const int ItemKeyEmfDetector = 2;
+    public const int ItemKeyRecordPanel = 3;
     public const int ItemKeyMultimeter = 4;
-    /// <summary>缓冲电容：新键值，避免旧存档里 key=3 的已移除道具被误还原成新装备。</summary>
-    public const int ItemKeyBufferCapacitor = 7;
-    /// <summary>换班怀表：没有持有计数（拿到即永久占有），占格与判重走 HasShiftWatch。</summary>
-    public const int ItemKeyShiftWatch = 5;
-    /// <summary>发条提灯：没有持有计数（拿到即永久占有），占格与判重走 HasLantern。</summary>
-    public const int ItemKeyLantern = 6;
 
     private static readonly System.Collections.Generic.Dictionary<int, int> heldCount
         = new System.Collections.Generic.Dictionary<int, int>();
@@ -250,14 +222,11 @@ public static class PlayerGear
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetHeldStatic() { heldCount.Clear(); }
 
-    /// <summary>换班怀表所在的格位（原本是空位）。</summary>
-    public const int ShiftWatchSlot = 4;
-
-    /// <summary>道具格总数（手电筒 / 万用表 / 探测器 / 缓冲电容 / 备用空位）。</summary>
+    /// <summary>道具格总数（五格：通用道具与拾取回收物共用，固定不变）。</summary>
     public const int SlotCount = 5;
 
-    /// <summary>缓冲电容所在的格位。</summary>
-    public const int BufferCapacitorSlot = 3;
+    /// <summary>档案面板所在的格位。</summary>
+    public const int RecordPanelSlot = 3;
 
     /// <summary>当前选中的道具格（0..4，五格循环，滚轮切换）。</summary>
     public static int SelectedIndex { get; private set; }
@@ -300,10 +269,8 @@ public static class PlayerGear
     {
         new GearDef { key = ItemKeyFlashlight,   icon = "flashlight",   displayName = "手电筒" },
         new GearDef { key = ItemKeyMultimeter,   icon = "multimeter",   displayName = "万用表" },
-        new GearDef { key = ItemKeyEmfDetector,  icon = "emf",          displayName = "探测器" },
-        new GearDef { key = ItemKeyBufferCapacitor,   icon = "buffercapacitor", displayName = "缓冲电容" },
-        new GearDef { key = ItemKeyShiftWatch,   icon = "shiftwatch",   displayName = "换班怀表" },
-        new GearDef { key = ItemKeyLantern,      icon = "lantern",      displayName = "发条提灯" },
+        new GearDef { key = ItemKeyEmfDetector,  icon = "emf",          displayName = "扫描器" },
+        new GearDef { key = ItemKeyRecordPanel,   icon = "recordpanel", displayName = "档案面板" },
     };
 
     /// <summary>全部探索道具定义（物品栏自动加载图标、审计/工具读取都靠它）。</summary>
@@ -322,11 +289,9 @@ public static class PlayerGear
         return false;
     }
 
-    /// <summary>该类道具此刻是否在身上（占格）。怀表/提灯没有持有计数，读 Has*。</summary>
+    /// <summary>该类道具此刻是否在身上（占格）。</summary>
     public static bool IsGearHeld(int itemKey)
     {
-        if (itemKey == ItemKeyShiftWatch) return HasShiftWatch;
-        if (itemKey == ItemKeyLantern) return HasLantern;
         return IsHeld(itemKey);
     }
 
@@ -398,14 +363,17 @@ public static class PlayerGear
     // 存档接口（SaveSystem 的 Core 分节调用）
     //
     // Has* 是私有 setter、heldCount 是私有字典，分节代码拿不到，所以由本类自己打包 / 还原。
-    // 超级跳不进存档：验证期默认解锁（见 HasSuperJump），存不存都一样。
     // ─────────────────────────────────────────────────────────────
 
     [Serializable]
     public class Snapshot
     {
-        public bool multimeter, flashlight, emfDetector, bufferCapacitor, shiftWatch, lantern;
-        public bool reserveCell, focusLens, echoChamber;
+        public bool multimeter, flashlight, emfDetector, recordPanel;
+        // 旧版任务提示板的存档字段。同名预制件现在承担档案面板的功能，旧档的持有状态直接沿用。
+        public bool orderTerminal;
+        // 中间测试版曾用过的字段名；如已有临时存档，也一并迁移为档案面板。
+        public bool bufferCapacitor;
+        public bool reserveCell;
         public int spareCells;
         public int selected;
         public int[] heldKeys;      // 与 heldCounts 一一对应
@@ -420,12 +388,8 @@ public static class PlayerGear
             multimeter = HasMultimeter,
             flashlight = HasFlashlight,
             emfDetector = HasEmfDetector,
-            bufferCapacitor = HasBufferCapacitor,
-            shiftWatch = HasShiftWatch,
-            lantern = HasLantern,
+            recordPanel = HasRecordPanel,
             reserveCell = HasReserveCell,
-            focusLens = HasFocusLens,
-            echoChamber = HasEchoChamber,
             spareCells = SpareCells,
             selected = SelectedIndex,
             heldKeys = new int[heldCount.Count],
@@ -453,12 +417,8 @@ public static class PlayerGear
         HasMultimeter = s.multimeter;
         HasFlashlight = s.flashlight;
         HasEmfDetector = s.emfDetector;
-        HasBufferCapacitor = s.bufferCapacitor;
-        HasShiftWatch = s.shiftWatch;
-        HasLantern = s.lantern;
+        HasRecordPanel = s.recordPanel || s.orderTerminal || s.bufferCapacitor;
         HasReserveCell = s.reserveCell;
-        HasFocusLens = s.focusLens;
-        HasEchoChamber = s.echoChamber;
         SpareCells = Mathf.Clamp(s.spareCells, 0, SpareCellMax);
         SelectedIndex = Mathf.Clamp(s.selected, 0, SlotCount - 1);
         if (s.heldKeys == null || s.heldCounts == null) return;
@@ -470,24 +430,22 @@ public static class PlayerGear
     public static void ResetAll()
     {
         ResetHeldGear();
+        HasShiftWatch = false;
+        HasLantern = false;
         HasReserveCell = false;
-        HasFocusLens = false;
-        HasEchoChamber = false;
         SpareCells = 0;
     }
 
     /// <summary>
-    /// 只清「此刻随身」的装备（瘫倒全掉落用）：道具、开关状态与选中格归零，
-    /// 机体改装留在机体上，不会因为一次瘫倒被剥掉。
+    /// 只清「此刻随身」的通用装备（瘫倒全掉落用）：道具、开关状态与选中格归零，
+    /// 机体改装与有功能的异常物（怀表 / 提灯）留在身上，不会因为一次瘫倒被剥掉。
     /// </summary>
     public static void ResetHeldGear()
     {
         HasMultimeter = false;
         HasFlashlight = false;
         HasEmfDetector = false;
-        HasBufferCapacitor = false;
-        HasShiftWatch = false;
-        HasLantern = false;
+        HasRecordPanel = false;
         FlashlightOn = false;
         SelectedIndex = 0;
         heldCount.Clear();

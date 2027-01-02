@@ -18,8 +18,8 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody))]
 public class HeldItem : MonoBehaviour, IInteractable
 {
-    // 3 是已移除的任务提示板旧枚举值，空置不复用；万用表保留旧序列化值 4。
-    public enum ItemEffect { None = 0, Flashlight = 1, EmfDetector = 2, Multimeter = 4 }
+    // 3 沿用原任务提示板预制件的序列化值，功能已改成档案面板（记录翻阅）；万用表保留旧值 4。
+    public enum ItemEffect { None = 0, Flashlight = 1, EmfDetector = 2, RecordPanel = 3, Multimeter = 4 }
     private enum State { World, Carried }
 
     [Header("身份")]
@@ -90,7 +90,7 @@ public class HeldItem : MonoBehaviour, IInteractable
     /// <summary>
     /// 本件是不是物品栏当前选中格里的那一件。
     /// 「全域共用 5 格」后格位随持有情况变动，只能问选中格里的道具键是不是自己。
-    /// ItemEffect 的数值与 PlayerGear.ItemKey* 对齐（手电筒=1 探测器=2 万用表=4）；旧提示板值 3 已空置。
+    /// ItemEffect 的数值与 PlayerGear.ItemKey* 对齐（手电筒=1 探测器=2 档案面板=3 万用表=4）。
     /// </summary>
     private bool IsSelectedItem()
     {
@@ -232,6 +232,9 @@ public class HeldItem : MonoBehaviour, IInteractable
             case ItemEffect.EmfDetector:
                 PlayerGear.AcquireEmfDetector();
                 if (player.GetComponentInChildren<EmfDetector>(true) == null) player.AddComponent<EmfDetector>();
+                break;
+            case ItemEffect.RecordPanel:
+                PlayerGear.AcquireRecordPanel();
                 break;
             case ItemEffect.Multimeter:
                 PlayerGear.AcquireMultimeter();

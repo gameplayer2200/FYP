@@ -298,7 +298,7 @@ public class InteractionRunner : MonoBehaviour
     /// <summary>
     /// 瞄准高亮：当前目标若是可拾取物，就给它叠一圈暖色微光。
     /// 只在「目标变化」时增删材质，稳定后每帧零开销。
-    /// 与 ScanHighlighter 共存：若物体已被扫描描边（材质里已含同着色器），则跳过，避免重复追加；
+    /// 若物体材质里已含同着色器（外部描边），则跳过，避免重复追加；
     /// 还原时也只在自己追加的材质仍位于末位时才回退，绝不误删别人追加的高亮。
     /// </summary>
     private void UpdateAimHighlight()

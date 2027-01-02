@@ -117,6 +117,16 @@ public class PrisonSlender : MonoBehaviour
     [Tooltip("雪花屏最严重的距离：再近就封顶")]
     [SerializeField] private float snowNearDistance = 4f;
 
+    [Header("靠近耗电")]
+    [Tooltip("离玩家这个距离及以内，按近距速率扣电")]
+    [SerializeField] private float powerDrainNearDistance = 3f;
+    [Tooltip("离玩家这个距离及以内，按中距速率扣电；再远不扣")]
+    [SerializeField] private float powerDrainMidDistance = 8f;
+    [Tooltip("近距（3 米及以内）每秒扣电量，单位：电/秒")]
+    [SerializeField] private float powerDrainNearPerSecond = 5f;
+    [Tooltip("中距（3~8 米）每秒扣电量，单位：电/秒")]
+    [SerializeField] private float powerDrainMidPerSecond = 3f;
+
     private int currentAnchor = -1;
     private float unseenTimer;
     private float moveTimer;
@@ -130,6 +140,7 @@ public class PrisonSlender : MonoBehaviour
     private PrisonSlenderFog fog;
     private PrisonSlenderSnow snow;
     private PrisonSlenderVisual visual;
+    private BatterySystem batterySystem;
 
     /// <summary>
     /// 被囚犯永久驱散（交还戒指后）。同一 Play 会话内，即使场景重载新生成的实例也不会再出场。
@@ -238,12 +249,21 @@ public class PrisonSlender : MonoBehaviour
 
     private void Update()
     {
-        if (banished || PermanentlyBanished) return;
+        if (banished || PermanentlyBanished)
+        {
+            SetPursuerDrain(0f);
+            return;
+        }
         EnsurePlayerRefs();
-        if (player == null) return;
+        if (player == null)
+        {
+            SetPursuerDrain(0f);
+            return;
+        }
 
         if (dispelling)
         {
+            SetPursuerDrain(0f);
             dispelTimer -= Time.deltaTime;
             if (dispelTimer <= 0f)
             {
@@ -255,6 +275,7 @@ public class PrisonSlender : MonoBehaviour
 
         if (!IsActive)
         {
+            SetPursuerDrain(0f);
             if (snow != null) snow.SetStrength(0f);
             if (hideTimer > 0f)
             {
@@ -276,17 +297,22 @@ public class PrisonSlender : MonoBehaviour
         // 搜索阶段：还没锁定玩家 → 不花屏。它看到玩家（无遮挡、在 lockOnRange 内）就锁定。
         if (!locked && CheckLockOn()) locked = true;
 
-        // 锁定后：没看着它 → 花屏，越近越严重；看着它 → 雪花退去
-        if (snow != null)
+        // 锁定后按水平距离同时驱动两件事：
+        //  1) 雪花屏：越近越强（只看没看着它的时候）；
+        //  2) 耗电：3 米及以内 5 电/秒，3~8 米 3 电/秒，8 米以外不扣（被锁定就持续，看着它也在扣）。
+        float proximity = 0f;
+        float powerDrainRate = 0f;
+        if (locked)
         {
-            float strength = 0f;
-            if (locked && !IsObserved)
-            {
-                float d = Vector3.Distance(Flat(player.position), Flat(transform.position));
-                strength = Mathf.InverseLerp(snowFarDistance, snowNearDistance, d);
-            }
-            snow.SetStrength(strength);
+            float d = Vector3.Distance(Flat(player.position), Flat(transform.position));
+            proximity = Mathf.InverseLerp(snowFarDistance, snowNearDistance, d);
+            // 位置换算会有 1e-6 级浮点误差；留 1mm 容差，保证「3m / 8m 整」仍算在以内那一档。
+            const float boundaryEpsilon = 0.001f;
+            if (d <= powerDrainNearDistance + boundaryEpsilon) powerDrainRate = powerDrainNearPerSecond;
+            else if (d <= powerDrainMidDistance + boundaryEpsilon) powerDrainRate = powerDrainMidPerSecond;
         }
+        if (snow != null) snow.SetStrength(locked && !IsObserved ? proximity : 0f);
+        SetPursuerDrain(powerDrainRate);
 
         if (IsObserved)
         {
@@ -425,8 +451,9 @@ public class PrisonSlender : MonoBehaviour
         RestoreAllZones();
 
         // 附带的电力惩罚：找得到就扣
-        BatterySystem battery = FindObjectOfType<BatterySystem>();
-        if (battery != null) battery.TakeHit();
+        if (batterySystem == null) batterySystem = BatterySystem.Instance;
+        if (batterySystem == null) batterySystem = FindObjectOfType<BatterySystem>();
+        if (batterySystem != null) batterySystem.TakeHit();
 
         if (respawnPoint != null) MovePlayerTo(respawnPoint.position);
 
@@ -461,6 +488,7 @@ public class PrisonSlender : MonoBehaviour
         stareTimer = 0f;
         unseenTimer = 0f;
 
+        SetPursuerDrain(0f);
         if (snow != null) snow.Clear();
         RestoreAllZones();
         if (fog != null)
@@ -508,6 +536,7 @@ public class PrisonSlender : MonoBehaviour
         stareTimer = 0f;
         locked = false;
         IsActive = false;
+        SetPursuerDrain(0f);
         if (snow != null) snow.Clear();
         SetVisible(false);
         hideTimer = Mathf.Max(0.5f, hideFor);
@@ -552,6 +581,7 @@ public class PrisonSlender : MonoBehaviour
         moveTimer = 0f;
         IsActive = false;
 
+        SetPursuerDrain(0f);
         if (snow != null) snow.Clear();
         RestoreAllZones();
         SetVisible(false);
@@ -638,6 +668,20 @@ public class PrisonSlender : MonoBehaviour
     private void PlayClip(AudioClip clip)
     {
         if (audioSource != null && clip != null) audioSource.PlayOneShot(clip);
+    }
+
+    /// <summary>Boss 逼近耗电通道：每秒扣电量由 PrisonSlender 按距离算好传进去，不在这里自己计时。</summary>
+    private void SetPursuerDrain(float ratePerSecond)
+    {
+        if (batterySystem == null) batterySystem = BatterySystem.Instance;
+        if (batterySystem == null) batterySystem = FindObjectOfType<BatterySystem>();
+        if (batterySystem != null) batterySystem.SetPursuerDrain(ratePerSecond);
+    }
+
+    private void OnDisable()
+    {
+        // 场景卸载 / 组件关闭 / 退出 Play 时把耗电通道清掉，免得留在 BatterySystem 上继续扣。
+        SetPursuerDrain(0f);
     }
 
     private static Vector3 Flat(Vector3 v)

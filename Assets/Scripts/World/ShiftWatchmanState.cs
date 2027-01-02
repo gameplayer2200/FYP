@@ -137,10 +137,15 @@ public class ShiftWatchmanState : MonoBehaviour
         return true;
     }
 
-    /// <summary>单膝跪地后取走提灯：隐藏本体提灯，并在玩家视角挂一盏永久常亮、不耗电的提灯。</summary>
+    /// <summary>单膝跪地后取走提灯：提灯作为有功能的异常物进物品栏（占一格），并在玩家视角挂上常亮、不耗电的提灯。</summary>
     public bool TryTakeLantern(GameObject player)
     {
         if (!dead || lanternTaken) return false;
+        if (!FunctionalAnomalyBridge.TryAdd("AddLantern"))
+        {
+            HintToast.Show("物品栏已满——先腾出一格", 2.4f);
+            return false;
+        }
         lanternTaken = true;
 
         // 提灯网格整块绑在 lantern 骨骼上：把骨骼缩成 0 就藏掉本体提灯。
@@ -151,12 +156,8 @@ public class ShiftWatchmanState : MonoBehaviour
         if (enemyLight != null) Destroy(enemyLight.gameObject);
 
         GameObject carrierPlayer = player != null ? player : (PlayerRef.Root != null ? PlayerRef.Root.gameObject : null);
-        if (carrierPlayer != null)
-        {
-            PlayerGear.AcquireLantern();
-            if (carryLanternPrefab != null)
-                PlayerCarriedLantern.Equip(carrierPlayer, carryLanternPrefab, carryLightIntensity, carryLightRange);
-        }
+        if (carrierPlayer != null && carryLanternPrefab != null)
+            PlayerCarriedLantern.Equip(carrierPlayer, carryLanternPrefab, carryLightIntensity, carryLightRange);
 
         HintToast.Show("取下发条提灯——常亮，不耗电", 3f);
         return true;

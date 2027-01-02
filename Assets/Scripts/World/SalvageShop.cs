@@ -4,8 +4,8 @@ using UnityEngine;
 /// 回收商店（世界交互物）：把回收废料换来的点数花在随身装备与机体改装上。
 ///
 /// 商品三类：
-///   · 随身装备（手电筒 / 扫描器 / 缓冲电容）：拿过就进物品栏，可丢下、可被瘫倒掉落；
-///   · 机体改装（备用电芯 / 聚光环 / 回波腔）：永久生效、不占物品栏格、瘫倒不丢，随存档保存；
+///   · 随身装备（手电筒 / 扫描器 / 档案面板）：拿过就进物品栏，可丢下、可被瘫倒掉落；
+///   · 机体改装（备用电芯）：永久生效、不占物品栏格、瘫倒不丢，随存档保存；
 ///   · 消耗品（应急电芯）：可反复购买，最多带 3 枚；电量归零时自动顶上，不瘫倒。
 ///
 /// 操作：按 E 打开/关闭；面板打开时点选或按 1–7 申领，Esc 离开；走远自动关闭。
@@ -28,21 +28,17 @@ public class SalvageShop : MonoBehaviour, IInteractable
         public int key;
     }
 
-    // 顺序即数字键顺序：前三件是随身装备，后三件是永久改装。
+    // 顺序即数字键顺序：前三件是随身装备，后两件是永久改装与消耗品。
     private static readonly Good[] Goods =
     {
         new Good { name = "手电筒", desc = "随身装备 · 暗处的一点活光", icon = "flashlight", cost = 15,
             kind = GoodKind.Gear, key = PlayerGear.ItemKeyFlashlight },
-        new Good { name = "扫描器", desc = "随身装备 · 把异常从暗处唤出", icon = "emf", cost = 25,
+        new Good { name = "扫描器", desc = "随身装备 · 靠近异常源时读数升高、蜂鸣变急", icon = "emf", cost = 25,
             kind = GoodKind.Gear, key = PlayerGear.ItemKeyEmfDetector },
-        new Good { name = "缓冲电容", desc = "随身装备 · 受创耗电 -30%", icon = "buffercapacitor", cost = 20,
-            kind = GoodKind.Gear, key = PlayerGear.ItemKeyBufferCapacitor },
+        new Good { name = "档案面板", desc = "随身装备 · 翻阅已归档记录", icon = "recordpanel", cost = 20,
+            kind = GoodKind.Gear, key = PlayerGear.ItemKeyRecordPanel },
         new Good { name = "备用电芯", desc = "机体改装 · 电量上限 +25", icon = "battery", cost = 40,
             kind = GoodKind.Upgrade, key = PlayerGear.UpgradeKeyReserveCell },
-        new Good { name = "聚光环", desc = "机体改装 · 手电耗电 -40%", icon = "lens", cost = 30,
-            kind = GoodKind.Upgrade, key = PlayerGear.UpgradeKeyFocusLens },
-        new Good { name = "回波腔", desc = "机体改装 · 扫描耗电 -40%", icon = "echo", cost = 30,
-            kind = GoodKind.Upgrade, key = PlayerGear.UpgradeKeyEchoChamber },
         new Good { name = "应急电芯", desc = "耗材 · 电量归零时自动顶上 +45（最多带 3 枚）", icon = "cell", cost = 25,
             kind = GoodKind.Consumable, key = 0 },
     };
@@ -191,7 +187,7 @@ public class SalvageShop : MonoBehaviour, IInteractable
         {
             case PlayerGear.ItemKeyFlashlight: return PlayerGear.HasFlashlight;
             case PlayerGear.ItemKeyEmfDetector: return PlayerGear.HasEmfDetector;
-            case PlayerGear.ItemKeyBufferCapacitor: return PlayerGear.HasBufferCapacitor;
+            case PlayerGear.ItemKeyRecordPanel: return PlayerGear.HasRecordPanel;
             default: return true;
         }
     }
@@ -212,7 +208,7 @@ public class SalvageShop : MonoBehaviour, IInteractable
         if (good.kind == GoodKind.Upgrade)
         {
             PlayerGear.AcquireUpgrade(good.key);
-            GearComponents.Sync();   // 让正在工作的手电立刻换到新的耗电倍率
+            GearComponents.Sync();   // 对齐电量上限
             return;
         }
 
@@ -226,13 +222,13 @@ public class SalvageShop : MonoBehaviour, IInteractable
                 PlayerGear.AcquireEmfDetector();
                 if (p.GetComponentInChildren<EmfDetector>(true) == null) p.AddComponent<EmfDetector>();
                 break;
-            case PlayerGear.ItemKeyBufferCapacitor:
-                PlayerGear.AcquireBufferCapacitor();
+            case PlayerGear.ItemKeyRecordPanel:
+                PlayerGear.AcquireRecordPanel();
                 break;
         }
         PlayerGear.AddHeld(good.key);
-        // 缓冲电容是被动护具，不占用 F 键：买到后不自动切到它，免得玩家按 F 没反应。
-        if (good.key != PlayerGear.ItemKeyBufferCapacitor) PlayerGear.SelectGear(good.key);
+        // 档案面板要靠 F 展开记录，买到后直接切到选中格，玩家可以立刻翻阅。
+        PlayerGear.SelectGear(good.key);
         GearComponents.Sync();
         GearChest.SyncAll();               // 买到的装备不再躺在道具箱里
     }
@@ -308,7 +304,7 @@ public class SalvageShop : MonoBehaviour, IInteractable
                 (i + 1).ToString("00"),
                 CrtTheme.Style(11, hover ? CrtTheme.Done : CrtTheme.InkFaint, false, true, TextAnchor.MiddleLeft));
 
-            // 图标：装备读烘焙贴图；改装画同一终端笔触的机件符号（电池 / 聚光环 / 回波）。
+            // 图标：装备读烘焙贴图；改装画同一终端笔触的机件符号（电池 / 电芯）。
             var iconRect = new Rect(row.x + CrtTheme.Px(46f),
                 row.y + (inner - CrtTheme.Px(26f)) * 0.5f, CrtTheme.Px(26f), CrtTheme.Px(26f));
             if (good.kind == GoodKind.Gear)
@@ -387,29 +383,11 @@ public class SalvageShop : MonoBehaviour, IInteractable
     private static void DrawUpgradeGlyph(Rect r, string glyph, Color c)
     {
         float dot = Mathf.Max(1.2f, CrtTheme.Px(1.4f));
-        float cx = r.center.x, cy = r.center.y;
 
         if (glyph == "battery")
         {
             CrtTheme.DrawBatteryIcon(new Rect(r.x + r.width * 0.06f, r.y + r.height * 0.22f,
                 r.width * 0.88f, r.height * 0.56f), 0.78f, c, false);
-            return;
-        }
-
-        if (glyph == "lens")
-        {
-            // 灯芯：双环 + 中心光点 + 四向短芒。
-            UiFx.RingDots(cx, cy, r.width * 0.35f, 18, c, dot);
-            UiFx.RingDots(cx, cy, r.width * 0.19f, 12, c, dot);
-            float core = Mathf.Max(2f, r.width * 0.12f);
-            CrtTheme.RoundFill(new Rect(cx - core * 0.5f, cy - core * 0.5f, core, core), c,
-                Mathf.Max(1, Mathf.RoundToInt(core * 0.5f)));
-            float t = Mathf.Max(1f, Mathf.Round(CrtTheme.Px(1.5f)));
-            float a = r.width * 0.48f, b = r.width * 0.40f;
-            CrtTheme.Fill(new Rect(cx - t * 0.5f, cy - a, t, a - b), c);
-            CrtTheme.Fill(new Rect(cx - t * 0.5f, cy + b, t, a - b), c);
-            CrtTheme.Fill(new Rect(cx - a, cy - t * 0.5f, a - b, t), c);
-            CrtTheme.Fill(new Rect(cx + b, cy - t * 0.5f, a - b, t), c);
             return;
         }
 
@@ -420,15 +398,6 @@ public class SalvageShop : MonoBehaviour, IInteractable
                     r.width * 0.72f, r.height * 0.72f), c, Mathf.Max(2, Mathf.RoundToInt(r.width * 0.16f)), dot);
             CrtTheme.DrawBoltIcon(new Rect(r.x + r.width * 0.28f, r.y + r.height * 0.24f,
                 r.width * 0.44f, r.height * 0.52f), c);
-            return;
         }
-
-        // 回波：三圈疏密不同的点阵环，中心一枚回响核。
-        UiFx.RingDots(cx, cy, r.width * 0.44f, 26, c, dot);
-        UiFx.RingDots(cx, cy, r.width * 0.30f, 18, c, dot);
-        UiFx.RingDots(cx, cy, r.width * 0.16f, 10, c, dot);
-        float ec = Mathf.Max(2f, r.width * 0.09f);
-        CrtTheme.RoundFill(new Rect(cx - ec * 0.5f, cy - ec * 0.5f, ec, ec), c,
-            Mathf.Max(1, Mathf.RoundToInt(ec * 0.5f)));
     }
 }

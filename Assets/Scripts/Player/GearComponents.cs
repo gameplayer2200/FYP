@@ -3,7 +3,7 @@ using UnityEngine;
 /// <summary>
 /// 装备组件对账：让玩家身上的道具组件与 <see cref="PlayerGear"/> 里的持有状态一致。
 ///
-/// 为什么需要：手电筒 / 探测器 / 换班怀表的组件，都是"拾取那一刻"由拾取物挂到玩家身上的
+/// 为什么需要：手电筒 / 扫描器 / 换班怀表 / 发条提灯的组件，都是"拾取那一刻"由拾取物挂到玩家身上的
 /// （HeldItem.GrantEffect / ShiftWatchPickup）。读档还原的只是持有状态，没有拾取这一步——
 /// 不补挂组件的话，道具栏里亮着手电筒、按 F 却没反应。
 ///
@@ -31,15 +31,13 @@ public static class GearComponents
             carrier.EquipFromDefaults();
         }
 
-        // 改装可能在灯开着时买下：把新的耗电倍率推给正在工作的手电。
-        var flash = go.GetComponentInChildren<Flashlight>(true);
-        if (flash != null) flash.RefreshUpgrade();
+        // 改装可能在电量上限变化后买下：对齐当前上限。
         if (BatterySystem.Instance != null) BatterySystem.Instance.SyncUpgradeState();
     }
 
     /// <summary>
-    /// 死亡全掉落：摘掉玩家身上所有道具组件与手持提灯。
-    /// 调用前 PlayerGear 已清空，这里负责让「能力 / 视觉效果」也一起离线。
+    /// 死亡全掉落：摘掉玩家身上被掉落的通用道具组件（手电筒 / 扫描器）。
+    /// 换班怀表 / 发条提灯是有功能的异常物，瘫倒不丢，不在这里摘除。
     /// </summary>
     public static void StripAll()
     {
@@ -49,10 +47,6 @@ public static class GearComponents
 
         Strip<Flashlight>(go);
         Strip<EmfDetector>(go);
-        Strip<ShiftWatch>(go);
-
-        var carrier = go.GetComponent<PlayerCarriedLantern>();
-        if (carrier != null) carrier.Unequip();
     }
 
     private static void Strip<T>(GameObject go) where T : Behaviour

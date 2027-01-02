@@ -2,9 +2,9 @@ using UnityEngine;
 
 /// <summary>
 /// 瘫倒死亡时的「全掉落」处理器（Player，运行时常驻）。
-/// 订阅 Core 的 CollapsePenalty：把玩家身上所有探索道具（含手电筒/万用表/探测器/缓冲电容/怀表/提灯）
-/// 在倒地位置生成可拾取掉落物，然后清空持有状态并摘下所有道具组件与手持提灯。
-/// 废料 / 异常物的物理掉落仍由 Content 的 Inventory.DropAllOnCollapse 负责。
+/// 订阅 Core 的 CollapsePenalty：把玩家身上所有通用探索道具（手电筒/万用表/扫描器/档案面板）
+/// 在倒地位置生成可拾取掉落物，然后清空持有状态并摘下对应道具组件。
+/// 废料 / 异常物（含有功能的掌心魔方、发条提灯、换班怀表）的掉落与保留由 Content 的 Inventory 负责。
 /// </summary>
 [DefaultExecutionOrder(-50)]
 public class PlayerDeathDrop : MonoBehaviour
@@ -23,13 +23,6 @@ public class PlayerDeathDrop : MonoBehaviour
 
     private void HandleCollapse(bool returnedHome, Vector3 dropPoint)
     {
-        GameObject lanternPrefab = null;
-        if (PlayerRef.Root != null)
-        {
-            PlayerCarriedLantern carrier = PlayerRef.Root.GetComponent<PlayerCarriedLantern>();
-            if (carrier != null) lanternPrefab = carrier.DefaultLanternPrefab;
-        }
-
         int dropped = 0;
         var defs = PlayerGear.GearDefinitions;
         for (int i = 0; i < defs.Count; i++)
@@ -40,7 +33,7 @@ public class PlayerDeathDrop : MonoBehaviour
             Vector3 pos = dropPoint + new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r) + Vector3.up * 0.35f;
             float va = dropped * 1.7f;
             Vector3 vel = new Vector3(Mathf.Cos(va) * 1.4f, 0.9f, Mathf.Sin(va) * 1.4f);
-            DroppedGearPickup.Spawn(defs[i], pos, vel, lanternPrefab, dropped);
+            DroppedGearPickup.Spawn(defs[i], pos, vel, dropped);
             dropped++;
         }
 

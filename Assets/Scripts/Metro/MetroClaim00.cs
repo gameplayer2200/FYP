@@ -334,7 +334,7 @@ public sealed partial class MetroClaim00 : MonoBehaviour
         HintToast.Show("失主识别牌已重新封盒。");
     }
 
-    void Deposited(int count)
+    void Deposited(System.Collections.Generic.IReadOnlyList<string> names)
     {
         // 交付章出现在第二次按 E 的结算段。放入、扫描和进实验室均不能提前获益。
         if (!plate || WorldPresence.Current != GameFlow.HomeSceneName || !Inventory.Instance ||

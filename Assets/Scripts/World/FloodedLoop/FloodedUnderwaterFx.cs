@@ -4,7 +4,7 @@ using UnityEngine;
 /// 水淹区·水下全屏后处理组件（挂在玩家相机对象上，由 FloodedUnderwaterView 运行时补挂）。
 /// 用 <see cref="FloodedUnderwater"/> 着色器做：青绿偏色 + 视距水雾 + 轻扰动 + 悬浮颗粒 + 暗角。
 /// 不是常驻组件：没入水时 <see cref="SetState"/> 会把 enabled 关掉、零开销。
-/// 范式同 ScanWaveOverlay（OnRenderImage + Graphics.Blit(src, dst, mat)）。
+/// 范式同 ShiftGhostLayer（OnRenderImage + Graphics.Blit(src, dst, mat)）。
 /// </summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(Camera))]
