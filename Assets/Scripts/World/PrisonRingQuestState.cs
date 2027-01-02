@@ -10,7 +10,7 @@ public enum PrisonRingStage
 }
 
 /// <summary>
-/// 「找被关在监狱里的人 → 去牢房找龙形戒指 → 交还给他 → 怪物消失」的任务进度。
+/// 「找被关在监狱里的人 → 去上一层的抽屉柜找龙形戒指 → 交还给他 → 怪物消失」的任务进度。
 ///
 /// <para>和 FloodedLoopState 一样是本次 Play 会话内的静态状态：退出 Play / 重启游戏会重置，
 /// 适合 OfficePack 这种独立的监狱层域；以后要接入正式存档，再套一个 SaveSystem 分节即可。</para>

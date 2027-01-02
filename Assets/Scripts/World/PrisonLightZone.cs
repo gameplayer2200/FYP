@@ -57,6 +57,13 @@ public class PrisonLightZone : MonoBehaviour
         }
     }
 
+    /// <summary>这一区里的灯（供 Boss 的近身变暗读取；不会改变灯区自己的开关状态）。</summary>
+    public Light[] GetLights()
+    {
+        CollectIfNeeded();
+        return lights;
+    }
+
     private void Awake()
     {
         CollectIfNeeded();

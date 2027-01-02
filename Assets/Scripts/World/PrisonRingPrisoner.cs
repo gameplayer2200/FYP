@@ -3,7 +3,7 @@ using UnityEngine;
 /// <summary>
 /// 被关在监狱牢房里的囚犯（Lizardman_Berserker Variant）。
 ///
-/// <para>任务流程：第一次对话接任务 → 在别的牢房找到龙形戒指 → 带着戒指回来对话，
+/// <para>任务流程：第一次对话接任务 → 在上一层的抽屉柜找到龙形戒指 → 带着戒指回来对话，
 /// 交还戒指后调用 <see cref="PrisonSlender.BanishPermanent"/> 让追人的 Boss 永久消失。</para>
 ///
 /// <para>对话使用轻量的 <see cref="NpcDialogueBox"/>（E / 空格逐行推进），打开期间锁玩家输入；
@@ -21,13 +21,13 @@ public class PrisonRingPrisoner : MonoBehaviour, IInteractable
         "……你不是看守。",
         "小家伙，你怎么会来到此处，也罢也罢。",
         "我被关在这间牢房里太久了。那家伙一直在追你，对吧？",
-        "帮我找回我的戒指——一枚银色的龙形戒指，它在这座监狱里，应该在别的房间。",
+        "帮我找回我的戒指——一枚银色的龙形戒指，它在这座监狱里，应该在上一层的抽屉柜上。",
         "把它带回来给我。我有办法让那家伙不再跟着你。"
     };
 
     [SerializeField] private string[] waitingLines =
     {
-        "戒指还没找到？贵重物品它们应该会放在顶层。"
+        "戒指还没找到？去上一层找找，它应该就放在抽屉柜上。"
     };
 
     [SerializeField] private string[] giveLines =

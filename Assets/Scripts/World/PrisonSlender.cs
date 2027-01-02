@@ -9,8 +9,8 @@ using UnityEngine;
 /// <list type="number">
 /// <item>玩家在视野内看着它 → 它**完全静止**，不会靠近。</item>
 /// <item>玩家移开视线超过 <see cref="unseenBeforeMove"/> 秒 → 它**瞬移**到"比现在更靠近你"的
-///       某个锚点（不会直接传到你脸上），并把那一片的灯逐盏熄灭。</item>
-/// <item>它离开的灯区会复明 —— 所以黑暗是一个"跟着它走的洞"，玩家能从灯灭的方向判断它在哪。</item>
+///       某个锚点（不会直接传到你脸上）。</item>
+/// <item>它以当前位置为中心，把周围 8 米内的灯压暗；离开后灯恢复 —— 黑暗是"跟着它走的洞"。</item>
 /// <item>它在你身边 <see cref="dangerRadius"/> 米内、且你**没在看着它** → 触发 <see cref="OnCaught"/>。</item>
 /// <item>它在场而你没看着它 → 画面升起<b>雪花屏</b>（<see cref="PrisonSlenderSnow"/>）：它已经锁定你了。</item>
 /// <item>**连续直视它 <see cref="stareToDispel"/> 秒**（默认 5 秒）→ 它当场消散；过
@@ -36,16 +36,30 @@ public class PrisonSlender : MonoBehaviour
         [Tooltip("锚点位置（空物体）")]
         public Transform point;
 
-        [Tooltip("这个锚点属于 zones 里的第几个灯区（-1 = 不灭灯）")]
+        [Tooltip("兼容旧场景数据；灯光现在按 Boss 周围半径变化，不再使用这个分区")]
         public int zone = -1;
     }
 
     [Header("场地")]
-    [Tooltip("灯区，下标被 Anchor.zone 引用")]
+    [Tooltip("场景里的灯池（沿用旧灯区分组）。Boss 靠近时按半径压暗其中的灯")]
     [SerializeField] private PrisonLightZone[] zones;
 
     [Tooltip("它会出现的锚点，建议按「离玩家出生点 远 → 近」排列")]
     [SerializeField] private Anchor[] anchors;
+
+    [Tooltip("把高度差在这个范围内的锚点视为同一层；Boss 只在玩家所在层的锚点里出生和逼近，避免跨层后永远不出现")]
+    [SerializeField] private float anchorFloorTolerance = 0.6f;
+
+    [Header("靠近变暗的灯光")]
+    [Tooltip("Boss 周围多少米内的灯会变暗")]
+    [SerializeField] private float lightDimRadius = 8f;
+
+    [Tooltip("灯变暗后保留的亮度比例（0=全灭，1=不变）")]
+    [Range(0f, 1f)]
+    [SerializeField] private float lightDimMinIntensity = 0.1f;
+
+    [Tooltip("灯光变暗/恢复的速度（每秒变化多少亮度比例）")]
+    [SerializeField] private float lightDimFadeSpeed = 4f;
 
     [Header("外观（Boss 模型）")]
     [Tooltip("Boss 模型包装根节点（Vampire Girl）。填了就用模型、不再生成黑雾；留空保持旧的黑雾外观")]
@@ -141,6 +155,10 @@ public class PrisonSlender : MonoBehaviour
     private PrisonSlenderSnow snow;
     private PrisonSlenderVisual visual;
     private BatterySystem batterySystem;
+    private Light[] dimLights;
+    private float[] dimBaseIntensity;
+    private float[] dimFactor;
+    private bool dimLightsCollected;
 
     /// <summary>
     /// 被囚犯永久驱散（交还戒指后）。同一 Play 会话内，即使场景重载新生成的实例也不会再出场。
@@ -184,6 +202,7 @@ public class PrisonSlender : MonoBehaviour
         if (visualRoot == null && fog == null) fog = gameObject.AddComponent<PrisonSlenderFog>();
         snow = GetComponent<PrisonSlenderSnow>();
         if (snow == null) snow = gameObject.AddComponent<PrisonSlenderSnow>();
+        CollectDimLights();
         SetVisible(false);
         if (PermanentlyBanished) banished = true;
     }
@@ -249,9 +268,19 @@ public class PrisonSlender : MonoBehaviour
 
     private void Update()
     {
+        TickDimLights();
         if (banished || PermanentlyBanished)
         {
             SetPursuerDrain(0f);
+            return;
+        }
+        // 只有玩家真正身处这个场景时才推进追逐。OfficePack 会在实验室靠近任意门时
+        // 提前预载激活；若这里不拦，Boss 会在玩家还在实验室时就开始计时甚至出场。
+        string currentWorld = WorldStreamer.CurrentWorld;
+        if (!string.IsNullOrEmpty(currentWorld) && currentWorld != gameObject.scene.name)
+        {
+            SetPursuerDrain(0f);
+            if (snow != null) snow.SetStrength(0f);
             return;
         }
         EnsurePlayerRefs();
@@ -348,11 +377,103 @@ public class PrisonSlender : MonoBehaviour
 
     // ---------------- 核心：往玩家方向逼近一个锚点 ----------------
 
+    /// <summary>取离玩家高度最近的锚点层，作为本次出生/移动的楼层。</summary>
+    private float NearestAnchorLevelY(float playerY)
+    {
+        float levelY = playerY;
+        float bestDelta = float.MaxValue;
+        if (anchors == null) return levelY;
+
+        for (int i = 0; i < anchors.Length; i++)
+        {
+            Transform t = anchors[i].point;
+            if (t == null) continue;
+            float delta = Mathf.Abs(t.position.y - playerY);
+            if (delta < bestDelta)
+            {
+                bestDelta = delta;
+                levelY = t.position.y;
+            }
+        }
+        return levelY;
+    }
+
+    private bool IsAnchorOnLevel(Transform anchor, float levelY)
+    {
+        return Mathf.Abs(anchor.position.y - levelY) <= anchorFloorTolerance + 0.001f;
+    }
+
+    /// <summary>把场景灯区里的灯汇总成 Boss 近身变暗的灯池（去重后缓存原始亮度）。</summary>
+    private void CollectDimLights()
+    {
+        if (dimLightsCollected) return;
+
+        List<Light> unique = new List<Light>();
+        if (zones != null)
+        {
+            for (int i = 0; i < zones.Length; i++)
+            {
+                PrisonLightZone zone = zones[i];
+                if (zone == null) continue;
+                Light[] zoneLights = zone.GetLights();
+                if (zoneLights == null) continue;
+                for (int j = 0; j < zoneLights.Length; j++)
+                {
+                    Light light = zoneLights[j];
+                    if (light != null && !unique.Contains(light)) unique.Add(light);
+                }
+            }
+        }
+
+        dimLights = unique.ToArray();
+        dimBaseIntensity = new float[dimLights.Length];
+        dimFactor = new float[dimLights.Length];
+        for (int i = 0; i < dimLights.Length; i++)
+        {
+            dimBaseIntensity[i] = dimLights[i].intensity;
+            dimFactor[i] = 1f;
+        }
+        dimLightsCollected = true;
+    }
+
+    /// <summary>Boss 在场时，把她当前位置 8m 内的灯平滑压暗；离开、消散或退场后恢复。</summary>
+    private void TickDimLights()
+    {
+        if (!dimLightsCollected) CollectDimLights();
+        if (dimLights == null || dimLights.Length == 0) return;
+
+        string world = WorldStreamer.CurrentWorld;
+        bool inWorld = string.IsNullOrEmpty(world) || world == gameObject.scene.name;
+        bool shouldDim = inWorld && IsActive && !dispelling && !banished && !PermanentlyBanished;
+        float step = Mathf.Max(0.01f, lightDimFadeSpeed) * Time.deltaTime;
+        float minIntensity = Mathf.Clamp01(lightDimMinIntensity);
+
+        for (int i = 0; i < dimLights.Length; i++)
+        {
+            Light light = dimLights[i];
+            if (light == null) continue;
+
+            float target = 1f;
+            if (shouldDim && light.enabled)
+            {
+                float d = Vector3.Distance(light.transform.position, transform.position);
+                if (d <= lightDimRadius) target = minIntensity;
+            }
+
+            dimFactor[i] = Mathf.MoveTowards(dimFactor[i], target, step);
+            if (light.enabled) light.intensity = dimBaseIntensity[i] * dimFactor[i];
+        }
+    }
+
     private bool TryMoveCloser()
     {
         if (anchors == null || anchors.Length == 0) return false;
 
         Vector3 pPos = player.position;
+        float levelY = NearestAnchorLevelY(pPos.y);
+        bool currentOnLevel = currentAnchor >= 0
+                              && anchors[currentAnchor].point != null
+                              && IsAnchorOnLevel(anchors[currentAnchor].point, levelY);
         float currentDist = currentAnchor >= 0 && anchors[currentAnchor].point != null
             ? Vector3.Distance(Flat(pPos), Flat(anchors[currentAnchor].point.position))
             : float.MaxValue;
@@ -365,9 +486,12 @@ public class PrisonSlender : MonoBehaviour
         {
             Transform t = anchors[i].point;
             if (t == null) continue;
+            if (!IsAnchorOnLevel(t, levelY)) continue;
 
             float d = Vector3.Distance(Flat(pPos), Flat(t.position));
-            if (d >= currentDist - 1f) continue;          // 没更近就不算
+            // 同层才要求「必须更近」；若 Boss 还在别的楼层（例如玩家下楼了），
+            // 允许直接换到玩家当前层里安全距离内的锚点，否则它永远不会追下来。
+            if (currentOnLevel && d >= currentDist - 1f) continue;
             if (d < dangerRadius * 1.6f) continue;        // 不许直接传到脸上
 
             candidates.Add(i);
@@ -393,8 +517,6 @@ public class PrisonSlender : MonoBehaviour
 
     private void MoveTo(int anchorIndex)
     {
-        int oldZone = currentAnchor >= 0 ? anchors[currentAnchor].zone : -1;
-
         currentAnchor = anchorIndex;
         Transform t = anchors[anchorIndex].point;
         transform.position = t.position;
@@ -402,11 +524,7 @@ public class PrisonSlender : MonoBehaviour
         if (fog != null) fog.Puff();
         if (visual != null && player != null) visual.FaceToward(player.position);
 
-        int newZone = anchors[anchorIndex].zone;
-
-        // 离开的灯区复明，新到达的灯区逐盏熄灭 —— 黑暗跟着它走
-        if (oldZone >= 0 && oldZone != newZone) RestoreZone(oldZone);
-        if (newZone >= 0) KillZone(newZone);
+        // 灯光由 TickDimLights 按当前位置的 8m 半径处理，不再整区熄灯。
 
         PlayClip(manifestClip);
         ResetMoveTimer();
@@ -417,30 +535,6 @@ public class PrisonSlender : MonoBehaviour
         moveTimer = UnityEngine.Random.Range(moveIntervalMin, moveIntervalMax);
     }
 
-    // ---------------- 灯区 ----------------
-
-    private void KillZone(int index)
-    {
-        if (zones == null || index < 0 || index >= zones.Length) return;
-        PrisonLightZone z = zones[index];
-        if (z == null || z.IsDark) return;
-        z.KillProgressive();
-    }
-
-    private void RestoreZone(int index)
-    {
-        if (zones == null || index < 0 || index >= zones.Length) return;
-        PrisonLightZone z = zones[index];
-        if (z != null) z.Restore();
-    }
-
-    private void RestoreAllZones()
-    {
-        if (zones == null) return;
-        for (int i = 0; i < zones.Length; i++)
-            if (zones[i] != null) zones[i].Restore();
-    }
-
     // ---------------- 触发 ----------------
 
     private void TriggerCatch()
@@ -448,7 +542,6 @@ public class PrisonSlender : MonoBehaviour
         caughtThisRound = true;
 
         PlayClip(catchClip);
-        RestoreAllZones();
 
         // 附带的电力惩罚：找得到就扣
         if (batterySystem == null) batterySystem = BatterySystem.Instance;
@@ -490,7 +583,6 @@ public class PrisonSlender : MonoBehaviour
 
         SetPursuerDrain(0f);
         if (snow != null) snow.Clear();
-        RestoreAllZones();
         if (fog != null)
         {
             fog.SetFrozen(false);
@@ -507,14 +599,18 @@ public class PrisonSlender : MonoBehaviour
         if (anchors == null || anchors.Length == 0) return;
 
         // 从最远的锚点开始
-        int start = 0;
+        // 只在玩家所在层的锚点里选，避免人在地面层、它却一直在顶层出生。
+        float levelY = NearestAnchorLevelY(player.position.y);
+        int start = -1;
         float best = -1f;
         for (int i = 0; i < anchors.Length; i++)
         {
             if (anchors[i].point == null) continue;
+            if (!IsAnchorOnLevel(anchors[i].point, levelY)) continue;
             float d = Vector3.Distance(Flat(player.position), Flat(anchors[i].point.position));
             if (d > best) { best = d; start = i; }
         }
+        if (start < 0) return;
 
         currentAnchor = -1;
         caughtThisRound = false;
@@ -557,7 +653,6 @@ public class PrisonSlender : MonoBehaviour
     /// <summary>外部强制让它退场。</summary>
     public void ForceDeactivate(float seconds)
     {
-        RestoreAllZones();
         Deactivate(seconds);
     }
 
@@ -583,7 +678,6 @@ public class PrisonSlender : MonoBehaviour
 
         SetPursuerDrain(0f);
         if (snow != null) snow.Clear();
-        RestoreAllZones();
         SetVisible(false);
     }
 

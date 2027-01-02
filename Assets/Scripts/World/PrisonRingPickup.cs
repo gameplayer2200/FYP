@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// 监狱里的龙形戒指拾取物。按 E 收下（任务道具，不占背包格），随后物体隐藏并停止交互；
-/// 只有没拿过、没交货时才出现在场景里。会缓慢旋转 + 轻微上下浮动，方便玩家在牢房里发现它。
+/// 只有没拿过、没交货时才出现在场景里。会缓慢旋转 + 轻微上下浮动，方便玩家在抽屉柜上发现它。
 /// </summary>
 public class PrisonRingPickup : MonoBehaviour, IInteractable
 {
