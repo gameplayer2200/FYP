@@ -2,11 +2,11 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// 扫描脉冲总线（Core 静态桥，2026-12-16 第 2 批：扫描上传图鉴）。
+/// 扫描脉冲总线（Core 静态桥）。
 ///
 /// 谁发：EmfDetector.StartScan（Player 程序集）——扫描波发出的一瞬间，带上原点与半径。
-/// 谁听：SpecimenPickup（Content 程序集）——站在波里的异常物不等收容台入账，自动上传图鉴。
-/// 为什么走 Core：Player 与 Content 互不可见，两边都只依赖 Core（同 NoiseBus / FireBus）。
+/// 谁听：MetroHiddenAnomaly（World 程序集）——扫描波覆盖即显形锁定。
+/// 为什么走 Core：Player 与 World 互不可见，两边都只依赖 Core（同 NoiseBus / FireBus）。
 /// </summary>
 public static class ScanPulse
 {

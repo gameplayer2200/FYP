@@ -306,24 +306,9 @@ public static partial class MetroSceneDev
 
     public static string Stage4_Orders()
     {
-        var sb = new StringBuilder();
-        var scene = EditorSceneManager.OpenScene("Assets/Scenes/SpecimenLab.unity", OpenSceneMode.Additive);
-        var wm = GameObject.Find("WorldManager");
-        if (wm == null) { EditorSceneManager.CloseScene(scene, true); return "no WorldManager"; }
-        var hud = wm.GetComponent<SpecimenHud>();
-        if (hud != null) { hud.enabled = false; sb.AppendLine("SpecimenHud disabled"); }
-        if (wm.GetComponent<OrderBoard>() == null) { wm.AddComponent<OrderBoard>(); sb.AppendLine("OrderBoard added (Lab)"); }
-        EditorSceneManager.SaveScene(scene);
-        EditorSceneManager.CloseScene(scene, true);
-
-        var mg = GameObject.Find("MetroGameplay");
-        if (mg != null && mg.GetComponent<OrderBoard>() == null)
-        {
-            mg.AddComponent<OrderBoard>();
-            sb.AppendLine("OrderBoard added (Metro)");
-            EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
-        }
-        return sb.ToString();
+        // 任务系统已整体下线；旧任务提示板与专属计数条都不再创建。
+        // 保留空方法只为兼容尚在调用的开发菜单入口。
+        return "no-op: task system removed";
     }
 
     public static string Stage4_Anomalies()

@@ -53,7 +53,6 @@ public static class FloodedLoopState
     public static void MarkSafeOpened()
     {
         SafeOpened = true;
-        ContractSystem.NotifyFact(ContractWorldFact.FloodedSafe);
         Raised();
     }
 

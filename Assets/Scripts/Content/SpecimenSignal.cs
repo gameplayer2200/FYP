@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>各世界发布随身异常物读数。背包只负责显示，读数不写入图鉴或存档。</summary>
+/// <summary>各世界发布随身异常物读数。背包只负责显示，读数不写入存档。</summary>
 public static class SpecimenSignal
 {
     internal readonly struct Reading
@@ -50,7 +50,7 @@ public partial class Inventory
     // 真实栏位按探索道具、掌心魔方、废料、异常物排序。故障错位只影响图标显示。
     int SelectedCargoIndex => PlayerGear.SelectedIndex - PlayerGear.HeldGearCount - (HasPalmCube ? 1 : 0);
 
-    public bool TryReadSelectedSpecimen(out SpecimenArch entry, out GameObject source) =>
+    public bool TryReadSelectedSpecimen(out SpecimenEntry entry, out GameObject source) =>
         TryReadCarried(SelectedCargoIndex - scrap.Count, out entry, out source);
 
     internal SpecimenSignal.Reading ReadSignal(int index)

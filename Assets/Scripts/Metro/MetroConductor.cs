@@ -121,7 +121,7 @@ public sealed class MetroConductor : MonoBehaviour, IInteractable
         if (bag && bag.TryReadSelectedSpecimen(out var entry, out _) && entry.name == MetroReverse.Ticket)
             return "Ticket";
         if (station.ReadReceipt) return "Receipt";
-        return (MetroField.TicketArchived || (bag && bag.HasSpecimenNamed(MetroReverse.Ticket))) ? "Ticket" : "";
+        return (MetroField.TicketRecycled || (bag && bag.HasSpecimenNamed(MetroReverse.Ticket))) ? "Ticket" : "";
     }
 
     public float InteractionRange => 2.65f;

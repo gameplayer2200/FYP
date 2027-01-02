@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// CUBE-03 的任务终端 HUD。版式与 Content/OrderBoard 一致：右上角装甲板、CrtTheme.Panel 标题栏、
+/// CUBE-03 的任务终端 HUD。沿用项目任务终端的版式：右上角装甲板、CrtTheme.Panel 标题栏、
 /// 左对齐的 14/13/12/11 号文本行、> 下一步、底部 [E] 提示 + 闪烁光标、细分隔线与展开详情。
 /// 二维展开图仅作为终端内的附件示意图，不再自创卡片式面板或全屏大标题。
 /// </summary>
@@ -56,14 +56,12 @@ public partial class FreeTwistMazeController
     private void OnGUI()
     {
         if (GamePause.Paused) return;
-        if (palmPhaseActive) DrawPlayerTwoDimensionalHud(); // 玩家二维化独立状态条，与任务板是否开启无关
-        // 项目规矩：右上任务终端是任务提示板道具的显示面；玩家没有用任务板（F 开机）时绝不显示。
-        if (!PlayerGear.OrderTerminalOn) { netScale = 0f; return; }
+        if (palmPhaseActive) DrawPlayerTwoDimensionalHud(); // 玩家二维化独立状态条
         if (!held && !collapsed) return;
         if (PlayerInputGate.Locked && !held) return;
         if (collapsing) return;
 
-        // 以下尺寸/字体层级直接对齐 OrderBoard：W=440、padX=12、标题栏 30、页脚 24、底边距 8。
+        // 以下尺寸/字体层级沿用任务终端规范：W=440、padX=12、标题栏 30、页脚 24、底边距 8。
         float W = CrtTheme.Px(440f);
         float padX = CrtTheme.Px(12f);
         float w = W - padX * 2f;
@@ -110,12 +108,8 @@ public partial class FreeTwistMazeController
         float figureH = showFigure ? (Rpx + CrtTheme.Px(6f)) * 2f : 0f;
         float h = headerH + HudRowsHeight(rows) + footerH + detailHead + HudRowsHeight(detailRows) + figureH + bottomPad;
 
-        // 排在现有任务板下方，绝不覆盖 OrderBoard；未开机时上方已提前 return。
-        float boardBottom = CrtTheme.Px(26f);
-        var boardType = System.Type.GetType("OrderBoard");
-        var bottomProp = boardType != null ? boardType.GetProperty("PanelBottom", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static) : null;
-        if (bottomProp != null && PlayerGear.OrderTerminalOn) boardBottom = (float)bottomProp.GetValue(null, null);
-        float top = Mathf.Max(CrtTheme.Px(26f), boardBottom + CrtTheme.Px(8f));
+        // 右上角任务终端固定基准（任务系统已下线，不再跟任何上层提示面板联动）。
+        float top = CrtTheme.Px(26f);
         var panel = new Rect(Screen.width - W - CrtTheme.Px(22f), top, W, h);
         CrtTheme.Panel(panel, "任务终端 CUBE");
         float x = panel.x + padX;

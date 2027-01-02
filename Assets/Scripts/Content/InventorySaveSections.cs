@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Content 程序集的存档分节：收容数据库（图鉴）。
+/// Content 程序集的存档分节：已回收异常物记录（供地铁玩法判定「是否回收过」）。
 /// 登记入口见 <see cref="SaveSystem"/>；读档发生在实验室场景装载之后，那时 <see cref="Inventory.Instance"/> 已经就绪。
 /// </summary>
 public static class InventorySaveSections
@@ -13,7 +13,7 @@ public static class InventorySaveSections
         public string Capture()
         {
             var inv = Inventory.Instance;
-            return inv == null ? null : JsonUtility.ToJson(inv.CaptureArchive());
+            return inv == null ? null : JsonUtility.ToJson(inv.CaptureRecycle());
         }
 
         public void Restore(string json)
@@ -25,15 +25,15 @@ public static class InventorySaveSections
                 Reset();
                 return;
             }
-            var s = new Inventory.ArchiveSnapshot();
+            var s = new Inventory.RecycleSnapshot();
             JsonUtility.FromJsonOverwrite(json, s);
-            inv.RestoreArchive(s);
+            inv.RestoreRecycle(s);
         }
 
         public void Reset()
         {
             var inv = Inventory.Instance;
-            if (inv != null) inv.RestoreArchive(null);
+            if (inv != null) inv.RestoreRecycle(null);
         }
     }
 

@@ -110,8 +110,8 @@ public class DutyBriefing : MonoBehaviour
 
         float W = CrtTheme.Px(420f);
         float H = CrtTheme.Px(30f + lines.Length * 20f);
-        // 右上角：与任务提示板同侧但排在它下方——播报是"过场"内容，压在常驻面板上会互相挡字。
-        var panel = new Rect(Screen.width - W - CrtTheme.Px(22f), OrderBoard.PanelBottom + CrtTheme.Px(10f), W, H);
+        // 右上角固定在上方，避免与右侧的独立 HUD 状态条争用屏幕中线。
+        var panel = new Rect(Screen.width - W - CrtTheme.Px(22f), CrtTheme.Px(36f), W, H);
         CrtTheme.Panel(panel, "FYP // 值班播报");
 
         float x = panel.x + CrtTheme.Px(12f);

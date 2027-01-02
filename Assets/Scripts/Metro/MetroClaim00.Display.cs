@@ -80,7 +80,7 @@ public sealed partial class MetroClaim00
     {
         switch (choice)
         {
-            case 1: return "取下识别牌，占一格。送至实验室合盖收容，写入图鉴并获得 " + Bonus + " 点。";
+            case 1: return "取下识别牌，占一格。送至实验室合盖回收，入账后另获 " + Bonus + " 点。";
             case 2: return "替失主签收。每次进站可从失物亭转播一轮敲击声，试着引开巡检车。";
             case 3: return Inventory.Instance && Inventory.Instance.TryGetWorkshopMaterial(out var part)
                 ? "消耗「" + part.name + "」一件，修复腕部，接通东墙的黑匣子。"
@@ -129,8 +129,8 @@ public sealed partial class MetroClaim00
         Line(33,337,462,59,Result == 2 ? (recall ? "本次进站已转播。记得避开巡检灯。" :
              "按回车，东墙响起三次敲击声。巡检车启动后生效。") :
              Result == 3 ? "腕部已修复。东墙的黑匣子还在记录。" :
-             Result == 1 ? "收容回执已送达。失主一栏被人划掉了。" :
-             plate ? "识别牌已经取下。请送回实验室收容。" : Lead(),18,Done);
+             Result == 1 ? "回收回执已送达。失主一栏被人划掉了。" :
+             plate ? "识别牌已经取下。请送回实验室回收。" : Lead(),18,Done);
     }
 
     void DrawChoice()

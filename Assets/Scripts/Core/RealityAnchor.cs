@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// 现实锚定值（Core 静态：World 的驱动器写、Content 的任务提示板/HUD 读——与 EmfStorm / TensionMeter 同构）。
+/// 现实锚定值（Core 静态：World 的驱动器写、Content 的 HUD 读——与 EmfStorm / TensionMeter 同构）。
 ///
 /// 【它是什么】
 /// 层域不是稳定存在的地方，玩家每进入一次，本地现实就裂开一点。
@@ -24,7 +24,7 @@ using UnityEngine;
 ///   · 失误扣分见 <see cref="Penalty"/> 的各档常量，单次 3~12 点；
 ///   · 收容一件异常物回升 <see cref="SpecimenRecovery"/>(18)——带回的东西才是真正的收益。
 ///
-/// 消费方：<c>AnchorDirector</c>（推进/崩解触发）、<c>OrderBoard</c>（HUD 显示）、
+/// 消费方：<c>AnchorDirector</c>（推进/崩解触发）、
 /// 各失误源（怪物、异常事件、道具丢弃）调用 <see cref="Penalty"/>。
 /// </summary>
 public static class RealityAnchor

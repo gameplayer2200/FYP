@@ -18,7 +18,8 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody))]
 public class HeldItem : MonoBehaviour, IInteractable
 {
-    public enum ItemEffect { None, Flashlight, EmfDetector, OrderTerminal, Multimeter }
+    // 3 是已移除的任务提示板旧枚举值，空置不复用；万用表保留旧序列化值 4。
+    public enum ItemEffect { None = 0, Flashlight = 1, EmfDetector = 2, Multimeter = 4 }
     private enum State { World, Carried }
 
     [Header("身份")]
@@ -89,7 +90,7 @@ public class HeldItem : MonoBehaviour, IInteractable
     /// <summary>
     /// 本件是不是物品栏当前选中格里的那一件。
     /// 「全域共用 5 格」后格位随持有情况变动，只能问选中格里的道具键是不是自己。
-    /// ItemEffect 的数值与 PlayerGear.ItemKey* 对齐（手电筒=1 探测器=2 提示板=3 万用表=4）。
+    /// ItemEffect 的数值与 PlayerGear.ItemKey* 对齐（手电筒=1 探测器=2 万用表=4）；旧提示板值 3 已空置。
     /// </summary>
     private bool IsSelectedItem()
     {
@@ -104,7 +105,7 @@ public class HeldItem : MonoBehaviour, IInteractable
         // 5 个未携带的每帧都会把持有者刚写进去的蓄力进度清掉，白圈永远画不出来。
         // 现在只管自己的计时；蓄力圈由持有者自己在「松手 / 满圈丢出 / 被禁用」时收场。
         if (state != State.Carried) { dropHeldSince = -1f; return; }
-        // 【只丢选中的那一件】物品栏可以同时持有手电筒/探测器/提示板等多件，
+        // 【只丢选中的那一件】物品栏可以同时持有手电筒/探测器等多件，
         // 每件的 state 都是 Carried。若不做选中判定，所有携带中的实例都会响应右键，
         // 长按一次就把全部道具一起丢出去。这里只放行「当前选中格对应的那件」。
         if (!IsSelectedItem()) { dropHeldSince = -1f; return; }
@@ -144,7 +145,7 @@ public class HeldItem : MonoBehaviour, IInteractable
     private void PickUp(GameObject player)
     {
         // 捡起新道具不再把原来那件扔到地上。
-        // 这 4 件是能力型装备（手电筒/万用表/探测器/任务提示板），各自的 PlayerGear 能力位
+        // 这 3 件是能力型装备（手电筒/万用表/探测器），各自的 PlayerGear 能力位
         // 已经表达"玩家拥有它"；Carried 只该管本条道具自己的显示与物理状态，不该跨道具互斥。
         // 早先这里调用 Carried.Drop()，表现为"捡一个就丢一个"，而能力位又不会回滚。
         state = State.Carried;
@@ -200,9 +201,8 @@ public class HeldItem : MonoBehaviour, IInteractable
 
         // 退登记：图标随之熄灭、对应能力随之失效
         PlayerGear.RemoveHeld((int)effect);
-        // 丢下即关闭：手电筒/提示板是开关式设备，不能人走了灯还亮在场景里
+        // 丢下即关闭：手电筒是开关式设备，不能人走了灯还亮在场景里
         PlayerGear.SetFlashlight(false);
-        PlayerGear.SetOrderTerminal(false);
 
         Crosshair.ClearHoldCharge(instanceId);   // 满圈丢出后立刻收圈，避免残留在屏幕上
         HintToast.Show("放下" + displayName);
@@ -232,10 +232,6 @@ public class HeldItem : MonoBehaviour, IInteractable
             case ItemEffect.EmfDetector:
                 PlayerGear.AcquireEmfDetector();
                 if (player.GetComponentInChildren<EmfDetector>(true) == null) player.AddComponent<EmfDetector>();
-                break;
-            case ItemEffect.OrderTerminal:
-                PlayerGear.AcquireOrderTerminal();
-                if (player.GetComponent<OrderTerminal>() == null) player.AddComponent<OrderTerminal>();
                 break;
             case ItemEffect.Multimeter:
                 PlayerGear.AcquireMultimeter();

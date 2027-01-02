@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// 工厂深区到达判定（夜班）：穿过夜班火海（白班走过、门前换回夜班）抵达火场南侧的深区，
-/// 上报 ContractWorldFact.FactorySolved，用于遗留任务「17:59 交接」的工厂目标。
+/// 玩家抵达时触发一次现场提示（不再向任务系统上报进度）。
 /// 判定用坐标盒（玩家是 CharacterController，用位置盒比触发器稳，与 PhaseFanHazard 同法）。
 /// </summary>
 public class FactoryDeepZone : MonoBehaviour
@@ -25,7 +25,6 @@ public class FactoryDeepZone : MonoBehaviour
         if (Mathf.Abs(d.z) > halfExtents.z) return;
 
         fired = true;
-        ContractSystem.NotifyFact(ContractWorldFact.FactorySolved);
         HintToast.Show(hint, 4f);
     }
 }

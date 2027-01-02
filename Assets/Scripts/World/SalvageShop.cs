@@ -4,7 +4,7 @@ using UnityEngine;
 /// 回收商店（世界交互物）：把回收废料换来的点数花在随身装备与机体改装上。
 ///
 /// 商品三类：
-///   · 随身装备（手电筒 / 扫描器 / 任务提示板）：拿过就进物品栏，可丢下、可被瘫倒掉落；
+///   · 随身装备（手电筒 / 扫描器 / 缓冲电容）：拿过就进物品栏，可丢下、可被瘫倒掉落；
 ///   · 机体改装（备用电芯 / 聚光环 / 回波腔）：永久生效、不占物品栏格、瘫倒不丢，随存档保存；
 ///   · 消耗品（应急电芯）：可反复购买，最多带 3 枚；电量归零时自动顶上，不瘫倒。
 ///
@@ -35,8 +35,8 @@ public class SalvageShop : MonoBehaviour, IInteractable
             kind = GoodKind.Gear, key = PlayerGear.ItemKeyFlashlight },
         new Good { name = "扫描器", desc = "随身装备 · 把异常从暗处唤出", icon = "emf", cost = 25,
             kind = GoodKind.Gear, key = PlayerGear.ItemKeyEmfDetector },
-        new Good { name = "任务提示板", desc = "随身装备 · 遗留任务与条件清单", icon = "orderterminal", cost = 20,
-            kind = GoodKind.Gear, key = PlayerGear.ItemKeyOrderTerminal },
+        new Good { name = "缓冲电容", desc = "随身装备 · 受创耗电 -30%", icon = "buffercapacitor", cost = 20,
+            kind = GoodKind.Gear, key = PlayerGear.ItemKeyBufferCapacitor },
         new Good { name = "备用电芯", desc = "机体改装 · 电量上限 +25", icon = "battery", cost = 40,
             kind = GoodKind.Upgrade, key = PlayerGear.UpgradeKeyReserveCell },
         new Good { name = "聚光环", desc = "机体改装 · 手电耗电 -40%", icon = "lens", cost = 30,
@@ -191,7 +191,7 @@ public class SalvageShop : MonoBehaviour, IInteractable
         {
             case PlayerGear.ItemKeyFlashlight: return PlayerGear.HasFlashlight;
             case PlayerGear.ItemKeyEmfDetector: return PlayerGear.HasEmfDetector;
-            case PlayerGear.ItemKeyOrderTerminal: return PlayerGear.HasOrderTerminal;
+            case PlayerGear.ItemKeyBufferCapacitor: return PlayerGear.HasBufferCapacitor;
             default: return true;
         }
     }
@@ -226,13 +226,13 @@ public class SalvageShop : MonoBehaviour, IInteractable
                 PlayerGear.AcquireEmfDetector();
                 if (p.GetComponentInChildren<EmfDetector>(true) == null) p.AddComponent<EmfDetector>();
                 break;
-            case PlayerGear.ItemKeyOrderTerminal:
-                PlayerGear.AcquireOrderTerminal();
-                if (p.GetComponent<OrderTerminal>() == null) p.AddComponent<OrderTerminal>();
+            case PlayerGear.ItemKeyBufferCapacitor:
+                PlayerGear.AcquireBufferCapacitor();
                 break;
         }
         PlayerGear.AddHeld(good.key);
-        PlayerGear.SelectGear(good.key);   // 刚买的装备直接落到选中格，F 就能用
+        // 缓冲电容是被动护具，不占用 F 键：买到后不自动切到它，免得玩家按 F 没反应。
+        if (good.key != PlayerGear.ItemKeyBufferCapacitor) PlayerGear.SelectGear(good.key);
         GearComponents.Sync();
         GearChest.SyncAll();               // 买到的装备不再躺在道具箱里
     }

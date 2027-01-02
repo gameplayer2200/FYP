@@ -15,7 +15,7 @@ using UnityEngine;
 ///     和已有的黑暗 ×1.5 掉电加成形成同一条压力轴。
 ///
 /// 消费方：<c>TensionDirector</c>（推进/触发事件）、<c>CrtOverlay</c>（画面畸变）、
-/// <c>OrderBoard</c> 可读 <see cref="Level"/> 显示当班压力。
+/// 压力等级 <see cref="Level"/> 供世界规则与 HUD 按需读取。
 /// </summary>
 public static class TensionMeter
 {

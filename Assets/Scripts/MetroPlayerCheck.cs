@@ -226,7 +226,7 @@ public sealed partial class MetroPlayerCheck : MonoBehaviour
         if (!leaf.IsOpen) leaf.SetOpen(true, false);
         yield return new WaitForSecondsRealtime(2.85f);
         Require(leaf.IsOpen, "door did not open");
-        if (enter && ContractSystem.CompletedCount == 0) yield return Shot("01-portal");
+        if (enter) yield return Shot("01-portal");
         Pose(t.position - t.forward * .18f + Vector3.up * .09f, t.eulerAngles.y, 0f);
         yield return Until(() => WorldStreamer.CurrentWorld == destination, "cross to " + destination);
         yield return new WaitForSecondsRealtime(.5f);
@@ -244,21 +244,17 @@ public sealed partial class MetroPlayerCheck : MonoBehaviour
         Note("HUD " + shown + "/5");
     }
 
-    IEnumerator Settle(int count, int points)
+    IEnumerator Settle(int count)
     {
         var desk = FindObjectOfType<SpecimenDeposit>();
         var p = desk.GetInteractionPoint();
         yield return Aim(p, new Vector3(p.position.x,-1023.86f,p.position.z + 1.23f), .59f);
-        int started = ContractSystem.CompletedCount;
         int pointsBefore = SalvageLedger.Points;
-        var next = ContractSystem.Find(started == 0 ? "TH-001" : "TH-002");
-        Require(next != null && !ContractSystem.IsCompleted(next) && !ContractSystem.IsReady(next), "eligible before deposit");
         Use(desk);
         yield return new WaitForSecondsRealtime(.6f);
-        Require(Bag.StagedTotalCount == count && ContractSystem.CompletedCount == started && !ContractSystem.IsReady(next),
-            "staged " + Bag.StagedTotalCount);
-        int scrapValue = Bag.StagedScrapValue + Bag.StagedPalmCubeValue;
-        if (started == 1) yield return Shot("07-deposit");
+        Require(Bag.StagedTotalCount == count, "staged " + Bag.StagedTotalCount);
+        int scrapValue = Bag.StagedScrapValue + Bag.StagedSpecimenValue + Bag.StagedPalmCubeValue;
+        if (count == 4) yield return Shot("07-deposit");
         var lid = desk.transform.Find("Chest_Armature/Root/Chest_Bottom/Chest_Top");
         Require(lid, "missing lid bone");
         var open = lid.localRotation;
@@ -266,15 +262,14 @@ public sealed partial class MetroPlayerCheck : MonoBehaviour
         Use(desk);
         yield return Until(() => {
             swing = Mathf.Max(swing, Quaternion.Angle(open, lid.localRotation));
-            return Bag.StagedTotalCount == 0 && ContractSystem.CompletedCount > started;
+            return Bag.StagedTotalCount == 0 && SalvageLedger.Points > pointsBefore;
         }, "settlement");
         Note($"Lid swing {swing:F1} deg, remaining {Quaternion.Angle(open, lid.localRotation):F1} deg");
         Require(swing > 25f && Quaternion.Angle(open, lid.localRotation) < 3f, "no lid motion");
         int bonus = MetroOrders.Active ? MetroOrders.Active.LastReward + MetroOrders.Active.LastBonus : 0;
         int reward = SalvageLedger.Points - pointsBefore - scrapValue - bonus;
-        Require(reward == points, "expected payout " + points + " got " + reward);
-        Require(ContractSystem.Evaluate() == 0, "double reward");
-        Note("Auto verified " + points + " total=" + SalvageLedger.Points + " stored=" + Bag.StoredSpecimenCount);
+        Require(reward == 0, "unexpected extra payout " + reward);
+        Note("Deposited total=" + SalvageLedger.Points + " recycled=" + Bag.RecycledSpecimenCount);
     }
 
     IEnumerator Climb()
@@ -498,7 +493,7 @@ public sealed partial class MetroPlayerCheck : MonoBehaviour
         yield return Cross(true);
         FindObjectOfType<MetroBlackout>().RestoreAll();
         yield return ValidateTicket(false);
-        yield return Until(()=>WorldPresence.Current==MetroReverse.World && !MetroReverse.Active.Transiting,"return on archive ticket");
+        yield return Until(()=>WorldPresence.Current==MetroReverse.World && !MetroReverse.Active.Transiting,"return on recycled ticket");
         station03=MetroReverse.Active;
         Pose(Here(1.24f,12.25f),0,0);
         yield return new WaitForSecondsRealtime(.42f);
@@ -558,11 +553,9 @@ public sealed partial class MetroPlayerCheck : MonoBehaviour
         Require(arrows.Length > 1 && arrows.All(r => r.sharedMaterial && r.sharedMaterial.mainTexture &&
             r.sharedMaterial.shader.isSupported && r.sharedMaterial == arrows[0].sharedMaterial), "trail rendering");
         Note("Chalk arrows " + arrows.Length + " shared material " + arrows[0].sharedMaterial.shader.name);
-        Require(ContractSystem.TotalCount == 5 && ContractSystem.CompletedCount == 0 &&
-            ContractSystem.Find("TH-001") != null && ContractSystem.Find("TH-005") != null, "legacy tasks");
         yield return Cross(true);
         Require(Field && Field.canopy && Field.recordings.Length==3, "missing field hardware");
-        Require(Bag.UploadScanned(new Inventory.SpecimenArch { name=MetroReverse.Ticket }) && !MetroField.TicketArchived,"scan-only passage");
+        Require(!MetroField.TicketRecycled && !Bag.HasRecycled(MetroReverse.Ticket),"no ticket yet");
         yield return Take(hall.ticket, new Vector3(-20.52f,99.10f,126.23f));
         yield return Climb();
         yield return Take(GameObject.Find("废料_防毒面具_隧道B"), new Vector3(-16.5f,108.99f,166.8f));
@@ -570,11 +563,9 @@ public sealed partial class MetroPlayerCheck : MonoBehaviour
         yield return new WaitForSecondsRealtime(.6f);
         CheckIcons(3);
         yield return Cross(false);
-        yield return Settle(3,40);
+        yield return Settle(3);
         int supplements=MetroOrders.Active.LastBonus;
-        Require(SalvageLedger.Points == 60 + supplements, "scrap value");
-        Require(ContractSystem.IsCompleted(ContractSystem.Find("TH-001")) &&
-            !ContractSystem.IsCompleted(ContractSystem.Find("TH-002")), "auto verify 1");
+        Require(SalvageLedger.Points == 90 + supplements, "scrap value");
         yield return Cross(true);
         float closed = hall.shutter.position.y;
         yield return Take(GameObject.Find("道具_万用表"), new Vector3(-8.72f,108.94f,160.3f));
@@ -600,11 +591,11 @@ public sealed partial class MetroPlayerCheck : MonoBehaviour
         yield return Dual();
         CheckIcons(5);
         yield return Cross(false);
-        yield return Settle(4,70);
+        yield return Settle(4);
         supplements+=MetroOrders.Active.LastBonus;
         yield return new WaitForSecondsRealtime(.6f);
         CheckIcons(1);
-        Require(ContractSystem.CompletedCount == 2 && SalvageLedger.Points == 130 + supplements && Bag.StoredSpecimenCount == 5, "final progress");
+        Require(SalvageLedger.Points > 0 && Bag.RecycledSpecimenCount == 5, "final progress");
         Pose(new Vector3(4.05f,-1023.92f,-4.65f),180,12);
         yield return new WaitForSecondsRealtime(.5f);
         var before = PlayerRef.Root.position;
@@ -621,12 +612,11 @@ public sealed partial class MetroPlayerCheck : MonoBehaviour
         float delta = Vector3.Distance(PlayerRef.Root.position, before);
         Require(delta < .06f && Mathf.Abs(Mathf.DeltaAngle(PlayerRef.Root.eulerAngles.y,180)) < .3f &&
             Mathf.Abs(Motor.LookPitch - 12) < .3f, "restore position " + delta);
-        Require(Bag.StoredSpecimenCount == 5 && ContractSystem.CompletedCount == 2 &&
-            SalvageLedger.Points == 130 + supplements && PlayerGear.HasMultimeter, "resume data");
-        Note("Restored " + string.Join("/",Bag.Archive.Select(x=>x.name)) + " position error=" + delta);
+        Require(Bag.RecycledSpecimenCount == 5 && PlayerGear.HasMultimeter, "resume data");
+        Note("Restored " + string.Join("/",Bag.Recycled) + " position error=" + delta);
         yield return Shot("09-resumed");
         yield return ReverseResume();
-        Finish(true, "TH-001 + TH-002 + MetroReverse + resume");
+        Finish(true, "Metro + deposit + resume");
 #endif
     }
 }

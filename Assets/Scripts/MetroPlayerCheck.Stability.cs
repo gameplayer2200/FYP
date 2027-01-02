@@ -262,7 +262,7 @@ public sealed partial class MetroPlayerCheck
         yield return new WaitForSeconds(.8f);
         Require(Risk(PhoneId).Amount==outside,"lab freezes carried risk");
         Note("Factory to home risk held at "+outside);
-        Require(Bag.StoreAllSpecimens()==4 && Risk(PhoneId)==null,"deposit clears readings");
+        Require(Bag.StageAllSpecimens()==4 && Bag.CommitStaged(out _)>0 && Risk(PhoneId)==null,"deposit clears readings");
         Note("Five original items, 3 links, 4 crossings, suppression, home and deposit");
         Finish(true,"Unity Metro phase 3");
     }

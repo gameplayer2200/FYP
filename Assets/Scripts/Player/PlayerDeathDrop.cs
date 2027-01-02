@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// 瘫倒死亡时的「全掉落」处理器（Player，运行时常驻）。
-/// 订阅 Core 的 CollapsePenalty：把玩家身上所有探索道具（含手电筒/万用表/探测器/提示板/怀表/提灯）
+/// 订阅 Core 的 CollapsePenalty：把玩家身上所有探索道具（含手电筒/万用表/探测器/缓冲电容/怀表/提灯）
 /// 在倒地位置生成可拾取掉落物，然后清空持有状态并摘下所有道具组件与手持提灯。
 /// 废料 / 异常物的物理掉落仍由 Content 的 Inventory.DropAllOnCollapse 负责。
 /// </summary>

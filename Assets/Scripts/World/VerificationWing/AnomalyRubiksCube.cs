@@ -1,6 +1,6 @@
 using UnityEngine;
 
-/// <summary>独立可用的异常掌心魔方：E拾取入栏、R/拾取自动检视、左键拖动观赏。持有后（检视中或第一人称）按F消耗1层活性，把玩家本体二维化8秒；共3层。正交视野+HUD倒计时，Battery闸门隔离伤害和耗电，发条更夫不可见。可送收容台300点回收。</summary>
+/// <summary>独立可用的异常掌心魔方：E拾取入栏、R/拾取自动检视、左键拖动观赏。持有后（检视中或第一人称）按F消耗1层活性，把玩家本体二维化8秒；共3层。正交视野+HUD倒计时，Battery闸门隔离伤害和耗电，发条更夫不可见。可送收容台80点回收。</summary>
 [DisallowMultipleComponent]
 public class AnomalyRubiksCube : MonoBehaviour, IInteractable
 {

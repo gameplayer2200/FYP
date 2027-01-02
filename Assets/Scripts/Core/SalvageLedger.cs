@@ -27,11 +27,8 @@ public static class SalvageLedger
         if (OnChanged != null) OnChanged(Points);
     }
 
-    /// <summary>
-    /// 遗留任务结算奖励：只增加点数，不计入“回收废料件数”。
-    /// 这样合同奖励不会污染回收统计，商店消费仍只看 SalvageLedger.Points。
-    /// </summary>
-    public static void AwardContractPoints(int points)
+    /// <summary>额外奖励点数（地铁支线委托 / 识别牌等）：只增加点数，不计入回收件数。</summary>
+    public static void AwardBonusPoints(int points)
     {
         if (points <= 0) return;
         Points += points;

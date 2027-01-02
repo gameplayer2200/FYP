@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// Player 程序集的存档分节：电量，外加给快照挂一个镜头俯仰的读取器。
-/// 装备与点数在 Core、收容档案在 Content，各归各的程序集登记（ADR-0004 单向依赖）。
+/// 装备与点数在 Core、回收记录在 Content，各归各的程序集登记（ADR-0004 单向依赖）。
 /// 进 Play 时登记一次；SaveSystem 的登记表不依赖各程序集的初始化先后。
 /// </summary>
 public static class PlayerSaveSections

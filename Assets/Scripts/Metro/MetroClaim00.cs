@@ -35,7 +35,7 @@ public sealed partial class MetroClaim00 : MonoBehaviour
     float nextKnock;
     int knocks;
     int shown = -1;
-    int Result => Inventory.Instance && Inventory.Instance.HasDeposited(Specimen) ? 1 : MetroMemory.Outcome;
+    int Result => Inventory.Instance && Inventory.Instance.HasRecycled(Specimen) ? 1 : MetroMemory.Outcome;
     bool Below => WorldPresence.Current == MetroReverse.World && !station.Transiting &&
         !station.Hidden && !GameFlow.Switching && !GameFlow.RestorePending &&
         PlayerRef.IsReady && (!BatterySystem.Instance ||
@@ -243,8 +243,8 @@ public sealed partial class MetroClaim00 : MonoBehaviour
             if (Result == 0 && !plate) Show(Page.Choice, target);
             else HintToast.Show(Result == 3 ? "机体的目光移向右手边。沿东墙找黑匣子。" :
                 Result == 2 ? "认领人已签收。失物亭的线路接通了。" :
-                Result == 1 ? "识别牌已入档。柜里仍有呼吸声。" :
-                "空扣。识别牌已经取下，须带回实验室收容。", 5);
+                Result == 1 ? "识别牌已回收。柜里仍有呼吸声。" :
+                "空扣。识别牌已经取下，须带回实验室回收。", 5);
             return;
         }
         if (target == Recorder)
@@ -305,7 +305,7 @@ public sealed partial class MetroClaim00 : MonoBehaviour
                 }
                 plate = card;
                 ClaimCabinet.SetTagVisible(anchor, false);
-                HintToast.Show("识别牌已封盒。送至收容台合盖后，入档并获得 " + Bonus + " 点。", 5);
+                HintToast.Show("识别牌已封盒。送至收容台合盖回收，入账后另获 " + Bonus + " 点。", 5);
                 break;
             case 2:
                 MetroMemory.Outcome = 2;
@@ -322,8 +322,8 @@ public sealed partial class MetroClaim00 : MonoBehaviour
         Refresh();
     }
 
-    bool Store(MetroClaim00Point card) => Inventory.Instance.AddSpecimen(new Inventory.SpecimenArch {
-        name = Specimen, flavor = "取自 03 站台的 00 号柜。正反两面都印着 noname，只有磨损方向相反。"
+    bool Store(MetroClaim00Point card) => Inventory.Instance.AddSpecimen(new Inventory.SpecimenEntry {
+        name = Specimen, flavor = "取自 03 站台的 00 号柜。正反两面都印着 noname，只有磨损方向相反。", points = 20
     }, card.gameObject);
 
     void Reclaim(MetroClaim00Point card)
@@ -338,10 +338,10 @@ public sealed partial class MetroClaim00 : MonoBehaviour
     {
         // 交付章出现在第二次按 E 的结算段。放入、扫描和进实验室均不能提前获益。
         if (!plate || WorldPresence.Current != GameFlow.HomeSceneName || !Inventory.Instance ||
-            !Inventory.Instance.HasDeposited(Specimen)) return;
+            !Inventory.Instance.HasRecycled(Specimen)) return;
         Destroy(plate.gameObject);
         plate = null;
         MetroMemory.Outcome = 1;
-        SalvageLedger.AwardContractPoints(Bonus);
+        SalvageLedger.AwardBonusPoints(Bonus);
     }
 }

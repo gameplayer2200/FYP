@@ -14,8 +14,8 @@ public partial class Inventory
         return true;
     }
 
-    /// <summary>掌心魔方作为异常珍品的回收价值：远高于普通废料默认5点。</summary>
-    public const int PalmCubeRecycleValue = 300;
+    /// <summary>掌心魔方作为异常珍品的回收价值：高于普通异常物（20~40 点），但不过分膨胀。</summary>
+    public const int PalmCubeRecycleValue = 80;
     /// <summary>已放入收容台暂存箱、尚未合盖结算的掌心魔方。</summary>
     public bool StagedPalmCube { get; private set; }
     public int StagedPalmCubeValue { get { return StagedPalmCube ? PalmCubeRecycleValue : 0; } }

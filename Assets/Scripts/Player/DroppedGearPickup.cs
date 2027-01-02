@@ -78,10 +78,10 @@ public class DroppedGearPickup : MonoBehaviour, IInteractable
                 scale = new Vector3(0.19f, 0.10f, 0.13f);
                 color = new Color(0.16f, 0.42f, 0.46f);
                 break;
-            case PlayerGear.ItemKeyOrderTerminal:
+            case PlayerGear.ItemKeyBufferCapacitor:
                 type = PrimitiveType.Cube;
-                scale = new Vector3(0.22f, 0.025f, 0.16f);
-                color = new Color(0.16f, 0.25f, 0.30f);
+                scale = new Vector3(0.15f, 0.20f, 0.13f);
+                color = new Color(0.12f, 0.38f, 0.45f);
                 break;
             case PlayerGear.ItemKeyShiftWatch:
                 type = PrimitiveType.Cylinder;
@@ -126,10 +126,9 @@ public class DroppedGearPickup : MonoBehaviour, IInteractable
                 PlayerGear.AddHeld(gearKey);
                 if (who != null && who.GetComponentInChildren<EmfDetector>(true) == null) who.AddComponent<EmfDetector>();
                 break;
-            case PlayerGear.ItemKeyOrderTerminal:
-                PlayerGear.AcquireOrderTerminal();
+            case PlayerGear.ItemKeyBufferCapacitor:
+                PlayerGear.AcquireBufferCapacitor();
                 PlayerGear.AddHeld(gearKey);
-                if (who != null && who.GetComponentInChildren<OrderTerminal>(true) == null) who.AddComponent<OrderTerminal>();
                 break;
             case PlayerGear.ItemKeyShiftWatch:
                 PlayerGear.AcquireShiftWatch();
@@ -146,7 +145,7 @@ public class DroppedGearPickup : MonoBehaviour, IInteractable
         }
 
         HintToast.Show("捡起「" + displayName + "」", 2f);
-        if (gearKey != PlayerGear.ItemKeyShiftWatch && gearKey != PlayerGear.ItemKeyLantern)
+        if (gearKey != PlayerGear.ItemKeyShiftWatch && gearKey != PlayerGear.ItemKeyLantern && gearKey != PlayerGear.ItemKeyBufferCapacitor)
             PlayerGear.SelectGear(gearKey);
         Destroy(gameObject);
     }

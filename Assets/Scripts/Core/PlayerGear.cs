@@ -58,47 +58,22 @@ public static class PlayerGear
     }
 
     /// <summary>
-    /// 是否持有任务提示板（AI 数据扫描仪）。
+    /// 是否持有缓冲电容（被动式生存护具）。
     ///
-    /// 它和手电筒/万用表/探测器一样只是"道具栏里的一格"，不等于"一直在看"：
-    /// 持有只代表能选中它，真正打开右上角订单信息要靠 OrderTerminalOn（按 F 开、持续耗电）。
+    /// 它和手电筒/万用表/探测器一样占道具栏一格，但不需要选中或按 F 使用：
+    /// 只要此刻带在身上，BatterySystem.TakeHit 的受创耗电就降低 30%。
+    /// 瘫倒依旧会连同其他随身装备一起掉落，不会永久生效。
     /// </summary>
-    public static bool HasOrderTerminal { get; private set; }
+    public static bool HasBufferCapacitor { get; private set; }
 
-    /// <summary>
-    /// 任务提示板是否正在使用（右上角订单 HUD 的唯一开关）。
-    ///
-    /// 为什么不做成"拿到就永久显示"：任务提示板最初是常驻屏幕的，等于玩家一进实验室
-    /// 就有块面板挂在右上角——那是 UI 而不是道具。改成手持终端后，玩家要主动掏出来看、
-    /// 而且要付电费，这块信息才重新变成"代价"。
-    /// </summary>
-    public static bool OrderTerminalOn { get; private set; }
+    /// <summary>获得缓冲电容时触发一次（道具栏图标据此点亮）。重复获得不触发。</summary>
+    public static event Action OnBufferCapacitorAcquired;
 
-    /// <summary>获得任务提示板时触发一次（道具栏图标据此点亮）。重复获得不触发。</summary>
-    public static event Action OnOrderTerminalAcquired;
-
-    /// <summary>任务提示板开关切换时触发。</summary>
-    public static event Action OnOrderTerminalChanged;
-
-    public static void AcquireOrderTerminal()
+    public static void AcquireBufferCapacitor()
     {
-        if (HasOrderTerminal) return;
-        HasOrderTerminal = true;
-        if (OnOrderTerminalAcquired != null) OnOrderTerminalAcquired();
-    }
-
-    public static void SetOrderTerminal(bool on)
-    {
-        if (!HasOrderTerminal || OrderTerminalOn == on) return;
-        OrderTerminalOn = on;
-        if (OnOrderTerminalChanged != null) OnOrderTerminalChanged();
-    }
-
-    /// <summary>调试用：读档/重开时清空持有状态（正常游玩不调用）。</summary>
-    public static void ResetOrderTerminal()
-    {
-        HasOrderTerminal = false;
-        OrderTerminalOn = false;
+        if (HasBufferCapacitor) return;
+        HasBufferCapacitor = true;
+        if (OnBufferCapacitorAcquired != null) OnBufferCapacitorAcquired();
     }
 
     /// <summary>是否持有换班怀表（工厂道具：按 F 强制昼夜互换）。</summary>
@@ -221,25 +196,26 @@ public static class PlayerGear
     // 「此刻拿在手上」的持有登记（道具栏图标 + 玩法守卫的唯一真值）
     //
     // 与 Has* 的区别（两者必须并存，不要合并）：
-    //   Has*    = 拿到过（永久，关掉游戏重开也不回滚）。任务提示板装备清单、
+    //   Has*    = 拿到过（永久，关掉游戏重开也不回滚）。缓冲电容等随身装备清单、
     //             FactoryTimeSwap 的「怀表已经拿到了」都读它，回滚会破坏玩法。
     //   IsHeld  = 此刻是否在身上。丢下即 false，图标随之熄灭、对应能力随之失效。
     //
     // 为什么按类型计数而不是单一 bool：场景里存在重复同类道具（实测工厂
-    // 2 手电筒 / 2 探测器 / 2 提示板）。用 bool 会出现「捡 A、捡 B、丢 A →
+    // 2 手电筒 / 2 探测器）。用 bool 会出现「捡 A、捡 B、丢 A →
     // 图标灭了但 B 还在手上」。计数法让丢其中一件不影响另一件。
     // ─────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// 道具类型键。数值与 <c>HeldItem.ItemEffect</c> 枚举一致，也与 4 个 prefab
-    /// 的序列化 effect 值一致（手电筒=1 探测器=2 提示板=3 万用表=4）。
+    /// 道具类型键。1/2/4 与 <c>HeldItem.ItemEffect</c> 的旧序列化值保持一致
+    /// （手电筒=1 探测器=2 万用表=4）；3 是已移除的任务提示板旧键，不再复用。
     /// 这里重复定义常量而不是引用枚举，是因为 FYP.Content（道具栏 UI）
     /// 不引用 FYP.Player，只能依赖 Core（ADR-0004 分层）。
     /// </summary>
     public const int ItemKeyFlashlight = 1;
     public const int ItemKeyEmfDetector = 2;
-    public const int ItemKeyOrderTerminal = 3;
     public const int ItemKeyMultimeter = 4;
+    /// <summary>缓冲电容：新键值，避免旧存档里 key=3 的已移除道具被误还原成新装备。</summary>
+    public const int ItemKeyBufferCapacitor = 7;
     /// <summary>换班怀表：没有持有计数（拿到即永久占有），占格与判重走 HasShiftWatch。</summary>
     public const int ItemKeyShiftWatch = 5;
     /// <summary>发条提灯：没有持有计数（拿到即永久占有），占格与判重走 HasLantern。</summary>
@@ -277,11 +253,11 @@ public static class PlayerGear
     /// <summary>换班怀表所在的格位（原本是空位）。</summary>
     public const int ShiftWatchSlot = 4;
 
-    /// <summary>道具格总数（手电筒 / 万用表 / 探测器 / 任务提示板 / 备用空位）。</summary>
+    /// <summary>道具格总数（手电筒 / 万用表 / 探测器 / 缓冲电容 / 备用空位）。</summary>
     public const int SlotCount = 5;
 
-    /// <summary>任务提示板所在的格位。</summary>
-    public const int OrderTerminalSlot = 3;
+    /// <summary>缓冲电容所在的格位。</summary>
+    public const int BufferCapacitorSlot = 3;
 
     /// <summary>当前选中的道具格（0..4，五格循环，滚轮切换）。</summary>
     public static int SelectedIndex { get; private set; }
@@ -299,9 +275,9 @@ public static class PlayerGear
         int next = ((SelectedIndex + (dir > 0 ? 1 : -1)) % n + n) % n;
         if (next == SelectedIndex) return;
         SelectedIndex = next;
-        // 换格**不**关闭已开的道具：手电筒与任务提示板都是"开关式"设备，
-        // 开一次就一直开着（各自再按一次 F 才关），换格只是换 F 键归谁。
-        // 若在这里强制关机，玩家换个格子看背包就会把灯关掉，是很反直觉的惩罚。
+        // 换格**不**关闭已开的道具：手电筒这类"开关式"设备，开一次就一直开着
+        // （再按一次 F 才关），换格只是换 F 键归谁。若在这里强制关机，玩家换个
+        // 格子看背包就会把灯关掉，是很反直觉的惩罚。
         if (OnSelectionChanged != null) OnSelectionChanged();
     }
 
@@ -325,7 +301,7 @@ public static class PlayerGear
         new GearDef { key = ItemKeyFlashlight,   icon = "flashlight",   displayName = "手电筒" },
         new GearDef { key = ItemKeyMultimeter,   icon = "multimeter",   displayName = "万用表" },
         new GearDef { key = ItemKeyEmfDetector,  icon = "emf",          displayName = "探测器" },
-        new GearDef { key = ItemKeyOrderTerminal,icon = "orderterminal",displayName = "任务提示板" },
+        new GearDef { key = ItemKeyBufferCapacitor,   icon = "buffercapacitor", displayName = "缓冲电容" },
         new GearDef { key = ItemKeyShiftWatch,   icon = "shiftwatch",   displayName = "换班怀表" },
         new GearDef { key = ItemKeyLantern,      icon = "lantern",      displayName = "发条提灯" },
     };
@@ -428,7 +404,7 @@ public static class PlayerGear
     [Serializable]
     public class Snapshot
     {
-        public bool multimeter, flashlight, emfDetector, orderTerminal, shiftWatch, lantern;
+        public bool multimeter, flashlight, emfDetector, bufferCapacitor, shiftWatch, lantern;
         public bool reserveCell, focusLens, echoChamber;
         public int spareCells;
         public int selected;
@@ -444,7 +420,7 @@ public static class PlayerGear
             multimeter = HasMultimeter,
             flashlight = HasFlashlight,
             emfDetector = HasEmfDetector,
-            orderTerminal = HasOrderTerminal,
+            bufferCapacitor = HasBufferCapacitor,
             shiftWatch = HasShiftWatch,
             lantern = HasLantern,
             reserveCell = HasReserveCell,
@@ -466,7 +442,7 @@ public static class PlayerGear
     }
 
     /// <summary>
-    /// 还原装备状态（读档）。开关式道具一律还原为关：读档回到实验室，灯和终端从关开始——
+    /// 还原装备状态（读档）。开关式道具一律还原为关：读档回到实验室，手电从关开始——
     /// 组件要靠 GearComponents.Sync 补挂，这里只管数据。
     /// </summary>
     public static void Restore(Snapshot s)
@@ -477,7 +453,7 @@ public static class PlayerGear
         HasMultimeter = s.multimeter;
         HasFlashlight = s.flashlight;
         HasEmfDetector = s.emfDetector;
-        HasOrderTerminal = s.orderTerminal;
+        HasBufferCapacitor = s.bufferCapacitor;
         HasShiftWatch = s.shiftWatch;
         HasLantern = s.lantern;
         HasReserveCell = s.reserveCell;
@@ -509,11 +485,10 @@ public static class PlayerGear
         HasMultimeter = false;
         HasFlashlight = false;
         HasEmfDetector = false;
-        HasOrderTerminal = false;
+        HasBufferCapacitor = false;
         HasShiftWatch = false;
         HasLantern = false;
         FlashlightOn = false;
-        OrderTerminalOn = false;
         SelectedIndex = 0;
         heldCount.Clear();
     }

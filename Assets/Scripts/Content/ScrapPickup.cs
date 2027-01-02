@@ -5,10 +5,10 @@ using UnityEngine;
 /// 可回收废料拾取物：**没有任何功能**，唯一用途是带回收容台兑换成回收点数。
 ///
 /// 与既有拾取物的差别：
-///   · <see cref="HeldItem"/> 授予能力（手电筒/万用表/探测器/提示板）；
-///   · <see cref="SpecimenPickup"/> 是异常物，带图鉴档案；
+///   · <see cref="HeldItem"/> 授予能力（手电筒/万用表/探测器）；
+///   · <see cref="SpecimenPickup"/> 是异常物，按自身回收点数结算；
 ///   · 本组件只是「杂物」——金属罐、工具、碎料一类，捡起来计一件随身废料，
-///     到收容台（SpecimenDeposit）一起兑换点数。图鉴里不留档。
+///     到收容台（SpecimenDeposit）一起兑换点数。
 ///
 /// 拾取范围与其它拾取物一致（贴近才提示）；准心瞄准高亮由 InteractionRunner 按
 /// 类型名含 "Pickup" 自动识别，无需额外接线。

@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-/// <summary>随玩家出生和销毁。五件异常物的读数只属于本局与物品本体，不覆盖存档和图鉴。</summary>
+/// <summary>随玩家出生和销毁。五件异常物的读数只属于本局与物品本体，不覆盖存档。</summary>
 [DisallowMultipleComponent]
 public sealed partial class CarryMonitor : MonoBehaviour
 {

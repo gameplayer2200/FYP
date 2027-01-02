@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// 排水泵的保险丝：放在二层北侧房间的工具台上，E 拾取后登记 <see cref="FloodedPumpState.HasFuse"/>。
-/// 与 FloodedKeyItem 一样「拾取即消失」；不是异常物、不进收容图鉴、瘫倒也不会丢。
+/// 与 FloodedKeyItem 一样「拾取即消失」；不是异常物、不进物品栏、瘫倒也不会丢。
 /// </summary>
 public class FloodedPumpFuse : MonoBehaviour, IInteractable
 {

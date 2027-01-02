@@ -11,9 +11,6 @@ using UnityEngine.SceneManagement;
 ///   拾取成功时拾取物都会把自己 SetActive(false)，丢回世界时再恢复；所以「场景里这一个物件还在不在」就是可靠的已收集判据：
 ///   废料 6 件、异常物 2 件用 GameObject.Find(name) == null；残档读没读用 ArchiveLog.IsRead(id)；任务道具用 FloodedLoopState / FloodedPumpState。
 ///
-/// 与任务终端（OrderBoard）的 TAB 冲突：任务终端按 F 打开时（PlayerGear.OrderTerminalOn）TAB 是它的「展开详情」键，
-/// 此时本清单让位不显示（松手再按 TAB 不会误触详情）。
-///
 /// 挂在运行时自建的 DontDestroyOnLoad 单例上（不依赖场景里的玩家对象——玩家来自起始世界），参考 RobotVisor / EndingSequence。
 /// </summary>
 [DefaultExecutionOrder(500)]
@@ -96,7 +93,7 @@ public class FloodedFieldList : MonoBehaviour
     private void Update()
     {
         inWorld = InFloodedWorld();
-        gated = !inWorld || GamePause.Paused || UiCursorGate.Active || PlayerInputGate.Locked || PlayerGear.OrderTerminalOn;
+        gated = !inWorld || GamePause.Paused || UiCursorGate.Active || PlayerInputGate.Locked;
         visible = !gated && Input.GetKey(HoldKey);
 
         if (!visible)

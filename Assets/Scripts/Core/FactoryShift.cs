@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// 工厂排班钟（Core：World 的控制器写，Content 的任务提示板读——分层合法，同 WorldPresence 模式）。
+/// 工厂排班钟（Core：World 的控制器写，HUD 与场景机关按需读取——分层合法，同 WorldPresence 模式）。
 ///
 /// 2026-12-10 改为泰坦陨落式主动切换：**默认不再自动轮换**，昼夜由玩家用怀表（Q）拨动。
 /// 排班钟只保留「哪一班醒着」的静态状态与挂钟显示；自动换班/预警/锁定谜题代码保留，
@@ -253,7 +253,6 @@ public static class FactoryShift
         if (StartedMachines >= MachineCount)
         {
             PuzzleSolved = true;
-            ContractSystem.NotifyFact(ContractWorldFact.FactorySolved);
             if (OnPuzzleSolved != null) OnPuzzleSolved();
         }
         return true;
@@ -275,9 +274,6 @@ public static class FactoryShift
         if (Time.unscaledTime < NextSwitchAt) return false;
 
         LockedPhase = target;
-        ContractSystem.NotifyFact(target == Phase.Night
-            ? ContractWorldFact.FactoryLockedNight
-            : ContractWorldFact.None);
         Current = target; // 排班钟停在这一班
         TimeLeft = ShiftSeconds;
         NextSwitchAt = Time.unscaledTime + ManualSwitchCooldown;

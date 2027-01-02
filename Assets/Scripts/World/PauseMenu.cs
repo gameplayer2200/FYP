@@ -187,9 +187,9 @@ public class PauseMenu : MonoBehaviour
             GUI.Label(new Rect(x, y + CrtTheme.Px(2f), w, CrtTheme.Px(92f)),
                 toLoad
                     ? "读取档位 " + SaveSystem.Slot + " 会把你送回实验室，进度停在最后一次保存。\n"
-                      + "随身带着但尚未收容的东西不会保留。"
+                      + "随身带着但尚未回收的东西不会保留。"
                     : "返回主菜单将结束本局。\n"
-                      + "离开前会自动保存（只含已收容的进度）。",
+                      + "离开前会自动保存（只含已回收的进度）。",
                 CrtTheme.Style(12, CrtTheme.Ink, true, false, TextAnchor.UpperCenter));
             y += CrtTheme.Px(104f);
             float bw = (w - CrtTheme.Px(14f)) * 0.5f;

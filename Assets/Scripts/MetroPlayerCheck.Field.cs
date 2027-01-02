@@ -104,7 +104,7 @@ public sealed partial class MetroPlayerCheck
     }
     IEnumerator ValidateTicket(bool first)
     {
-        Require(!MetroField.TicketVerified && (MetroField.TicketArchived || Bag.HasSpecimenNamed(MetroReverse.Ticket)),"ticket stamp");
+        Require(!MetroField.TicketVerified && (MetroField.TicketRecycled || Bag.HasSpecimenNamed(MetroReverse.Ticket)),"ticket stamp");
         var from = first ? new Vector3(-21.05f,99.16f,122.70f) : new Vector3(-20.79f,99.14f,124.2f);
         yield return Operate(MetroControl.Kind.Inbound,from);
         if(first) {

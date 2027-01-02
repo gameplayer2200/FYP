@@ -394,10 +394,9 @@ public static class FactorySceneDev
             sb.AppendLine("specimen(昼·考勤卡) ok");
         }
 
-        // 9) HUD（先到先得渲染；从工厂直接 Play 的开发流也能看到）
-        var hud = root.GetComponent<OrderBoard>() == null ? root.gameObject.AddComponent<OrderBoard>() : null;
+        // 9) 值班播报（旧任务 HUD 已随任务系统下线）
         if (root.GetComponent<DutyBriefing>() == null) root.gameObject.AddComponent<DutyBriefing>();
-        sb.AppendLine(hud != null ? "hud ok（OrderBoard/Briefing）" : "hud exists");
+        sb.AppendLine("briefing ok");
 
         EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
         return sb.ToString();
@@ -486,18 +485,13 @@ public static class FactorySceneDev
         return "dev player ok @ (-4320, 1.1, 3)";
     }
 
-    /// <summary>阶段4：兼容字段 targetCount 3→5（Lab+Metro 的任务提示板；实际目标由 ContractSystem 静态目录定义）+ 随身收容容量 3→5（Lab）。</summary>
+    /// <summary>阶段4：兼容随身收容容量 3→5（Lab）。任务系统已下线，不再写任务面板的旧字段。</summary>
     public static string Stage4_Orders()
     {
         var sb = new StringBuilder();
         foreach (var path in new[] { "Assets/Scenes/SpecimenLab.unity", "Assets/Scenes/Metro.unity" })
         {
             var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
-            foreach (var board in UnityEngine.Object.FindObjectsOfType<OrderBoard>(true))
-            {
-                SetInt(board, "targetCount", 5);
-                sb.AppendLine("OrderBoard@" + scene.name + " target=5");
-            }
             if (scene.name == "SpecimenLab")
             {
                 foreach (var inv in UnityEngine.Object.FindObjectsOfType<Inventory>(true))

@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// CRT / 终端风格 UI 主题（IMGUI 共用件）。
-/// 放在 FYP.Core：Player（电量条）/ Interaction（提示条）/ Content（任务提示板）三层都要用，
+/// 放在 FYP.Core：Player（电量条）/ Interaction（提示条）/ Content（任务与图鉴 HUD）三层都要用，
 /// 且只依赖 UnityEngine，不引入 UGUI 依赖（UGUI 侧只借这里的字体与配色）。
 ///
 /// 观感三件套：BebasNeue 大字距标题 + NotoSansMonoCJK 等宽正文 + 工业终端配色

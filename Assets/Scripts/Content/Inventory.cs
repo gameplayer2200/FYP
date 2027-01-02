@@ -3,15 +3,16 @@ using UnityEngine;
 
 /// <summary>
 /// 全局道具栏：管理门把手与异常物的持有数量。挂在常驻场景对象上。
-/// 异物档案：拾取物自带档案（名/行为记录），随身携带→收容入账后进入收容数据库（图鉴）。
+/// 异常物：拾取物自带名称/行为记录/回收点数，随身携带→收容台合盖结算后折成回收点数。
 /// </summary>
 public partial class Inventory : MonoBehaviour
 {
-    /// <summary>一件异常物的收容档案（图鉴条目）。</summary>
-    public struct SpecimenArch
+    /// <summary>一件随身异常物（名称 / 行为记录 / 收容台结算时的回收点数）。</summary>
+    public struct SpecimenEntry
     {
         public string name;
         public string flavor;
+        public int points;
     }
 
     /// <summary>
@@ -35,9 +36,9 @@ public partial class Inventory : MonoBehaviour
 
     public static Inventory Instance { get; private set; }
     public static event System.Action<int> OnKnobChanged;
-    /// <summary>(携带数, 已收容数)。异常物只有送进实验室收容台才从携带转已收容。</summary>
+    /// <summary>(携带数, 已回收数)。异常物只有送进实验室收容台才从携带转已回收。</summary>
     public static event System.Action<int, int> OnSpecimenChanged;
-    /// <summary>收容台入账时广播（本次入账件数）——结算演出等的订阅入口（当前无订阅方）。</summary>
+    /// <summary>收容台结算异常物时广播（本次回收件数）——地铁支线委托 / 识别牌等订阅。</summary>
     public static event System.Action<int> OnDeposit;
 
     [SerializeField] private int knobCapacity = 3;
@@ -45,7 +46,7 @@ public partial class Inventory : MonoBehaviour
     public int KnobCount { get; private set; }
     public int KnobCapacity { get { return knobCapacity; } }
     public int SpecimenCount { get; private set; }
-    public int StoredSpecimenCount { get; private set; }
+    public int RecycledSpecimenCount { get; private set; }
 
     /// <summary>随身废料件数（可回收杂物，无功能）。</summary>
     public int ScrapCount { get { return scrap.Count; } }
@@ -64,20 +65,15 @@ public partial class Inventory : MonoBehaviour
     /// <summary>随身废料件数变化——收容台据此刷新提示。</summary>
     public static event System.Action<int> OnScrapChanged;
 
-    // 随身档案队列（与 SpecimenCount 同步；瘫倒散失从队尾丢）
-    private readonly List<SpecimenArch> pending = new List<SpecimenArch>();
+    // 随身异常物队列（与 SpecimenCount 同步；瘫倒散失从队尾丢）
+    private readonly List<SpecimenEntry> pending = new List<SpecimenEntry>();
     // 随身异常物的源物体（与 pending 一一对齐；丢出时把原物体放回世界）
     private readonly List<GameObject> pendingSources = new List<GameObject>();
-    // 收容数据库（已入账，图鉴读）
-    private readonly List<SpecimenArch> archive = new List<SpecimenArch>();
     // 随身废料：每件记录图标/名字/兑换点数（兑换时求和，物品栏按图标记显示）。瘫倒不散失。
     private readonly List<ScrapEntry> scrap = new List<ScrapEntry>();
 
     /// <summary>随身废料清单（物品栏绘制图标用）。</summary>
     public IReadOnlyList<ScrapEntry> Scraps { get { return scrap; } }
-
-    /// <summary>收容数据库（已入账档案，图鉴用）。</summary>
-    public IReadOnlyList<SpecimenArch> Archive { get { return archive; } }
 
     private void Awake()
     {
@@ -93,7 +89,7 @@ public partial class Inventory : MonoBehaviour
 
     /// <summary>
     /// 瘫倒 = 死亡（2026-12-16 第 2 批，照致命公司）：随身废料 + 异常物**全部掉在倒地位置**，
-    /// 一件不留随身（可回头再捡）。已收容 / 已入账的不动；没有源物体的（测试加的）直接清掉。
+    /// 一件不留随身（可回头再捡）。已回收入账的不动；没有源物体的（测试加的）直接清掉。
     /// </summary>
     private void DropAllOnCollapse(bool returnedHome, Vector3 dropPoint)
     {
@@ -157,18 +153,19 @@ public partial class Inventory : MonoBehaviour
         return true;
     }
 
-    /// <summary>异常物拾取物调用：随身收容一件异常物（档案可缺省，缺省显示"未登记异常物"）。</summary>
-    public bool AddSpecimen(SpecimenArch arch) { return AddSpecimen(arch, null); }
+    /// <summary>异常物拾取物调用：随身携带一件异常物（名称可缺省，缺省显示"未登记异常物"）。</summary>
+    public bool AddSpecimen(SpecimenEntry arch) { return AddSpecimen(arch, null); }
 
     /// <summary>
     /// 异常物拾取物调用：收一件异常物。一格一件、同名只 1 件（异常物图标都是 floppy，
     /// 按图标会把多种异常物全判成同类——所以判重键用名字）。
     /// source = 场景里那件物体（拾取时隐藏、丢出时放回）。收不下（同名已有 / 五格已满）返回 false。
     /// </summary>
-    public bool AddSpecimen(SpecimenArch arch, GameObject source)
+    public bool AddSpecimen(SpecimenEntry arch, GameObject source)
     {
         if (HasSpecimenNamed(arch.name)) return false;
         if (SlotsFull) return false;
+        arch.points = Mathf.Max(1, arch.points);
         SpecimenCount++;
         pending.Add(arch);
         pendingSources.Add(source);
@@ -194,19 +191,6 @@ public partial class Inventory : MonoBehaviour
         for (int i = 0; i < scrap.Count; i++)
             if (ReferenceEquals(scrap[i].source, source)) return true;
         return false;
-    }
-
-    /// <summary>
-    /// 扫描上传图鉴（2026-12-16 第 2 批）：扫描波扫到的异常物不用等收容台入账，先记进图鉴。
-    /// 返回 true = 新上传（图鉴里原来没有同名条目）；同名已存在返回 false。
-    /// </summary>
-    public bool UploadScanned(SpecimenArch arch)
-    {
-        if (string.IsNullOrEmpty(arch.name)) return false;
-        for (int i = 0; i < archive.Count; i++)
-            if (archive[i].name == arch.name) return false;
-        archive.Add(new SpecimenArch { name = arch.name, flavor = arch.flavor ?? "" });
-        return true;
     }
 
     /// <summary>废料拾取物调用：随身收一件杂物（无功能），一格一件、同一实体只收一次。</summary>
@@ -458,26 +442,11 @@ public partial class Inventory : MonoBehaviour
         return total;
     }
 
-    /// <summary>收容台调用：把随身携带的异常物全部转入已收容（带回实验室才算收益）。</summary>
-    public int StoreAllSpecimens()
-    {
-        if (SpecimenCount <= 0) return 0;
-        int n = SpecimenCount;
-        StoredSpecimenCount += n;
-        SpecimenCount = 0;
-        RecordDeposit(pending);
-        pending.Clear();
-        pendingSources.Clear();
-        NotifySpecimen();
-        if (OnDeposit != null) OnDeposit(n);
-        return n;
-    }
-
-    // ── 收容台两段式暂存（放入箱内 → 结算入账）──────────────────────────
-    // 玩家把随身异常物「放进箱子」时，它们既不算随身、也不算已收容——挂在箱内等结算。
+    // ── 收容台两段式暂存（放入箱内 → 结算回收）──────────────────────────
+    // 玩家把随身异常物「放进箱子」时，它们既不算随身、也不算已回收——挂在箱内等结算。
     // 这样瘫倒散失碰不到已放进箱子的货（箱子在实验室里，安全），
-    // 而图鉴要等第二次按 E 演完开合动画才更新。
-    private readonly List<SpecimenArch> staged = new List<SpecimenArch>();
+    // 而回收点数要等第二次按 E 演完开合动画才入账。
+    private readonly List<SpecimenEntry> staged = new List<SpecimenEntry>();
     // 箱内暂存的废料：第一段放进箱子、第二段结算成点数
     private readonly List<ScrapEntry> stagedScrap = new List<ScrapEntry>();
 
@@ -487,7 +456,7 @@ public partial class Inventory : MonoBehaviour
     /// <summary>箱内暂存的废料件数。</summary>
     public int StagedScrapCount { get { return stagedScrap.Count; } }
 
-    /// <summary>箱内暂存总数（异常物 + 废料），提示文案用。</summary>
+    /// <summary>箱内暂存总数（异常物 + 废料 + 掌心魔方），提示文案用。</summary>
     public int StagedTotalCount { get { return staged.Count + stagedScrap.Count + (StagedPalmCube ? 1 : 0); } }
 
     /// <summary>箱内暂存的异常物件数。</summary>
@@ -504,6 +473,17 @@ public partial class Inventory : MonoBehaviour
         }
     }
 
+    /// <summary>箱内暂存异常物的票面总值（封盖结算前给玩家一个可预期的数）。</summary>
+    public int StagedSpecimenValue
+    {
+        get
+        {
+            int total = 0;
+            for (int i = 0; i < staged.Count; i++) total += staged[i].points;
+            return total;
+        }
+    }
+
     /// <summary>随身废料此刻的账面总值（未入箱、未结算）。</summary>
     public int CarriedScrapValue
     {
@@ -515,8 +495,8 @@ public partial class Inventory : MonoBehaviour
         }
     }
 
-    /// <summary>箱内暂存档案（结算前的展示用）。</summary>
-    public IReadOnlyList<SpecimenArch> Staged { get { return staged; } }
+    /// <summary>箱内暂存异常物（结算前的展示与支线委托核对用）。</summary>
+    public IReadOnlyList<SpecimenEntry> Staged { get { return staged; } }
 
     /// <summary>收容台第一段：随身异常物全部挪进箱内暂存（尚未入账）。返回件数。</summary>
     public int StageAllSpecimens()
@@ -531,22 +511,24 @@ public partial class Inventory : MonoBehaviour
         return n;
     }
 
-    /// <summary>收容台第二段：箱内暂存转入已收容（真正结算）。返回件数。</summary>
-    public int CommitStaged()
+    /// <summary>收容台第二段：箱内暂存异常物结算成点数（真正回收）。返回总点数；count 输出件数。</summary>
+    public int CommitStaged(out int count)
     {
-        if (staged.Count <= 0) return 0;
-        int n = staged.Count;
-        StoredSpecimenCount += n;
-        RecordDeposit(staged);
+        count = staged.Count;
+        if (count == 0) return 0;
+        int total = 0;
+        for (int i = 0; i < staged.Count; i++) total += staged[i].points;
+        RecycledSpecimenCount += count;
+        RecordRecycled(staged);
         staged.Clear();
         NotifySpecimen();
-        if (OnDeposit != null) OnDeposit(n);
-        return n;
+        if (OnDeposit != null) OnDeposit(count);
+        return total;
     }
 
     private void NotifySpecimen()
     {
         if (pending.Count == 0) signals.Clear();
-        if (OnSpecimenChanged != null) OnSpecimenChanged(SpecimenCount, StoredSpecimenCount);
+        if (OnSpecimenChanged != null) OnSpecimenChanged(SpecimenCount, RecycledSpecimenCount);
     }
 }

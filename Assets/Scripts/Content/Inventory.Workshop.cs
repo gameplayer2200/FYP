@@ -2,8 +2,8 @@ using UnityEngine;
 
 public partial class Inventory
 {
-    // 检修台只借用源模型的可见网格。收容、掉落与同名判重仍由原来的背包队列负责。
-    public bool TryReadCarried(int index, out SpecimenArch entry, out GameObject source)
+    // 检修台只借用源模型的可见网格。回收、掉落与同名判重仍由原来的背包队列负责。
+    public bool TryReadCarried(int index, out SpecimenEntry entry, out GameObject source)
     {
         entry = default;
         source = null;

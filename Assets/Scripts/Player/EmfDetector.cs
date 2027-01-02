@@ -328,7 +328,7 @@ public partial class EmfDetector : MonoBehaviour
         if (PlayerGear.HasEchoChamber) scanDrain *= Mathf.Clamp(echoChamberDrainScale, 0f, 1f);
         battery.Drain(scanDrain);
 
-        // 扫描波发出的一瞬间广播（2026-12-16 第 2 批）：波里的异常物自动上传图鉴（ScanPulse → SpecimenPickup）
+        // 扫描波发出的一瞬间广播：波里的隐藏异常（MetroHiddenAnomaly 等）按 ScanPulse 显形锁定
         ScanPulse.Pulse(ResolveOrigin(), activeMaxRadius);
 
         if (deep && envRoot != null) BeginEnvSwap();

@@ -278,11 +278,6 @@ public class Afterimage07Ghost : MonoBehaviour
             var fl = FindOnPlayer<Flashlight>();
             if (fl != null) fl.ForceOff(); else PlayerGear.SetFlashlight(false);
         }
-        if (PlayerGear.OrderTerminalOn)
-        {
-            var ot = FindOnPlayer<OrderTerminal>();
-            if (ot != null) ot.ForceOff(); else PlayerGear.SetOrderTerminal(false);
-        }
         if (Time.time - lastPowerOffHint >= powerOffHintCooldown * 0.5f)
         {
             lastPowerOffHint = Time.time;

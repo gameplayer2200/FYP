@@ -6,12 +6,11 @@ using UnityEngine;
 /// 语义（2026-10-27 定稿，替代早先「先开盖再收容」）：
 ///   · 常态 = 开盖。玩家带着异常物走过来，箱子已经敞着，不需要先「打开」；
 ///   · 第一段：按 E → 随身异常物全部**放进箱内**（可见地摆在箱里），此时尚未入账；
-///   · 第二段：按 E → 演一遍**合盖 → 开盖**，箱内清空，随即把暂存转成数据值
-///     （已收容计数 + 图鉴档案）。
+///   · 第二段：按 E → 演一遍**合盖 → 开盖**，箱内清空，随即把暂存折成回收点数入账。
 ///
 /// 为什么要有「放进箱子」这一步而不是直接入账：玩家能看见自己带回的东西躺在箱子里，
 /// 合盖那一下是「封存」的动作语义，开盖后箱子空了、数据涨了，反馈才闭环。
-/// 暂存期间这批货既不算随身也不算已收容——瘫倒散失碰不到它们（箱子在实验室里）。
+/// 暂存期间这批货既不算随身也不算已回收——瘫倒散失碰不到它们（箱子在实验室里）。
 ///
 /// 可动部件从模型子物体按路径认领（Prop_Chest = Chest_Armature/Root/Chest_Bottom/Chest_Top），
 /// 优先用模型自带的开合动画片段；找不到就当普通交互物，静默跳过、不报错。
@@ -120,7 +119,7 @@ public partial class SpecimenDeposit : MonoBehaviour, IInteractable
     /// <summary>随身/箱内件数变了就刷新提示文案（「放入异常物」↔「结算异常物」）。</summary>
     private void OnInventoryChanged(int carrying, int stored) { UpdateLabel(); }
 
-    /// <summary>随身废料数变了也刷新（「回收废料」↔「收容台（空）」）。</summary>
+    /// <summary>随身废料数变了也刷新（「放入回收物」↔「收容台（空）」）。</summary>
     private void OnScrapChanged(int carried) { UpdateLabel(); }
 
     /// <summary>
@@ -184,7 +183,7 @@ public partial class SpecimenDeposit : MonoBehaviour, IInteractable
         SpawnStagedVisuals(nSpec, nScrap + (nPalm ? 1 : 0));
 
         // 入箱即给本批票据：几件杂物、几件异常物、封盖后能折多少点，不必等结算才知道。
-        int value = inv.StagedScrapValue + inv.StagedPalmCubeValue;
+        int value = inv.StagedScrapValue + inv.StagedSpecimenValue + inv.StagedPalmCubeValue;
         string receipt = "入箱 " + total + " 件";
         if (nPalm) receipt = "入箱 " + total + " 件 · 含高价异常珍品掌心魔方（+" + inv.StagedPalmCubeValue + " 点）";
         else if (nScrap > 0 && nSpec > 0) receipt = "入箱 " + nScrap + " 件杂物 · " + nSpec + " 件异常物";
@@ -195,7 +194,7 @@ public partial class SpecimenDeposit : MonoBehaviour, IInteractable
     }
 
     // ─────────────────────────────────────────────────────────────
-    // 结算演出：合盖（封存）→ 停顿 → 开盖（揭晓）→ 清空箱内 → 转数据值。
+    // 结算演出：合盖（封存）→ 停顿 → 开盖（揭晓）→ 清空箱内 → 折成回收点数。
     // 卡扣扣在盖子前沿上,先掀盖会被扯住——开合顺序不能反。
     // ─────────────────────────────────────────────────────────────
     private System.Collections.IEnumerator SettleRoutine()
@@ -222,29 +221,35 @@ public partial class SpecimenDeposit : MonoBehaviour, IInteractable
         // 揭晓：箱内清空 + 结算入账。**点数只在这一步产生**（放进箱子时不给）。
         ClearStagedVisuals();
         var inv = Inventory.Instance;
-        int n = inv != null ? inv.CommitStaged() : 0;
+        int specCount = 0;
+        int specPts = inv != null ? inv.CommitStaged(out specCount) : 0;
         int scrapCount = 0;
         int pts = inv != null ? inv.TakeStagedScrap(out scrapCount) : 0;
         int palmPts = inv != null ? inv.TakeStagedPalmCubeValue() : 0;
-        int totalPts = pts + palmPts; int recycledItems = scrapCount + (palmPts > 0 ? 1 : 0);
+        int totalPts = pts + specPts + palmPts;
+        int recycledItems = scrapCount + specCount + (palmPts > 0 ? 1 : 0);
         if (totalPts > 0) SalvageLedger.AddSalvage(recycledItems, totalPts);
-        ContractSystem.NotifySalvageRecycled(recycledItems, totalPts);
 
-        if (palmPts > 0)
+        if (totalPts > 0)
         {
-            string receipt = "清点回执 // 异常掌心魔方 ×1 → +" + palmPts + " 点（高价珍品）";
-            if (scrapCount > 0) receipt += " · 杂物 ×" + scrapCount + " → +" + pts + " 点";
-            if (n > 0) receipt += " · 异常物 ×" + n + " 已入档";
+            string receipt = "清点回执 //";
+            bool first = true;
+            if (palmPts > 0)
+            {
+                receipt += " 异常掌心魔方 ×1 → +" + palmPts + " 点（高价珍品）";
+                first = false;
+            }
+            if (scrapCount > 0)
+            {
+                receipt += (first ? " " : " · ") + "杂物 ×" + scrapCount + " → +" + pts + " 点";
+                first = false;
+            }
+            if (specCount > 0)
+            {
+                receipt += (first ? " " : " · ") + "异常物 ×" + specCount + " → +" + specPts + " 点";
+            }
             HintToast.Show(receipt + " · 结余 " + SalvageLedger.Points + " 点", 5f);
         }
-        else if (n > 0 && pts > 0)
-            HintToast.Show("清点回执 // 杂物 ×" + scrapCount + " · 异常物 ×" + n + " → +" + pts
-                           + " 点 · 结余 " + SalvageLedger.Points, 4f);
-        else if (pts > 0)
-            HintToast.Show("清点回执 // 杂物 ×" + scrapCount + " → +" + pts
-                           + " 点 · 结余 " + SalvageLedger.Points, 3.5f);
-        else if (n > 0)
-            HintToast.Show("入档回执 // 异常物 ×" + n + " · 累计 " + Inventory.Instance.StoredSpecimenCount + " 件", 3.5f);
 
         UpdateLabel();
         busy = false;

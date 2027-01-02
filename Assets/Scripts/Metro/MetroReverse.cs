@@ -36,7 +36,7 @@ public sealed class MetroReverse : MonoBehaviour
     static readonly int Alert = Shader.PropertyToID("_R03Alert");
     static readonly int Lamp = Shader.PropertyToID("_R03Lamp");
     bool Below => WorldPresence.Current == World;
-    static bool Authorized() => MetroField.TicketArchived ||
+    static bool Authorized() => MetroField.TicketRecycled ||
         (Inventory.Instance && Inventory.Instance.HasSpecimenNamed(Ticket));
 
     void Awake()

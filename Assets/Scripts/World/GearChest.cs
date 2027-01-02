@@ -11,7 +11,7 @@ using UnityEngine;
 /// 为什么道具常驻可见：它们是"出发前在装备箱里领"的东西，摆在箱里一眼能看清有哪几件，
 /// 比藏起来再按 E 才凭空出现更符合直觉；而"打开才能拿"保留了开箱这个动作的仪式感。
 ///
-/// 箱内道具用现成的拾取物脚本（FlashlightPickup / EmfDetectorPickup / OrderTerminalPickup），
+/// 箱内道具用现成的拾取物脚本（FlashlightPickup / EmfDetectorPickup / MultimeterPickup），
 /// 本组件只负责切换它们的 enabled —— 拾取物自己的 OnEnable/OnDisable 会注册/注销交互中枢，
 /// 所以不需要额外的"是否可交互"状态位。取走的道具会自己 Destroy，这里每次都重新扫，不缓存失效引用。
 /// </summary>
@@ -117,7 +117,6 @@ public class GearChest : MonoBehaviour, IInteractable, IInteractionPriority
             if (c == null || c == interactionAnchor) continue;
             bool isGear = c.GetComponent<FlashlightPickup>() != null
                        || c.GetComponent<EmfDetectorPickup>() != null
-                       || c.GetComponent<OrderTerminalPickup>() != null
                        || c.GetComponent<MultimeterPickup>() != null;
             if (isGear) list.Add(c);
         }
@@ -170,7 +169,6 @@ public class GearChest : MonoBehaviour, IInteractable, IInteractionPriority
     {
         if (go.GetComponentInChildren<FlashlightPickup>(true) != null) return PlayerGear.HasFlashlight;
         if (go.GetComponentInChildren<EmfDetectorPickup>(true) != null) return PlayerGear.HasEmfDetector;
-        if (go.GetComponentInChildren<OrderTerminalPickup>(true) != null) return PlayerGear.HasOrderTerminal;
         if (go.GetComponentInChildren<MultimeterPickup>(true) != null) return PlayerGear.HasMultimeter;
         return false;
     }
@@ -198,8 +196,6 @@ public class GearChest : MonoBehaviour, IInteractable, IInteractionPriority
         if (fl != null) { fl.enabled = enabled; any = true; }
         var em = go.GetComponent<EmfDetectorPickup>();
         if (em != null) { em.enabled = enabled; any = true; }
-        var ot = go.GetComponent<OrderTerminalPickup>();
-        if (ot != null) { ot.enabled = enabled; any = true; }
         var mm = go.GetComponent<MultimeterPickup>();
         if (mm != null) { mm.enabled = enabled; any = true; }
         // 道具可能有子物体挂拾取脚本（预制件结构不定），一并处理
@@ -208,8 +204,7 @@ public class GearChest : MonoBehaviour, IInteractable, IInteractionPriority
             {
                 if (mb == null) continue;
                 string n = mb.GetType().Name;
-                if (n == "FlashlightPickup" || n == "EmfDetectorPickup"
-                    || n == "OrderTerminalPickup" || n == "MultimeterPickup")
+                if (n == "FlashlightPickup" || n == "EmfDetectorPickup" || n == "MultimeterPickup")
                     mb.enabled = enabled;
             }
     }

@@ -26,7 +26,7 @@ public sealed partial class MetroField : MonoBehaviour
         nextRing=48;
     }
 
-    public static bool TicketArchived => Inventory.Instance && Inventory.Instance.HasDeposited(MetroReverse.Ticket);
+    public static bool TicketRecycled => Inventory.Instance && Inventory.Instance.HasRecycled(MetroReverse.Ticket);
     public static bool TicketVerified => active && active.verified;
     public static bool Busy => active && active.panel != Page.Off;
     public static bool UmbrellaOpen => active && active.open;
@@ -113,7 +113,7 @@ public sealed partial class MetroField : MonoBehaviour
     {
         if (!active || Busy || !station || GamePause.Paused || !PlayerInputGate.CanAct ||
             WorldPresence.Current != "Metro" || !MetroBlackout.PowerRestored ||
-            !(TicketArchived || Has(MetroReverse.Ticket))) return false;
+            !(TicketRecycled || Has(MetroReverse.Ticket))) return false;
         active.onPass = onPass;
         active.Open(Page.Clock);
         return true;
@@ -217,7 +217,7 @@ public sealed partial class MetroField : MonoBehaviour
         TickCarry();
         if (!Busy) return;
         if ((panel >= Page.Clock && panel <= Page.Owner) && (!MetroBlackout.PowerRestored ||
-            (!TicketArchived && !Has(MetroReverse.Ticket)))) { Close(); return; }
+            (!TicketRecycled && !Has(MetroReverse.Ticket)))) { Close(); return; }
         if (source && (!source.isActiveAndEnabled ||
             (source.transform.position - PlayerRef.Root.position).sqrMagnitude > 12f)) { Close(); return; }
         if (Input.GetKeyDown(KeyCode.Backspace)) { Close(); return; }
@@ -292,7 +292,7 @@ public sealed partial class MetroField : MonoBehaviour
                 else {
                     var passed = onPass;
                     Close();
-                    if (TicketArchived || Has(MetroReverse.Ticket)) {
+                    if (TicketRecycled || Has(MetroReverse.Ticket)) {
                         verified = true;
                         CarryMonitor.TicketPunched();
                         passed?.Invoke();

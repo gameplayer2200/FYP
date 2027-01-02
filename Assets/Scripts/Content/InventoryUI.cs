@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// 物品栏（屏幕底部中央）：**永远五格，全域共用、一格一件**（照致命公司 Item Bar）。
-/// 道具（手电筒 / 万用表 / 探测器 / 任务提示板 / 换班怀表）按 PlayerGear 的固定顺序排在最前；
+/// 道具（手电筒 / 万用表 / 探测器 / 缓冲电容 / 换班怀表）按 PlayerGear 的固定顺序排在最前；
 /// 废料、异常物一件占一格接在后面。**不合并数量（没有 ×N、没有 +N）**，
 /// 总格数 = PlayerGear.SlotCount（5），放满就捡不了。
 /// 没拾取东西时五格全空；拾取后对应格才有图标；丢下后图标立刻消失。
@@ -49,7 +49,7 @@ public partial class InventoryUI : MonoBehaviour
         public bool filled;
         public Sprite icon;
         public SpecimenSignal.Reading signal;
-        public bool warm;    // 道具开机中（手电筒/提示板）
+        public bool warm;    // 道具开机中（手电筒）
         public bool gear;    // 这格是道具（F 键帽只亮在道具格）
     }
 
@@ -207,7 +207,6 @@ public partial class InventoryUI : MonoBehaviour
     private static bool IsGearWarm(int key)
     {
         if (key == PlayerGear.ItemKeyFlashlight) return PlayerGear.FlashlightOn;
-        if (key == PlayerGear.ItemKeyOrderTerminal) return PlayerGear.OrderTerminalOn;
         return false;
     }
 
@@ -239,7 +238,7 @@ public partial class InventoryUI : MonoBehaviour
                 var c = Color.white;
                 if (warm)
                 {
-                    // 开机中：呼吸描边（手电筒与提示板共用同一套"正在耗电"的视觉语言）
+                    // 开机中：呼吸描边（手电筒的"正在耗电"视觉语言）
                     float breathe = 0.82f + 0.18f * (0.5f + 0.5f * Mathf.Sin(Time.time * 3.4f));
                     c = new Color(1f, 1f, 1f, breathe);
                 }

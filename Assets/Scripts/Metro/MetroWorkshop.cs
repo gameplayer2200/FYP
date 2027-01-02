@@ -31,7 +31,7 @@ public sealed partial class MetroWorkshop : MonoBehaviour
     AudioSource feedback;
     AudioClip latch;
     int action, slot, route;
-    Inventory.SpecimenArch specimen;
+    Inventory.SpecimenEntry specimen;
     Inventory.ScrapEntry quote;
     GameObject sample;
     bool assist;
@@ -238,7 +238,7 @@ public sealed partial class MetroWorkshop : MonoBehaviour
             case MetroReverse.Ticket: return "通电后前往 A 梯旁的 00 号门。先核对票面时间与失主。";
             case MetroReverse.Rain: return "按 V 撑伞遮住巡检光束，脚步仍会暴露位置。收伞后注意水迹。";
             case "复读磁带": return "反复倒带时，录音里的脚步声会越来越近。留意第三轨。";
-            default: return string.IsNullOrWhiteSpace(specimen.flavor) ? "未能读取行为档案。" : specimen.flavor;
+            default: return string.IsNullOrWhiteSpace(specimen.flavor) ? "未能读取行为记录。" : specimen.flavor;
         }
     }
 }
